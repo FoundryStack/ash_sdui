@@ -28,16 +28,20 @@ defmodule AshSDUI.LiveResource.Render do
 
   def render_form(assigns) do
     assigns =
-      assign(
-        assigns,
+      assigns
+      |> assign(
         :content_class,
         RecipeOverrides.recipe_class(assigns.ash_sdui_view, :content)
       )
+      # Optional so hosts embedding the generated form can address it; the
+      # component omits the attribute entirely when it is nil.
+      |> assign_new(:form_id, fn -> nil end)
 
     ~H"""
     <div class="space-y-6">
       <AshSDUI.Components.RuntimeBanner.render state={@ash_sdui_state} />
       <AshSDUI.Components.RecordForm.render
+        id={@form_id}
         form={@form}
         ui={@ash_sdui_ui}
         view={@ash_sdui_view}
@@ -122,6 +126,4 @@ defmodule AshSDUI.LiveResource.Render do
     </div>
     """
   end
-
-
 end

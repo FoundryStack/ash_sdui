@@ -5,7 +5,6 @@ defmodule AshSDUI.Components.RecordForm do
 
   use Phoenix.Component
 
-
   def __ash_sdui_component_name__, do: "AshSDUI.RecordForm@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
@@ -23,6 +22,9 @@ defmodule AshSDUI.Components.RecordForm do
   attr(:submit_event, :string, default: "save")
   attr(:field_overrides, :map, default: %{})
   attr(:class, :string, default: nil)
+  # LiveView needs a form id to perform form recovery after a disconnect, and
+  # hosts need one to target the form from tests.
+  attr(:id, :string, default: nil)
   attr(:show_default_footer, :boolean, default: true)
   attr(:submit_label, :string, default: "Save")
   # Hosts with gettext can pass their own translator; the default is a naive
@@ -38,7 +40,12 @@ defmodule AshSDUI.Components.RecordForm do
     assigns = assign(assigns, :fields, fields)
 
     ~H"""
-    <form phx-change={@change_event} phx-submit={@submit_event} class={["space-y-5", @class]}>
+    <form
+      id={@id}
+      phx-change={@change_event}
+      phx-submit={@submit_event}
+      class={["space-y-5", @class]}
+    >
       <%= for field <- @fields do %>
         <fieldset class="fieldset">
           <legend class="fieldset-legend">
