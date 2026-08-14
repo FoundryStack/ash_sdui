@@ -27,6 +27,12 @@ defmodule AshSDUI.Components.FieldInput do
         field: @field,
         value: @value,
         errors: @errors,
+        # `input` is the `%Phoenix.HTML.FormField{}` already resolved above, and
+        # `class` is whatever the caller styled this field with. Passing both
+        # saves every custom widget from re-deriving `form[field.name]` and
+        # lets it participate in field-level styling.
+        input: @input,
+        class: @class,
         __changed__: nil
       })}
     <% else %>

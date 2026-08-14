@@ -25,6 +25,9 @@ defmodule AshSDUI.Components.RecordForm do
   attr(:class, :string, default: nil)
   attr(:show_default_footer, :boolean, default: true)
   attr(:submit_label, :string, default: "Save")
+  # Hosts with gettext can pass their own translator; the default is a naive
+  # interpolation that cannot pluralise or localise.
+  attr(:translate_error, :any, default: &__MODULE__.translate_error/1)
   slot(:footer)
 
   def render(assigns) do
@@ -43,7 +46,7 @@ defmodule AshSDUI.Components.RecordForm do
           </legend>
           <AshSDUI.Components.FieldInput.render form={@form} field={field} />
           <%= for error <- @form[field.name].errors do %>
-            <p class="label text-error text-xs">{translate_error(error)}</p>
+            <p class="label text-error text-xs">{@translate_error.(error)}</p>
           <% end %>
         </fieldset>
       <% end %>

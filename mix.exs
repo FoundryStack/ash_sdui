@@ -7,7 +7,7 @@ defmodule AshSdui.MixProject do
       name: "ash_sdui",
       source_url: "https://github.com/FoundryStack/ash_sdui",
       homepage_url: "https://hexdocs.pm/ash_sdui",
-      version: "0.3.0",
+      version: "0.4.0",
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
@@ -45,6 +45,10 @@ defmodule AshSdui.MixProject do
   defp deps do
     [
       {:ash, "~> 3.20"},
+      # Required by LiveResource form views. Optional so that projects using
+      # only read/show views do not have to pull it in; `ash_phoenix_form!/0`
+      # raises with a clear message when it is genuinely needed.
+      {:ash_phoenix, "~> 2.0", optional: true},
       {:ash_paper_trail, "~> 0.5"},
       {:spark, "~> 2.0"},
       {:phoenix_live_view, "~> 1.0"},
