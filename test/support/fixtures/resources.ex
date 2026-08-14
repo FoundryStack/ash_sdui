@@ -922,3 +922,43 @@ defmodule AshSDUI.TestFixtures.RelationshipArticleNestedUI do
     ui_nested_form(:tags, label: "Tags", order: 5)
   end
 end
+
+defmodule AshSDUI.TestFixtures.Visibility do
+  use Ash.Type.Enum, values: [:public, :private, :link_only]
+end
+
+defmodule AshSDUI.TestFixtures.EnumSelectResource do
+  use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
+
+  attributes do
+    uuid_primary_key(:id)
+
+    # `one_of` on a plain atom attribute -- the shape majestic's automation
+    # rule `trigger` uses.
+    attribute :trigger, :atom do
+      constraints(one_of: [:task_created, :status_changed])
+    end
+
+    attribute(:visibility, AshSDUI.TestFixtures.Visibility)
+
+    attribute :tags, {:array, :atom} do
+      constraints(items: [one_of: [:urgent, :backlog]])
+    end
+
+    attribute(:owner_name, :string)
+  end
+
+  actions do
+    create :create do
+      accept([:trigger, :visibility, :tags, :owner_name])
+    end
+  end
+
+  sdui do
+    default_component("Form.Card@v1")
+    ui_field(:trigger, label: "Trigger", order: 1, widget: :select)
+    ui_field(:visibility, label: "Visibility", order: 2, widget: :select)
+    ui_field(:tags, label: "Tags", order: 3, widget: :multiselect)
+    ui_field(:owner_name, label: "Owner", order: 4, widget: :select)
+  end
+end

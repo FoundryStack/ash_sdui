@@ -51,11 +51,18 @@ defmodule AshSDUI.Form do
             )
           )
 
-        if hydrated.relationship do
-          Map.put(hydrated, :options, load_relationship_options(resource, hydrated, opts))
-        else
-          raise ArgumentError,
-                "generated select widget #{inspect(field.name)} must resolve to a relationship"
+        cond do
+          hydrated.relationship ->
+            Map.put(hydrated, :options, load_relationship_options(resource, hydrated, opts))
+
+          options = enum_options(resource, field) ->
+            Map.put(hydrated, :options, options)
+
+          true ->
+            raise ArgumentError,
+                  "generated select widget #{inspect(field.name)} must resolve to a " <>
+                    "relationship, an Ash.Type.Enum attribute, or an attribute with " <>
+                    "`one_of` constraints"
         end
       else
         field
@@ -381,6 +388,59 @@ defmodule AshSDUI.Form do
     |> List.wrap()
     |> Enum.map(&Map.get(&1, option_value))
   end
+
+  # A `:select` need not be a relationship picker: an attribute constrained to a
+  # fixed set of values is just as selectable. Options come from `Ash.Type.Enum`
+  # values or from `one_of` constraints, so hosts do not have to restate them.
+  defp enum_options(nil, _field), do: nil
+
+  defp enum_options(resource, field) do
+    case Ash.Resource.Info.attribute(resource, field.name) do
+      nil -> nil
+      attribute -> attribute |> enum_values() |> build_enum_options()
+    end
+  end
+
+  defp enum_values(%{type: type, constraints: constraints}) do
+    cond do
+      enum_type?(type) ->
+        type.values()
+
+      # `{:array, Type}` and `one_of` on a list member both nest one level down.
+      match?({:array, _}, type) ->
+        {:array, inner} = type
+
+        if enum_type?(inner) do
+          inner.values()
+        else
+          constraints |> Keyword.get(:items, []) |> Keyword.get(:one_of)
+        end
+
+      true ->
+        Keyword.get(constraints || [], :one_of)
+    end
+  end
+
+  defp enum_type?(type) do
+    is_atom(type) and not is_nil(type) and Code.ensure_loaded?(type) and
+      function_exported?(type, :values, 0)
+  end
+
+  defp build_enum_options(nil), do: nil
+  defp build_enum_options([]), do: nil
+
+  defp build_enum_options(values) do
+    Enum.map(values, fn value -> {humanize_option(value), value} end)
+  end
+
+  defp humanize_option(value) when is_atom(value),
+    do: value |> Atom.to_string() |> humanize_option()
+
+  defp humanize_option(value) when is_binary(value) do
+    value |> String.replace(["_", "-"], " ") |> :string.titlecase()
+  end
+
+  defp humanize_option(value), do: to_string(value)
 
   defp relationship_selector?(field) do
     Map.get(field, :relationship) || Map.get(field, :widget) in [:select, :multiselect]
