@@ -193,8 +193,9 @@ defmodule AshSDUI.LiveResource.Runtime do
     Keyword.get(opts, :domain) || resource_domain(resource)
   end
 
-  def form_name(resource) do
-    resource |> Module.split() |> List.last() |> Macro.underscore()
+  def form_name(resource, opts \\ []) do
+    Keyword.get(opts, :form_name) ||
+      resource |> Module.split() |> List.last() |> Macro.underscore()
   end
 
   def subscription_specs(view, opts) do
@@ -332,7 +333,7 @@ defmodule AshSDUI.LiveResource.Runtime do
         view.action,
         ash_opts(view.resource, view.context, opts) ++
           [
-            as: form_name(view.resource),
+            as: form_name(view.resource, opts),
             forms: generated_nested_forms_opts(view),
             prepare_params: fn params, _phase ->
               AshSDUI.Form.prepare_params(params, view.fields)
@@ -355,7 +356,7 @@ defmodule AshSDUI.LiveResource.Runtime do
           view.action,
           ash_opts(view.resource, view.context, opts) ++
             [
-              as: form_name(view.resource),
+              as: form_name(view.resource, opts),
               forms: generated_nested_forms_opts(view),
               params: params,
               prepare_params: fn params, _phase ->

@@ -10,7 +10,7 @@ defmodule AshSDUI.LiveResource.Events do
   alias AshSDUI.Query
 
   def handle(_owner, "validate", params, socket) do
-    form_name = Runtime.form_name(socket.assigns.ash_sdui_resource)
+    form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
     form_params = Map.get(params, form_name, %{})
     form = ash_phoenix_form!().validate(socket.assigns.form.source, form_params)
     {:noreply, Phoenix.Component.assign(socket, :form, Phoenix.Component.to_form(form))}
@@ -81,7 +81,7 @@ defmodule AshSDUI.LiveResource.Events do
   end
 
   def handle(owner, "save", params, socket) do
-    form_name = Runtime.form_name(socket.assigns.ash_sdui_resource)
+    form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
     socket =
       update_runtime_state(socket, fn state ->
         RuntimeState.begin_operation(state, :save, %{kind: :form})
