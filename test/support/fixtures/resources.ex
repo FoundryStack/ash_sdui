@@ -962,3 +962,18 @@ defmodule AshSDUI.TestFixtures.EnumSelectResource do
     ui_field(:owner_name, label: "Owner", order: 4, widget: :select)
   end
 end
+
+defmodule AshSDUI.TestFixtures.NewModeBindingUI do
+  use AshSDUI.Resource.Standalone
+
+  sdui do
+    for_resource(AshSDUI.TestFixtures.LiveResourcePost)
+    view(:new, recipe: :form, action: :create)
+
+    # Record-independent: page context that a create form still needs.
+    ui_binding(:sidebar, source: {:assign, :sidebar}, many?: true, default: [])
+
+    # Record-dependent: must fall back to its default rather than error.
+    ui_binding(:comments, source: {:relationship, :comments}, many?: true, default: [])
+  end
+end

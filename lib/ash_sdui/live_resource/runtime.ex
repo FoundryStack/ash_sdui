@@ -81,8 +81,11 @@ defmodule AshSDUI.LiveResource.Runtime do
     )
   end
 
-  def load_bindings(%View{mode: :new}, _opts, _params), do: {:ok, %{}}
-
+  # A create form has no record, but not every binding needs one: page context
+  # such as a sibling list or a pick-list is record-independent and must still
+  # load. The record-dependent sources (`{:relationship, _}` and single-record
+  # `{:resource, _}`) already fall back to their `default` when no record is
+  # present, so there is nothing to guard against here.
   def load_bindings(%View{} = view, opts, params) do
     context = binding_load_context(view, opts, params, nil)
 
