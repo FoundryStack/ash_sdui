@@ -26,6 +26,7 @@ defmodule AshSDUI.Recipes.GenericResource do
 
   defp children(%View{mode: mode} = view, recipe_overrides, opts) when mode in [:new, :edit] do
     [
+      runtime_banner(view, recipe_overrides, opts),
       intent_bar(view, recipe_overrides, opts, 0),
       content_node(view, recipe_overrides, opts, "AshSDUI.RecordForm@v1", 1)
     ]
@@ -34,6 +35,7 @@ defmodule AshSDUI.Recipes.GenericResource do
 
   defp children(%View{mode: :index} = view, recipe_overrides, opts) do
     [
+      runtime_banner(view, recipe_overrides, opts),
       intent_bar(view, recipe_overrides, opts, 0),
       content_node(view, recipe_overrides, opts, "AshSDUI.RecordList@v1", 1)
     ]
@@ -42,10 +44,27 @@ defmodule AshSDUI.Recipes.GenericResource do
 
   defp children(%View{} = view, recipe_overrides, opts) do
     [
+      runtime_banner(view, recipe_overrides, opts),
       intent_bar(view, recipe_overrides, opts, 0),
       content_node(view, recipe_overrides, opts, "AshSDUI.RecordDetail@v1", 1)
     ]
     |> Enum.reject(&is_nil/1)
+  end
+
+  defp runtime_banner(view, recipe_overrides, opts) do
+    override = Map.get(recipe_overrides, :banner, %{})
+
+    unless Map.get(override, :skip?, false) do
+      Builder.node(Map.get(override, :component, "AshSDUI.RuntimeBanner@v1"),
+        id: "#{root_id(view)}-banner",
+        region: :banner,
+        # Ahead of the toolbar so pending/offline/error state reads first.
+        order: Map.get(override, :order, -1),
+        static_props:
+          shared_props(view, opts)
+          |> Map.merge(Map.get(override, :props, %{}))
+      )
+    end
   end
 
   defp intent_bar(view, recipe_overrides, opts, order) do

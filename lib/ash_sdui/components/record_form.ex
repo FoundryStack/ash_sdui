@@ -23,7 +23,8 @@ defmodule AshSDUI.Components.RecordForm do
   attr(:submit_event, :string, default: "save")
   attr(:field_overrides, :map, default: %{})
   attr(:class, :string, default: nil)
-  slot(:extra_fields)
+  attr(:show_default_footer, :boolean, default: true)
+  attr(:submit_label, :string, default: "Save")
   slot(:footer)
 
   def render(assigns) do
@@ -49,13 +50,15 @@ defmodule AshSDUI.Components.RecordForm do
 
       <AshSDUI.Components.NestedForm.render :for={nested_form <- @nested_forms} form={@form} nested_form={nested_form} />
 
-      <%= for field <- @extra_fields do %>
-        {render_slot(field)}
-      <% end %>
-
       <%= for item <- @footer do %>
         {render_slot(item)}
       <% end %>
+
+      <div :if={@footer == [] and @show_default_footer} class="flex justify-end">
+        <button type="submit" class="btn btn-primary" phx-disable-with="Saving...">
+          {@submit_label}
+        </button>
+      </div>
     </form>
     """
   end
