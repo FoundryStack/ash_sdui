@@ -1,8 +1,23 @@
 defmodule AshSDUI.Registry do
   @moduledoc false
 
+  # Component names resolve from two tiers:
+  #
+  #   * `@builtin_key` -- written by `discover_components/0`, which scans loaded
+  #     applications for modules exporting `__ash_sdui_component_name__/0`.
+  #   * `@override_key` -- written by `register/3`, i.e. explicit host wiring.
+  #
+  # Overrides always win. Keeping them apart matters because discovery re-runs,
+  # and when both tiers shared one map a single discovery pass would overwrite a
+  # host's override of a built-in name.
+  #
+  # `persistent_term` is the source of truth. ETS is a read cache that is only
+  # populated from it, so it can never hold an entry the tiers disagree with.
+
   @table :ash_sdui_registry_ets
-  @key {__MODULE__, :components}
+  @builtin_key {__MODULE__, :components}
+  @override_key {__MODULE__, :overrides}
+  @discovered_key {__MODULE__, :discovered?}
 
   def init_table do
     ensure_ets_table()
@@ -20,51 +35,31 @@ defmodule AshSDUI.Registry do
       end
     end
 
-    # Try to migrate entries from persistent_term to ETS
-    # (but don't fail if anything goes wrong)
-    try do
-      case :persistent_term.get(@key, nil) do
-        nil ->
-          :ok
-
-        map ->
-          Enum.each(map, fn {name, entry} ->
-            try do
-              :ets.insert(@table, {name, entry})
-            rescue
-              _ -> :ok
-            catch
-              _, _ -> :ok
-            end
-          end)
-      end
-    rescue
-      _ -> :ok
-    catch
-      _, _ -> :ok
-    end
-
     :ets.whereis(@table)
   end
 
+  @doc """
+  Registers a component under `name`, taking precedence over any discovered
+  component of the same name.
+  """
   def register(name, module, meta) do
     entry = Map.merge(meta, %{module: module, name: name})
 
-    # Register in persistent_term (always available, even at compile-time)
-    :global.set_lock({@key, self()})
-
-    try do
-      current = all_map()
-      updated = Map.put(current, name, entry)
-      :persistent_term.put(@key, updated)
-    after
-      :global.del_lock({@key, self()})
-    end
-
-    # Try to also add to ETS if table exists
+    put_tier(@override_key, name, entry)
     _ = safe_ets_insert(@table, {name, entry})
 
     :ok
+  end
+
+  defp put_tier(key, name, entry) do
+    :global.set_lock({key, self()})
+
+    try do
+      current = :persistent_term.get(key, %{})
+      :persistent_term.put(key, Map.put(current, name, entry))
+    after
+      :global.del_lock({key, self()})
+    end
   end
 
   defp safe_ets_insert(table, entry) do
@@ -79,35 +74,44 @@ defmodule AshSDUI.Registry do
 
   def lookup(name) do
     ensure_ets_table()
-
-    if registry_empty?() do
-      discover_components()
-    end
+    ensure_discovered()
 
     case try_ets_lookup(name) do
       {:ok, entry} ->
         {:ok, entry}
 
       _ ->
-        discover_components()
+        case Map.fetch(all_map(), name) do
+          {:ok, entry} ->
+            _ = safe_ets_insert(@table, {name, entry})
+            {:ok, entry}
 
-        case try_ets_lookup(name) do
-          {:ok, entry} -> {:ok, entry}
-          _ -> lookup_in_map(name)
+          :error ->
+            {:error, :not_found}
         end
     end
   end
 
   def all do
     ensure_ets_table()
+    ensure_discovered()
 
-    if registry_empty?() do
+    Map.values(all_map())
+  end
+
+  # Discovery is a full scan of every loaded application's module list, so it
+  # runs once rather than on every lookup miss. `init_table/0` (called from the
+  # application supervisor) normally gets here first.
+  #
+  # The builtin tier is also checked for emptiness, not just the flag: callers
+  # (notably tests) reset the tier directly, and a stale flag would otherwise
+  # leave the registry permanently empty.
+  defp ensure_discovered do
+    if :persistent_term.get(@discovered_key, false) and
+         :persistent_term.get(@builtin_key, %{}) != %{} do
+      :ok
+    else
       discover_components()
-    end
-
-    case try_ets_all() do
-      {:ok, entries} -> entries
-      _ -> Map.values(all_map())
     end
   end
 
@@ -120,22 +124,19 @@ defmodule AshSDUI.Registry do
       |> Enum.each(&discover_component_module/1)
     end)
 
+    :persistent_term.put(@discovered_key, true)
+
+    # Overrides win, so refresh the read cache rather than leaving stale
+    # built-ins that discovery just re-registered.
+    prime_ets_cache()
+
     :ok
   end
 
-  defp try_ets_all do
-    try do
-      entries =
-        @table
-        |> :ets.match({:_, :"$1"})
-        |> List.flatten()
-
-      {:ok, entries}
-    rescue
-      _ -> :error
-    catch
-      _, _ -> :error
-    end
+  defp prime_ets_cache do
+    Enum.each(all_map(), fn {name, entry} ->
+      _ = safe_ets_insert(@table, {name, entry})
+    end)
   end
 
   defp try_ets_lookup(name) do
@@ -151,28 +152,11 @@ defmodule AshSDUI.Registry do
     end
   end
 
-  defp lookup_in_map(name) do
-    map = all_map()
-
-    case Map.get(map, name) do
-      nil -> {:error, :not_found}
-      entry -> {:ok, entry}
-    end
-  end
-
   defp all_map do
-    case :persistent_term.get(@key, nil) do
-      nil -> %{}
-      map -> map
-    end
-  end
-
-  defp registry_empty? do
-    case try_ets_all() do
-      {:ok, []} -> map_size(all_map()) == 0
-      {:ok, _entries} -> false
-      _ -> map_size(all_map()) == 0
-    end
+    Map.merge(
+      :persistent_term.get(@builtin_key, %{}),
+      :persistent_term.get(@override_key, %{})
+    )
   end
 
   defp discover_component_module(module) do
@@ -180,14 +164,16 @@ defmodule AshSDUI.Registry do
          true <- function_exported?(module, :__ash_sdui_component_name__, 0),
          true <- function_exported?(module, :__ash_sdui_fragment__, 0),
          true <- function_exported?(module, :__ash_sdui_subject_types__, 0) do
-      register(
-        module.__ash_sdui_component_name__(),
-        module,
-        %{
-          fragment: module.__ash_sdui_fragment__(),
-          subject_types: module.__ash_sdui_subject_types__()
-        }
-      )
+      name = module.__ash_sdui_component_name__()
+
+      entry = %{
+        module: module,
+        name: name,
+        fragment: module.__ash_sdui_fragment__(),
+        subject_types: module.__ash_sdui_subject_types__()
+      }
+
+      put_tier(@builtin_key, name, entry)
     else
       _ -> :ok
     end

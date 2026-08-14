@@ -7,10 +7,6 @@ defmodule AshSDUI.Components.StreamList do
 
   alias AshSDUI.Runtime.State
 
-  AshSDUI.Registry.register("AshSDUI.StreamList@v1", __MODULE__, %{
-    fragment: "",
-    subject_types: []
-  })
 
   def __ash_sdui_component_name__, do: "AshSDUI.StreamList@v1"
   def __ash_sdui_fragment__, do: ""

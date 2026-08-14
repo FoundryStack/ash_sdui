@@ -6,10 +6,6 @@ defmodule AshSDUI.Components.RecordList do
   use Phoenix.Component
   alias AshSDUI.Runtime.State
 
-  AshSDUI.Registry.register("AshSDUI.RecordList@v1", __MODULE__, %{
-    fragment: "",
-    subject_types: []
-  })
 
   def __ash_sdui_component_name__, do: "AshSDUI.RecordList@v1"
   def __ash_sdui_fragment__, do: ""

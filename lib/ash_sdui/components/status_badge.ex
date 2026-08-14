@@ -5,10 +5,6 @@ defmodule AshSDUI.Components.StatusBadge do
 
   use Phoenix.Component
 
-  AshSDUI.Registry.register("AshSDUI.StatusBadge@v1", __MODULE__, %{
-    fragment: "",
-    subject_types: []
-  })
 
   def __ash_sdui_component_name__, do: "AshSDUI.StatusBadge@v1"
   def __ash_sdui_fragment__, do: ""

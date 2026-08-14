@@ -5,10 +5,6 @@ defmodule AshSDUI.Components.SelectionBar do
 
   use Phoenix.Component
 
-  AshSDUI.Registry.register("AshSDUI.SelectionBar@v1", __MODULE__, %{
-    fragment: "",
-    subject_types: []
-  })
 
   def __ash_sdui_component_name__, do: "AshSDUI.SelectionBar@v1"
   def __ash_sdui_fragment__, do: ""
