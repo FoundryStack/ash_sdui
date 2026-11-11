@@ -73,7 +73,12 @@ defmodule AshSDUI.LiveResource.ActionIntent do
       dialog ->
         form_params = Map.get(params, @form_name, %{})
 
-        case ash_phoenix_form().submit(dialog.form.source, params: form_params) do
+        lock = socket.assigns.ash_sdui_view.optimistic_lock
+
+        case ash_phoenix_form().submit(dialog.form.source,
+               params: form_params,
+               before_submit: &AshSDUI.OptimisticLock.prepare(&1, lock)
+             ) do
           {:error, form} ->
             errors = AshSDUI.Form.base_errors(form, Enum.map(dialog.fields, & &1.name))
 

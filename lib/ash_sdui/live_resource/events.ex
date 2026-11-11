@@ -110,6 +110,7 @@ defmodule AshSDUI.LiveResource.Events do
 
   def handle(owner, "save", params, socket) do
     form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
+
     socket =
       update_runtime_state(socket, fn state ->
         RuntimeState.begin_operation(state, :save, %{kind: :form})
@@ -122,7 +123,12 @@ defmodule AshSDUI.LiveResource.Events do
         socket
       )
 
-    case ash_phoenix_form!().submit(socket.assigns.form.source, params: form_params) do
+    lock = socket.assigns.ash_sdui_view.optimistic_lock
+
+    case ash_phoenix_form!().submit(socket.assigns.form.source,
+           params: form_params,
+           before_submit: &AshSDUI.OptimisticLock.prepare(&1, lock)
+         ) do
       {:ok, record} ->
         socket =
           owner.ash_sdui_after_save(record, socket)
@@ -148,7 +154,11 @@ defmodule AshSDUI.LiveResource.Events do
 
     socket =
       update_runtime_state(socket, fn state ->
-        RuntimeState.begin_operation(state, :delete, %{kind: :resource, target: resource, payload: %{id: id}})
+        RuntimeState.begin_operation(state, :delete, %{
+          kind: :resource,
+          target: resource,
+          payload: %{id: id}
+        })
       end)
 
     with {:ok, record} <-

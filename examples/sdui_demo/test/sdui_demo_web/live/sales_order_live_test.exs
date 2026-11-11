@@ -369,7 +369,7 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
       view |> form(@form, order: %{customer: "Acme Ltd"}) |> render_submit()
 
       assert view |> element("[data-testid=form-error]") |> render() =~
-               ~r/Document changed by Petrov at \d\d:\d\d: reload the form/
+               ~r/Changed by Petrov at \d{4}-\d\d-\d\d \d\d:\d\d: reload the form/
 
       assert reload(order).customer == "Globex"
     end

@@ -44,7 +44,7 @@ defmodule AshSDUI.Components.RecordForm do
     assigns =
       assigns
       |> assign(:fields, fields)
-      |> assign(:base_errors, base_errors(assigns.form, fields))
+      |> assign(:base_errors, base_errors(assigns.form, fields, assigns.translate_error))
 
     ~H"""
     <form
@@ -95,10 +95,14 @@ defmodule AshSDUI.Components.RecordForm do
     end)
   end
 
-  defp base_errors(%Phoenix.HTML.Form{source: %{__struct__: AshPhoenix.Form} = source}, fields),
-    do: AshSDUI.Form.base_errors(source, Enum.map(fields, & &1.name))
+  defp base_errors(
+         %Phoenix.HTML.Form{source: %{__struct__: AshPhoenix.Form} = source},
+         fields,
+         translate
+       ),
+       do: AshSDUI.Form.base_errors(source, Enum.map(fields, & &1.name), translate)
 
-  defp base_errors(_form, _fields), do: []
+  defp base_errors(_form, _fields, _translate), do: []
 
   defp apply_override(field, override) do
     Map.merge(field, Enum.into(override, %{}))

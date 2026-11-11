@@ -5,14 +5,18 @@ defmodule SduiDemo.Sales.Order do
     extensions: [AshSDUI.Resource]
 
   alias Ash.Error.Changes.InvalidChanges
-  alias SduiDemo.Sales.{OptimisticLock, OrderRules}
+  alias SduiDemo.Sales.OrderRules
 
   ets do
     private?(false)
   end
 
   sdui do
-    view(:edit, action: :update, title: "Sales order")
+    view(:edit,
+      action: :update,
+      title: "Sales order",
+      optimistic_lock: [version: :version, by: :updated_by, at: :updated_at]
+    )
 
     ui_field(:number, label: "Number", form?: true, order: 1)
     ui_field(:stage, label: "Stage", widget: :select, form?: true, order: 2)
@@ -176,6 +180,11 @@ defmodule SduiDemo.Sales.Order do
     has_many(:payment_plan, SduiDemo.Sales.PaymentPlanRow, destination_attribute: :order_id)
   end
 
+  changes do
+    change(optimistic_lock(:version), on: [:update])
+    change(set_attribute(:updated_by, actor(:name)), on: [:update])
+  end
+
   actions do
     defaults([:read, :destroy])
 
@@ -217,7 +226,6 @@ defmodule SduiDemo.Sales.Order do
       change(manage_relationship(:payment_plan, type: :direct_control))
       change(&__MODULE__.reject_when_locked/2)
       change(&__MODULE__.require_terms/2)
-      change(OptimisticLock)
     end
 
     update :advance_stage do
@@ -230,13 +238,11 @@ defmodule SduiDemo.Sales.Order do
 
       change(set_attribute(:stage, arg(:stage)))
       change(&__MODULE__.require_terms/2)
-      change(OptimisticLock)
     end
 
     update :confirm do
       require_atomic?(false)
       change(set_attribute(:status, :confirmed))
-      change(OptimisticLock)
     end
 
     update :cancel do
@@ -244,7 +250,6 @@ defmodule SduiDemo.Sales.Order do
       argument(:reason, :string, allow_nil?: false)
       change(set_attribute(:status, :cancelled))
       change(set_attribute(:cancel_reason, arg(:reason)))
-      change(OptimisticLock)
     end
   end
 

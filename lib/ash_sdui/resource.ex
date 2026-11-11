@@ -46,7 +46,12 @@ defmodule AshSDUI.Resource do
       empty_state: [type: :string, doc: "Default empty state copy"],
       query: [type: :atom, doc: "Named query schema used by this view"],
       refresh: [type: :any, doc: "Optional refresh metadata for the view runtime"],
-      workflow: [type: :any, doc: "Optional workflow metadata for the view runtime"]
+      workflow: [type: :any, doc: "Optional workflow metadata for the view runtime"],
+      optimistic_lock: [
+        type: {:or, [:atom, :keyword_list]},
+        doc:
+          "Version attribute, or `[version: attr, by: attr, at: attr]`, checked on form and action dialog submits; see `AshSDUI.OptimisticLock`"
+      ]
     ]
   }
 

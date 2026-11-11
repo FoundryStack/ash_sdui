@@ -56,6 +56,7 @@ defmodule AshSDUI.Resource.View do
     :query,
     :refresh,
     :workflow,
+    :optimistic_lock,
     :__spark_metadata__
   ]
 
@@ -70,6 +71,7 @@ defmodule AshSDUI.Resource.View do
           query: atom | nil,
           refresh: term,
           workflow: term,
+          optimistic_lock: atom | keyword | nil,
           __spark_metadata__: any
         }
 end

@@ -133,9 +133,11 @@ defmodule AshSDUI.Form do
   @doc """
   Returns user-facing messages for errors on an AshPhoenix form that no
   rendered field shows: base errors, errors on unrendered fields, and
-  authorization failures anywhere in the form tree.
+  authorization failures anywhere in the form tree. Each message is a
+  `{template, vars}` pair passed to `translate`, which interpolates by
+  default.
   """
-  def base_errors(ash_form, shown_fields) do
+  def base_errors(ash_form, shown_fields, translate \\ &interpolate/1) do
     shown = MapSet.new(shown_fields)
     ash_phoenix_form = Module.concat([AshPhoenix, Form])
 
@@ -144,7 +146,10 @@ defmodule AshSDUI.Form do
     |> Enum.flat_map(fn {path, errors} -> Enum.map(flatten_errors(errors), &{path, &1}) end)
     |> Enum.flat_map(fn {path, error} -> error_messages(path, error, shown) end)
     |> Enum.uniq()
+    |> Enum.map(translate)
   end
+
+  defp interpolate({message, vars}), do: interpolate_message(message, vars)
 
   defp flatten_errors(errors) do
     errors
@@ -161,15 +166,18 @@ defmodule AshSDUI.Form do
   end
 
   defp error_messages(_path, %Ash.Error.Forbidden{}, _shown),
-    do: ["You are not allowed to perform this action."]
+    do: [{"You are not allowed to perform this action.", []}]
+
+  defp error_messages(_path, %Ash.Error.Changes.StaleRecord{}, _shown),
+    do: [{"Changed by someone else: reload the form", []}]
 
   defp error_messages(_path, %mod{} = error, _shown)
        when mod in [Ash.Error.Forbidden.Policy, Ash.Error.Forbidden.ForbiddenField],
-       do: [forbidden_message(error)]
+       do: [{forbidden_message(error), []}]
 
   defp error_messages([], %Ash.Error.Changes.InvalidChanges{fields: fields} = error, _shown)
        when fields in [nil, []] and is_binary(error.message),
-       do: [interpolate_message(error.message, error.vars)]
+       do: [{error.message, error.vars || []}]
 
   defp error_messages([], error, shown) do
     form_error = Module.concat([AshPhoenix, FormData, Error])
@@ -180,11 +188,11 @@ defmodule AshSDUI.Form do
       |> List.wrap()
       |> Enum.reject(fn entry -> MapSet.member?(shown, elem(entry, 0)) end)
       |> Enum.map(fn
-        {_field, message, vars} -> interpolate_message(message, vars)
-        {_field, message} -> message
+        {_field, message, vars} -> {message, vars}
+        {_field, message} -> {message, []}
       end)
     else
-      if is_exception(error), do: [Exception.message(error)], else: []
+      if is_exception(error), do: [{Exception.message(error), []}], else: []
     end
   end
 

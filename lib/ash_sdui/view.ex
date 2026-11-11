@@ -184,7 +184,8 @@ defmodule AshSDUI.View do
     relationships: [],
     assigns: %{},
     refresh: nil,
-    workflow: nil
+    workflow: nil,
+    optimistic_lock: nil
   ]
 
   @type mode :: :index | :show | :new | :edit | atom
@@ -205,7 +206,8 @@ defmodule AshSDUI.View do
           relationships: [term],
           assigns: map,
           refresh: term,
-          workflow: term
+          workflow: term,
+          optimistic_lock: AshSDUI.OptimisticLock.t() | nil
         }
 
   @doc """
@@ -266,7 +268,11 @@ defmodule AshSDUI.View do
       relationships: Ash.Resource.Info.relationships(resource),
       assigns: view_assigns(view_meta, recipe_overrides, Keyword.get(opts, :assigns, %{}), query),
       refresh: normalize_refresh(view_meta),
-      workflow: normalize_workflow(view_meta)
+      workflow: normalize_workflow(view_meta),
+      optimistic_lock:
+        AshSDUI.OptimisticLock.config(
+          Keyword.get(opts, :optimistic_lock, view_meta && view_meta.optimistic_lock)
+        )
     }
 
     apply_variant_resolvers(view, Keyword.get(opts, :variant_resolvers, []))
