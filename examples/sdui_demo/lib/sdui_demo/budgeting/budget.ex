@@ -1,6 +1,9 @@
 defmodule SduiDemo.Budgeting.Budget do
   @moduledoc false
-  use Ash.Resource, domain: SduiDemo.Budgeting, data_layer: Ash.DataLayer.Ets
+  use Ash.Resource,
+    domain: SduiDemo.Budgeting,
+    data_layer: Ash.DataLayer.Ets,
+    authorizers: [Ash.Policy.Authorizer]
 
   alias SduiDemo.Budgeting.IndicatorView
 
@@ -35,6 +38,17 @@ defmodule SduiDemo.Budgeting.Budget do
     action :apply_indicator_links, :term do
       argument(:budget_id, :uuid, allow_nil?: false)
       run(fn input, context -> IndicatorView.apply_links(input.arguments.budget_id, context) end)
+    end
+  end
+
+  policies do
+    policy action(:apply_indicator_links) do
+      description("Only finance recalculates by links")
+      authorize_if(actor_attribute_equals(:role, :finance))
+    end
+
+    policy always() do
+      authorize_if(always())
     end
   end
 end

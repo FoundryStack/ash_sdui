@@ -96,6 +96,7 @@ defmodule SduiDemo.Treasury.Payment do
     end
 
     policy action([:approve, :reject]) do
+      description("Only the assigned approver approves or rejects")
       authorize_if(expr(approver_id == ^actor(:id)))
     end
 

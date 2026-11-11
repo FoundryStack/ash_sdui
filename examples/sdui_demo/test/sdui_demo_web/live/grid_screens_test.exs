@@ -139,6 +139,19 @@ defmodule SduiDemoWeb.Live.GridScreensTest do
       assert render(cell(view, ids["COGS"], "2026-02-01")) =~ "57 750.00"
     end
 
+    test "recalculating needs the finance role", %{conn: conn, budget: budget, ids: ids} do
+      {:ok, view, _html} = live(conn, "/budgets/#{budget.id}/indicators?as=cashier")
+
+      assert has_element?(
+               view,
+               "[data-grid-command='recalc'][disabled][data-disabled-reason='Only finance recalculates by links']"
+             )
+
+      render_hook(element(view, "[data-grid='indicators']"), "command", %{command: "recalc"})
+      assert has_element?(view, "[data-grid-notice]", "Only finance recalculates by links")
+      assert render(cell(view, ids["COGS"], "2026-01-01")) =~ "60 000.00"
+    end
+
     test "renders 200 rows by 24 periods", %{conn: conn} do
       {:ok, budget} = Budgeting.Seed.large(10, 19, 24)
       ids = codes(budget)
@@ -273,9 +286,12 @@ defmodule SduiDemoWeb.Live.GridScreensTest do
     test "the approver approves a request", %{conn: conn, org: org} = ctx do
       supplier = ctx.payments.supplier
 
-      refute has_element?(
-               calendar(conn, org, "anna"),
-               "[data-item-action='#{supplier.id}|approve']"
+      anna = calendar(conn, org, "anna")
+      approve = "[data-item-action='#{supplier.id}|approve']"
+
+      assert has_element?(
+               anna,
+               "#{approve}[disabled][data-disabled-reason='Only the assigned approver approves or rejects']"
              )
 
       view = calendar(conn, org, "boss")

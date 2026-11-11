@@ -220,11 +220,14 @@ defmodule AshSDUI.Components.GridLive do
   end
 
   def handle_event("command", %{"command" => name}, socket) do
-    case Enum.find(socket.assigns.grid.commands, &(to_string(&1.name) == name)) do
+    case Enum.find(socket.assigns.model.commands, &(to_string(elem(&1, 0).name) == name)) do
       nil ->
         {:noreply, socket}
 
-      command ->
+      {_command, {:forbidden, reason}} ->
+        {:noreply, assign(socket, notice: {:error, reason})}
+
+      {command, :ok} ->
         case Grid.run(command, Grid.env(socket.assigns.model, socket.assigns.base, %{})) do
           {:ok, _} ->
             {:noreply,
@@ -254,12 +257,12 @@ defmodule AshSDUI.Components.GridLive do
   end
 
   defp item_action(socket, item_id, name) do
-    allowed = Map.get(socket.assigns.model.allowed, item_id, [])
-
-    case Enum.find(socket.assigns.grid.item_actions, &(to_string(&1.name) == name)) do
-      %{name: action_name} = action -> if action_name in allowed, do: {:ok, action}, else: :error
-      nil -> :error
-    end
+    socket.assigns.model.actions
+    |> Map.get(item_id, [])
+    |> Enum.find_value(:error, fn
+      {%{name: action_name} = action, :ok} -> to_string(action_name) == name && {:ok, action}
+      _ -> false
+    end)
   end
 
   defp run_item_action(socket, item_id, action, inputs) do
@@ -316,18 +319,17 @@ defmodule AshSDUI.Components.GridLive do
       data-offset={@window && @offset}
       data-row-height={@window && @row_height}
     >
-      <div :if={@grid.commands != [] or @notice} class="flex flex-wrap items-center gap-2">
-        <button
-          :for={command <- @grid.commands}
-          type="button"
+      <div :if={@model.commands != [] or @notice} class="flex flex-wrap items-center gap-2">
+        <.action_button
+          :for={{command, permission} <- @model.commands}
           class="btn btn-sm btn-outline"
-          phx-click="command"
-          phx-value-command={command.name}
-          phx-target={@myself}
-          data-grid-command={command.name}
+          event="command"
+          values={%{"phx-value-command" => command.name, "data-grid-command" => command.name}}
+          permission={permission}
+          myself={@myself}
         >
           {command.label}
-        </button>
+        </.action_button>
         <span
           :if={@notice}
           class={["text-sm", elem(@notice, 0) == :error && "text-error"]}
@@ -505,7 +507,7 @@ defmodule AshSDUI.Components.GridLive do
         grid={@grid}
         pending?={Map.has_key?(@pending, to_string(item.id))}
         rejected={Map.get(@rejected, to_string(item.id))}
-        allowed={Map.get(@model.allowed, to_string(item.id), [])}
+        actions={Map.get(@model.actions, to_string(item.id), [])}
         open_action={@open_action}
         action_error={@action_error}
         myself={@myself}
@@ -540,19 +542,23 @@ defmodule AshSDUI.Components.GridLive do
       <div :if={!@movable? && @item[:reason]} class="text-base-content/60" data-item-reason>
         {@item.reason}
       </div>
-      <div :if={@allowed != []} class="mt-0.5 flex gap-1">
-        <button
-          :for={action <- Enum.filter(@grid.item_actions, &(&1.name in @allowed))}
-          type="button"
+      <div :if={@actions != []} class="mt-0.5 flex gap-1">
+        <.action_button
+          :for={{action, permission} <- @actions}
           class="btn btn-ghost btn-xs h-auto min-h-0 px-1"
-          phx-click="open_action"
-          phx-value-item={@item.id}
-          phx-value-action={action.name}
-          phx-target={@myself}
-          data-item-action={"#{@item.id}|#{action.name}"}
+          event="open_action"
+          values={
+            %{
+              "phx-value-item" => @item.id,
+              "phx-value-action" => action.name,
+              "data-item-action" => "#{@item.id}|#{action.name}"
+            }
+          }
+          permission={permission}
+          myself={@myself}
         >
           {action.label}
-        </button>
+        </.action_button>
       </div>
       <.action_form
         :if={@open_action && elem(@open_action, 0) == to_string(@item.id)}
@@ -562,6 +568,26 @@ defmodule AshSDUI.Components.GridLive do
         myself={@myself}
       />
     </div>
+    """
+  end
+
+  defp action_button(%{permission: {:forbidden, reason}} = assigns) do
+    assigns = assign(assigns, :reason, reason)
+
+    ~H"""
+    <span class="tooltip tooltip-bottom" data-tip={@reason}>
+      <button type="button" class={@class} disabled data-disabled-reason={@reason} {@values}>
+        {render_slot(@inner_block)}
+      </button>
+    </span>
+    """
+  end
+
+  defp action_button(assigns) do
+    ~H"""
+    <button type="button" class={@class} phx-click={@event} phx-target={@myself} {@values}>
+      {render_slot(@inner_block)}
+    </button>
     """
   end
 

@@ -76,7 +76,8 @@ Use this instead of inventing a second app-specific DSL for recipe copy.
 source action returns rows, columns and cells; edits, drops, item actions and
 commands each name an Ash action and map grid events to its arguments. Every
 call carries the view's actor and tenant. Unknown grid options fail at compile
-time.
+time. Item actions and commands the actor may not run stay on screen, disabled,
+with the `description` of the Ash policies that deny them as the reason.
 
 ```elixir
 sdui do

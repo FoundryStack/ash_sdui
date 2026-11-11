@@ -149,7 +149,8 @@ defmodule AshSDUI.Grid do
       cells: cells,
       children: children,
       items: items,
-      allowed: allowed_actions(grid, items, env),
+      actions: item_actions(grid, items, env),
+      commands: Enum.map(grid.commands, &{&1, permission(&1, env, nil)}),
       row_totals: row_totals(grid, rows, columns, cells),
       column_totals: column_totals(grid, rows, columns, cells, children)
     }
@@ -239,29 +240,55 @@ defmodule AshSDUI.Grid do
   defp to_decimal(value) when is_integer(value), do: Decimal.new(value)
   defp to_decimal(value) when is_float(value), do: Decimal.from_float(value)
 
-  defp allowed_actions(%{item_actions: []}, _items, _env), do: %{}
+  defp item_actions(%{item_actions: []}, _items, _env), do: %{}
 
-  defp allowed_actions(grid, items, env) do
+  defp item_actions(grid, items, env) do
     Map.new(items, fn {id, {_row, _column, item}} ->
       offered = Map.get(item, :actions, Enum.map(grid.item_actions, & &1.name))
 
-      allowed =
-        grid.item_actions
-        |> Enum.filter(&(&1.name in offered))
-        |> Enum.filter(&can?(&1, item, env))
-        |> Enum.map(& &1.name)
+      actions =
+        for action <- grid.item_actions,
+            action.name in offered,
+            do: {action, permission(action, env, Map.get(item, :record))}
 
-      {id, allowed}
+      {id, actions}
     end)
   end
 
-  defp can?(%{action: {resource, action}}, %{record: %_{} = record}, env) do
-    Ash.can?({record, action}, actor(env), tenant: tenant(env))
+  @doc """
+  Checks the actor's right to run an action spec, on `record` when given:
+  `:ok`, or `{:forbidden, reason}` with the descriptions of the policies that
+  apply. Anything other than a policy denial leaves the action to its run.
+  """
+  def permission(%{action: {resource, name}} = spec, env, record) do
+    if Ash.Resource.Info.resource?(resource) do
+      subject = if record, do: {record, name}, else: can_subject(resource, name, spec, env)
+      opts = [tenant: tenant(env), return_forbidden_error?: true, maybe_is: true]
+
+      case Ash.can(subject, actor(env), opts) do
+        {:ok, false, error} -> {:forbidden, reason(error)}
+        {:ok, false} -> {:forbidden, reason(%Ash.Error.Forbidden{})}
+        _ -> :ok
+      end
+    else
+      :ok
+    end
   rescue
-    _ -> Ash.Resource.Info.resource?(resource) == false
+    _ -> :ok
   end
 
-  defp can?(_action, _item, _env), do: true
+  def permission(_spec, _env, _record), do: :ok
+
+  defp can_subject(resource, name, spec, env) do
+    args = spec |> Map.get(:args, []) |> Map.new(fn {key, arg} -> {key, arg(arg, env)} end)
+    opts = [actor: actor(env), tenant: tenant(env)]
+
+    case Ash.Resource.Info.action(resource, name) do
+      %{type: :action} -> Ash.ActionInput.for_action(resource, name, args, opts)
+      %{type: :create} -> Ash.Changeset.for_create(resource, name, args, opts)
+      _ -> {resource, name}
+    end
+  end
 
   @doc "Builds the event env for a grid event from ids sent by the client."
   def env(model, base, attrs) do
@@ -336,7 +363,26 @@ defmodule AshSDUI.Grid do
   defp var(value), do: to_string(value)
 
   @doc "Turns an action error into text a person can read."
+  def reason(%Ash.Error.Forbidden{errors: [_ | _] = errors}),
+    do: errors |> Enum.map(&reason/1) |> Enum.uniq() |> Enum.join("; ")
+
   def reason(%Ash.Error.Forbidden{}), do: "You are not allowed to do this."
+
+  def reason(%Ash.Error.Forbidden.Policy{policies: policies, facts: facts}) do
+    policies
+    |> Enum.filter(fn policy ->
+      Enum.all?(
+        List.wrap(policy.condition),
+        &(Ash.Policy.Policy.fetch_fact(facts, &1) != {:ok, false})
+      )
+    end)
+    |> Enum.map(& &1.description)
+    |> Enum.reject(&is_nil/1)
+    |> case do
+      [] -> "You are not allowed to do this."
+      descriptions -> Enum.join(descriptions, "; ")
+    end
+  end
 
   def reason(%{errors: [_ | _] = errors}),
     do: errors |> Enum.map(&reason/1) |> Enum.uniq() |> Enum.join("; ")
