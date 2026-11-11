@@ -18,6 +18,13 @@ defmodule SduiDemo.Sales.OrderRules do
 
   def terms_required?(_field, %{form: form}), do: value(form, :stage) in @stages_with_terms
 
+  def cancellable?(%{status: :cancelled}, _context), do: {false, "The order is already cancelled"}
+
+  def cancellable?(%{stage: :to_ship}, _context),
+    do: {false, "A shipped order cannot be cancelled"}
+
+  def cancellable?(_order, _context), do: true
+
   def open_for_edit?(_field, %{form: form}) do
     if value(form, :stage) == "to_ship",
       do: {false, "Stage To ship: the order is locked"},

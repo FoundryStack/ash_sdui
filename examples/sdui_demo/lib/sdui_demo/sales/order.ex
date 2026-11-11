@@ -98,14 +98,18 @@ defmodule SduiDemo.Sales.Order do
       label: "Advance stage",
       style: :primary,
       placement: :form,
-      target: {:ash_action, :advance_stage}
+      target: {:ash_action, :advance_stage},
+      available_when: [stage: [:request, :in_work]],
+      unavailable_reason: "The order is already at stage To ship"
     )
 
     ui_intent(:confirm,
       label: "Confirm order",
       placement: :form,
       confirm: "Confirm the order for the customer?",
-      target: {:ash_action, :confirm}
+      target: {:ash_action, :confirm},
+      available_when: [status: :draft],
+      unavailable: :hide
     )
 
     ui_intent(:cancel,
@@ -113,7 +117,8 @@ defmodule SduiDemo.Sales.Order do
       style: :destructive,
       placement: :form,
       confirm: "Cancel the order? Reserved stock is released.",
-      target: {:ash_action, :cancel}
+      target: {:ash_action, :cancel},
+      available_when: {OrderRules, :cancellable?}
     )
   end
 

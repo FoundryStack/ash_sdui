@@ -97,6 +97,20 @@ defmodule AshSDUI.Resource do
       refreshes: [
         type: {:list, :atom},
         doc: "Binding names that should refresh after the intent succeeds"
+      ],
+      available_when: [
+        type: :any,
+        doc:
+          "Record-state rule: a keyword of attribute => allowed value or values, or `{Mod, :fun}`, `{Mod, :fun, args}` or a 2-arity function called with `(record, context)` returning true, false or `{false, reason}`"
+      ],
+      unavailable: [
+        type: {:one_of, [:disable, :hide]},
+        default: :disable,
+        doc: "How an intent whose `available_when` fails is shown"
+      ],
+      unavailable_reason: [
+        type: :string,
+        doc: "Reason shown when `available_when` fails without giving one"
       ]
     ]
   }

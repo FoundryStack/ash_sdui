@@ -16,9 +16,18 @@ defmodule AshSDUI.LiveResource.ActionIntent do
   @form_name "intent"
 
   def open(owner, socket, intent, command) do
+    target = target(socket, command.payload)
+
+    case AshSDUI.Intent.availability(intent, target, socket.assigns.ash_sdui_context) do
+      :ok -> open_dialog(owner, socket, intent, command, target)
+      {:disabled, reason} -> put_flash(socket, :error, reason)
+      :hidden -> put_flash(socket, :error, intent.unavailable_reason || "Not available")
+    end
+  end
+
+  defp open_dialog(owner, socket, intent, command, target) do
     action_name = command.meta.action
     resource = socket.assigns.ash_sdui_resource
-    target = target(socket, command.payload)
 
     opts =
       Runtime.ash_opts(resource, socket.assigns.ash_sdui_context, socket.assigns.ash_sdui_opts)

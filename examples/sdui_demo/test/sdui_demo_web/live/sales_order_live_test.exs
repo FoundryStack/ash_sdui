@@ -246,6 +246,7 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
 
       view |> form("#intent-dialog-confirm") |> render_submit()
       assert reload(order).status == :confirmed
+      refute has_element?(view, "[data-testid=intent-bar] button", "Confirm order")
 
       click_intent(view, "Cancel order")
       view |> form("#intent-dialog-cancel", intent: %{reason: ""}) |> render_submit()
@@ -257,6 +258,35 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
       |> render_submit()
 
       assert %{status: :cancelled, cancel_reason: "Customer withdrew"} = reload(order)
+
+      assert has_element?(
+               view,
+               "[data-intent-reason=cancel][data-tip='The order is already cancelled'] button[disabled]",
+               "Cancel order"
+             )
+    end
+
+    test "at stage To ship advance is disabled with its reason and refused on the server", %{
+      conn: conn,
+      order: order
+    } do
+      set_stage(order, :to_ship)
+      {:ok, view, _html} = open(conn, order)
+
+      assert has_element?(
+               view,
+               "[data-intent-reason=advance_stage][data-tip='The order is already at stage To ship'] button[disabled]"
+             )
+
+      render_click(view, "intent", %{"intent" => "advance_stage", "id" => order.id})
+
+      assert has_element?(
+               view,
+               "[data-testid=flash-error]",
+               "The order is already at stage To ship"
+             )
+
+      refute has_element?(view, "[data-testid=intent-dialog]")
     end
   end
 

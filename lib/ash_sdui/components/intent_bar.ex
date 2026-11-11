@@ -5,7 +5,6 @@ defmodule AshSDUI.Components.IntentBar do
 
   use Phoenix.Component
 
-
   def __ash_sdui_component_name__, do: "AshSDUI.IntentBar@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
@@ -51,6 +50,7 @@ defmodule AshSDUI.Components.IntentBar do
           subject={@subject}
           state={@state}
           bindings={@bindings}
+          context={@context}
           override={Map.get(@overrides, intent.name, %{})}
         />
       <% end %>
@@ -62,6 +62,7 @@ defmodule AshSDUI.Components.IntentBar do
   attr(:subject, :any, default: nil)
   attr(:state, :any, default: nil)
   attr(:bindings, :map, default: %{})
+  attr(:context, :any, default: nil)
   attr(:override, :map, default: %{})
 
   def intent(assigns) do
@@ -76,19 +77,44 @@ defmodule AshSDUI.Components.IntentBar do
         Intent.presentation(assigns.intent, assigns.subject,
           override: assigns.override,
           bindings: assigns.bindings,
-          state: assigns.state
+          state: assigns.state,
+          context: assigns.context
         )
       )
-      |> assign(:kind, nil)
       |> assign(:label, label)
-      |> assign(:enabled?, false)
-      |> assign(:loading?, false)
-      |> then(fn assigns ->
-        assigns
-        |> assign(:kind, assigns.presentation.kind)
-        |> assign(:enabled?, assigns.presentation.enabled?)
-        |> assign(:loading?, assigns.presentation.loading?)
-      end)
+
+    ~H"""
+    <span
+      :if={@presentation.reason && !@presentation.hidden?}
+      class="tooltip tooltip-bottom"
+      data-tip={@presentation.reason}
+      data-intent-reason={@intent.name}
+    >
+      <.control intent={@intent} subject={@subject} override={@override} label={@label} presentation={@presentation} />
+    </span>
+    <.control
+      :if={!@presentation.reason && !@presentation.hidden?}
+      intent={@intent}
+      subject={@subject}
+      override={@override}
+      label={@label}
+      presentation={@presentation}
+    />
+    """
+  end
+
+  attr(:intent, :any, required: true)
+  attr(:subject, :any, default: nil)
+  attr(:override, :map, default: %{})
+  attr(:label, :string, required: true)
+  attr(:presentation, :map, required: true)
+
+  defp control(assigns) do
+    assigns =
+      assigns
+      |> assign(:kind, assigns.presentation.kind)
+      |> assign(:enabled?, assigns.presentation.enabled?)
+      |> assign(:loading?, assigns.presentation.loading?)
 
     ~H"""
     <%= case @kind do %>

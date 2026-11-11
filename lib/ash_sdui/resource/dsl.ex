@@ -15,6 +15,9 @@ defmodule AshSDUI.Resource.UiIntent do
     :enabled_when,
     :loading_when,
     :refreshes,
+    :available_when,
+    :unavailable,
+    :unavailable_reason,
     :__spark_metadata__
   ]
 
@@ -33,6 +36,9 @@ defmodule AshSDUI.Resource.UiIntent do
           enabled_when: term,
           loading_when: term,
           refreshes: [atom] | nil,
+          available_when: term,
+          unavailable: :disable | :hide,
+          unavailable_reason: String.t() | nil,
           __spark_metadata__: any
         }
 end
