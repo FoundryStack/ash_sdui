@@ -60,7 +60,25 @@ defmodule AshSDUI.Components.RecordForm do
           <legend class="fieldset-legend">
             {field.label}{if field.required, do: " *"}
           </legend>
+          <input
+            :if={Map.get(field, :options_truncated?) || Map.get(field, :option_search)}
+            type="search"
+            name={"ash_sdui_option_search[#{field.name}]"}
+            value={Map.get(field, :option_search)}
+            placeholder={I18n.t("Search %{label}", label: field.label)}
+            autocomplete="off"
+            phx-debounce="300"
+            class="input input-bordered input-sm w-full"
+            data-testid="option-search"
+          />
           <AshSDUI.Components.FieldInput.render form={@form} field={field} />
+          <p
+            :if={Map.get(field, :options_error)}
+            class="label text-error text-xs"
+            data-testid="options-error"
+          >
+            {field.options_error}
+          </p>
           <%= for error <- @form[field.name].errors do %>
             <p class="label text-error text-xs">{@translate_error.(error)}</p>
           <% end %>

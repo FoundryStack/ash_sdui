@@ -649,6 +649,13 @@ defmodule AshSDUI.TestFixtures.RelationshipAuthor do
   actions do
     defaults([:read, :destroy])
 
+    read :counted do
+      prepare(fn query, _context ->
+        send(self(), {:options_read, query.resource})
+        query
+      end)
+    end
+
     create :create do
       primary?(true)
       accept([:username, :email])

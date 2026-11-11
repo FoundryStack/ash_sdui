@@ -215,7 +215,7 @@ defmodule AshSDUI.LiveResource.Runtime do
     with {:ok, view} <- View.resolve(ui, mode, view_opts),
          {:ok, bindings} <- load_bindings(view, opts, params),
          runtime_view = enrich_view(view, bindings),
-         {:ok, runtime_view} <- hydrate_form_fields(runtime_view, opts),
+         {:ok, runtime_view} <- hydrate_form_fields(runtime_view, opts, socket, params),
          {:ok, socket} <- sync_socket(socket, owner, mode, params, runtime_view, bindings, opts) do
       socket =
         socket
@@ -390,23 +390,83 @@ defmodule AshSDUI.LiveResource.Runtime do
     end
   end
 
-  defp hydrate_form_fields(%View{mode: mode} = view, opts) when mode in [:new, :edit] do
-    hydrated_fields =
-      AshSDUI.Form.hydrate(
-        view.ui,
-        view.action,
-        view.fields,
-        domain: root_domain(view.resource, opts),
-        actor: view.context.actor,
-        tenant: view.context.tenant
-      )
+  @option_keys [:options, :options_truncated?, :option_search, :options_error, :options_loaded?]
 
-    {:ok, %{view | fields: hydrated_fields}}
+  defp hydrate_form_fields(%View{mode: mode} = view, opts, socket, params)
+       when mode in [:new, :edit] do
+    loaded = loaded_options(socket, view, params)
+
+    hydrate_opts =
+      option_opts(view, opts) ++
+        [
+          defer_relationships?: not Phoenix.LiveView.connected?(socket),
+          selected:
+            AshSDUI.Form.subject_selection(view.state.assigns[:primary_record], view.fields)
+        ]
+
+    fields =
+      Enum.map(view.fields, fn field ->
+        case Map.fetch(loaded, field.name) do
+          {:ok, options} -> Map.merge(field, options)
+          :error -> hd(AshSDUI.Form.hydrate(view.ui, view.action, [field], hydrate_opts))
+        end
+      end)
+
+    {:ok, %{view | fields: fields}}
   rescue
     error -> {:error, error}
   end
 
-  defp hydrate_form_fields(view, _opts), do: {:ok, view}
+  defp hydrate_form_fields(view, _opts, _socket, _params), do: {:ok, view}
+
+  defp loaded_options(socket, view, params) do
+    with %View{ui: ui, mode: mode, action: action} = previous <- socket.assigns[:ash_sdui_view],
+         true <- {ui, mode, action} == {view.ui, view.mode, view.action},
+         true <- (socket.assigns[:ash_sdui_params] || %{})["id"] == params["id"] do
+      for %{options_loaded?: true} = field <- previous.fields,
+          into: %{},
+          do: {field.name, Map.take(field, @option_keys)}
+    else
+      _ -> %{}
+    end
+  end
+
+  defp option_opts(view, opts) do
+    [
+      domain: root_domain(view.resource, opts),
+      actor: view.context.actor,
+      tenant: view.context.tenant
+    ]
+  end
+
+  @doc "Reloads the options of the select field `name` for the search `term`."
+  def search_options(socket, name, term) do
+    view = socket.assigns.ash_sdui_view
+
+    case Enum.find(view.fields || [], &(to_string(&1.name) == name)) do
+      nil ->
+        socket
+
+      field ->
+        selected =
+          case socket.assigns[:form] do
+            nil -> []
+            form -> form |> Phoenix.HTML.Form.input_value(field.name) |> List.wrap()
+          end
+
+        [searched] =
+          AshSDUI.Form.hydrate(
+            view.ui,
+            view.action,
+            [field],
+            option_opts(view, socket.assigns.ash_sdui_opts) ++
+              [search: %{field.name => term}, selected: %{field.name => selected}]
+          )
+
+        fields = Enum.map(view.fields, &if(&1.name == field.name, do: searched, else: &1))
+        assign(socket, :ash_sdui_view, %{view | fields: fields})
+    end
+  end
 
   defp load_relationship_values(subject, view, opts) do
     loads =

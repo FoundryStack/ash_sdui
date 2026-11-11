@@ -165,6 +165,13 @@ When `:author_id` matches a `belongs_to` relationship source attribute such as
 options from the related resource's read action. For relationship arguments such
 as `:tag_ids`, use `relationship:` and let the form render a multiselect.
 
+Select options load once per LiveView mount, on the connected render only, and
+at most 50 of them (`config :ash_sdui, :option_limit, 100` changes that). When
+more exist, the form shows a search box above the select that filters options
+on the server by their label; the current value always stays selectable. If the
+options cannot be loaded, the field shows a message and the rest of the form
+keeps working.
+
 If the form should create or edit related records inline, model that
 separately with `ui_nested_form`:
 

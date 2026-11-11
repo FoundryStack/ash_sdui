@@ -139,3 +139,9 @@ msgid "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
 msgid_plural "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Could not load the options."
+msgstr ""
+
+msgid "Search %{label}"
+msgstr ""

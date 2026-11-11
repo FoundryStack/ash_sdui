@@ -144,3 +144,9 @@ msgid_plural "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
 msgstr[0] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
 msgstr[1] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
 msgstr[2] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
+
+msgid "Could not load the options."
+msgstr "Не удалось загрузить варианты."
+
+msgid "Search %{label}"
+msgstr "Поиск: %{label}"

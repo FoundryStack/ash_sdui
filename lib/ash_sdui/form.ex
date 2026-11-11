@@ -3,10 +3,15 @@ defmodule AshSDUI.Form do
   Introspection helpers for building forms from SDUI metadata and Ash actions.
   """
 
+  require Ash.Query
+
   alias Ash.Changeset.ManagedRelationshipHelpers
+  alias AshSDUI.I18n
   alias AshSDUI.Resource.Info
+  alias AshSDUI.Runtime.Errors
 
   @default_option_labels [:name, :title, :label, :username, :email]
+  @default_option_limit 50
 
   @doc """
   Returns ordered field metadata for an action using visible `ui_field`
@@ -31,6 +36,15 @@ defmodule AshSDUI.Form do
     )
   end
 
+  @doc """
+  Loads the options of every select field in `fields`.
+
+  At most `:limit` options load (default `config :ash_sdui, :option_limit`,
+  else 50); `options_truncated?` says more exist. `:search` maps a field name to
+  a term matched against option labels, `:selected` maps a field name to values
+  that stay among the options, and `:defer_relationships?` leaves relationship
+  options unloaded. A failed load sets `options_error` instead of raising.
+  """
   def hydrate(resource_or_ui, action_name, fields, opts \\ []) do
     resource = Info.for_resource(resource_or_ui)
     action = Ash.Resource.Info.action(resource, action_name)
@@ -52,11 +66,14 @@ defmodule AshSDUI.Form do
           )
 
         cond do
+          hydrated.relationship && opts[:defer_relationships?] ->
+            Map.merge(hydrated, %{options: [], options_loaded?: false})
+
           hydrated.relationship ->
-            Map.put(hydrated, :options, load_relationship_options(resource, hydrated, opts))
+            Map.merge(hydrated, load_relationship_options(resource, hydrated, opts))
 
           options = enum_options(resource, field) ->
-            Map.put(hydrated, :options, options)
+            Map.merge(hydrated, bound_enum_options(options, field, opts))
 
           true ->
             raise ArgumentError,
@@ -118,6 +135,10 @@ defmodule AshSDUI.Form do
       option_filter: field.option_filter,
       option_sort: field.option_sort,
       options: [],
+      options_truncated?: false,
+      option_search: nil,
+      options_error: nil,
+      options_loaded?: false,
       multiple?: relationship[:multiple?] || false
     }
   end
@@ -167,33 +188,133 @@ defmodule AshSDUI.Form do
   defp load_relationship_options(resource, field, opts) do
     relationship = relationship!(resource, field.relationship)
     destination = relationship.destination
-    read_action = field.read_action || default_read_action(destination)
     label_field = field.option_label || default_option_label(destination)
     value_field = field.option_value || relationship_value_field!(field, relationship)
+    limit = option_limit(opts)
+    search = option_search(opts, field.name)
 
-    query =
-      destination
-      |> Ash.Query.new()
-      |> maybe_filter_options(field.option_filter)
-      |> maybe_sort_options(field.option_sort)
-
-    query
-    |> Ash.read(
-      action: read_action,
+    read_opts = [
+      action: field.read_action || default_read_action(destination),
       actor: opts[:actor],
       tenant: opts[:tenant],
       domain: opts[:domain] || Ash.Resource.Info.domain(destination)
-    )
-    |> case do
-      {:ok, records} ->
-        Enum.map(records, fn record ->
-          {option_label(record, label_field, destination), Map.get(record, value_field)}
-        end)
+    ]
 
-      {:error, error} ->
-        raise ArgumentError,
-              "could not load relationship options for #{inspect(field.name)}: #{Exception.message(error)}"
+    to_option = &{option_label(&1, label_field, destination), Map.get(&1, value_field)}
+
+    records =
+      destination
+      |> Ash.Query.new()
+      |> maybe_filter_options(field.option_filter)
+      |> maybe_search_options(label_field, search)
+      |> maybe_sort_options(field.option_sort)
+      |> Ash.Query.limit(limit + 1)
+      |> Ash.read!(read_opts)
+
+    {shown, more} = Enum.split(records, limit)
+    options = Enum.map(shown, to_option)
+    shown_values = MapSet.new(options, &elem(&1, 1))
+    missing = Enum.reject(selected_values(opts, field.name), &MapSet.member?(shown_values, &1))
+
+    %{
+      options:
+        options ++ selected_options(destination, value_field, missing, read_opts, to_option),
+      options_truncated?: more != [],
+      option_search: search,
+      options_error: nil,
+      options_loaded?: true
+    }
+  rescue
+    error ->
+      Errors.log("AshSDUI could not load options for #{inspect(field.name)}", error)
+
+      %{
+        options: [],
+        options_truncated?: false,
+        option_search: option_search(opts, field.name),
+        options_error: I18n.t("Could not load the options."),
+        options_loaded?: true
+      }
+  end
+
+  defp selected_options(_destination, _value_field, [], _read_opts, _to_option), do: []
+
+  defp selected_options(destination, value_field, values, read_opts, to_option) do
+    destination
+    |> Ash.Query.do_filter([{value_field, [in: values]}])
+    |> Ash.read!(read_opts)
+    |> Enum.map(to_option)
+  end
+
+  defp bound_enum_options(options, field, opts) do
+    search = option_search(opts, field.name)
+    limit = option_limit(opts)
+
+    matching =
+      if search,
+        do: Enum.filter(options, &label_matches?(elem(&1, 0), search)),
+        else: options
+
+    {shown, more} = Enum.split(matching, limit)
+    shown_values = Enum.map(shown, &elem(&1, 1))
+    selected = selected_values(opts, field.name)
+
+    kept =
+      Enum.filter(options, fn {_label, value} ->
+        value not in shown_values and (value in selected or to_string(value) in selected)
+      end)
+
+    %{
+      options: shown ++ kept,
+      options_truncated?: more != [],
+      option_search: search,
+      options_error: nil,
+      options_loaded?: true
+    }
+  end
+
+  defp label_matches?(label, search),
+    do: String.contains?(String.downcase(label), String.downcase(search))
+
+  defp option_limit(opts) do
+    opts[:limit] || Application.get_env(:ash_sdui, :option_limit, @default_option_limit)
+  end
+
+  defp option_search(opts, name) do
+    case opts |> Keyword.get(:search, %{}) |> Map.get(name) do
+      term when is_binary(term) ->
+        case String.trim(term) do
+          "" -> nil
+          term -> term
+        end
+
+      _other ->
+        nil
     end
+  end
+
+  defp selected_values(opts, name) do
+    opts
+    |> Keyword.get(:selected, %{})
+    |> Map.get(name)
+    |> List.wrap()
+    |> Enum.reject(&(&1 in [nil, ""]))
+  end
+
+  @doc "Maps each select field to the values `subject` holds for it."
+  def subject_selection(nil, _fields), do: %{}
+
+  def subject_selection(subject, fields) do
+    fields
+    |> Enum.filter(&relationship_selector?/1)
+    |> Map.new(fn field ->
+      value =
+        if field.input_source == :argument,
+          do: field_value(subject, field),
+          else: Map.get(subject, field.name)
+
+      {field.name, List.wrap(value)}
+    end)
   end
 
   def initial_params(subject, fields) do
@@ -567,6 +688,17 @@ defmodule AshSDUI.Form do
 
   defp maybe_filter_options(query, nil), do: query
   defp maybe_filter_options(query, filter), do: Ash.Query.filter_input(query, filter)
+
+  defp maybe_search_options(query, _label_field, nil), do: query
+
+  defp maybe_search_options(query, label_field, search) do
+    term = String.downcase(search)
+
+    Ash.Query.filter(
+      query,
+      contains(string_downcase(type(^Ash.Expr.ref(label_field), :string)), ^term)
+    )
+  end
 
   defp maybe_sort_options(query, nil), do: query
   defp maybe_sort_options(query, sort), do: Ash.Query.sort(query, sort)

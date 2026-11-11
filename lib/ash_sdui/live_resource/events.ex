@@ -11,6 +11,16 @@ defmodule AshSDUI.LiveResource.Events do
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.Query
 
+  def handle(
+        _owner,
+        "validate",
+        %{"_target" => ["ash_sdui_option_search", name]} = params,
+        socket
+      ) do
+    term = get_in(params, ["ash_sdui_option_search", name]) || ""
+    {:noreply, Runtime.search_options(socket, name, term)}
+  end
+
   def handle(_owner, "validate", params, socket) do
     form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
     form_params = Map.get(params, form_name, %{})
