@@ -138,4 +138,19 @@ defmodule AshSDUI.TenantPolicyTest do
       refute output =~ "s3cret-plan"
     end
   end
+
+  describe "read action" do
+    test "index and show read through the view's read_action" do
+      seed_note("c1", %{title: "Live note"})
+      archived = seed_note("c1", %{title: "Archived note", archived: true})
+
+      socket = mount(NotesLive, @admin, "c1")
+      assert Enum.map(socket.assigns.records, & &1.title) == ["Live note"]
+
+      capture_log(fn ->
+        socket = mount(NoteLive, @admin, "c1", %{"id" => archived.id})
+        assert socket.assigns.ash_sdui_error
+      end)
+    end
+  end
 end

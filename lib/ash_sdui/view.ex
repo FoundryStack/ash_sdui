@@ -230,7 +230,11 @@ defmodule AshSDUI.View do
       |> fields(resource, mode, action)
       |> apply_overrides(field_overrides)
 
-    bindings = bindings(ui, resource, mode, query, context, field_loads(resource, fields))
+    bindings =
+      bindings(ui, resource, mode, query, context,
+        load: field_loads(resource, fields),
+        action: view_meta && view_meta.read_action
+      )
 
     view = %__MODULE__{
       resource: resource,
@@ -420,13 +424,20 @@ defmodule AshSDUI.View do
     end)
   end
 
-  defp bindings(ui, resource, mode, query, context, loads) do
+  defp bindings(ui, resource, mode, query, context, read_opts) do
     ui
     |> declared_bindings(resource, mode, query, context)
     |> Enum.map(fn binding ->
       case Binding.Source.canonical_source(binding.source) do
-        {:resource, ^resource} -> %{binding | load: Enum.uniq(binding.load ++ loads)}
-        _other -> binding
+        {:resource, ^resource} ->
+          %{
+            binding
+            | load: Enum.uniq(binding.load ++ read_opts[:load]),
+              action: binding.action || read_opts[:action]
+          }
+
+        _other ->
+          binding
       end
     end)
   end

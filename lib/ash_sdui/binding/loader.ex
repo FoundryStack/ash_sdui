@@ -4,6 +4,7 @@ defmodule AshSDUI.Binding.Loader do
   alias AshSDUI.Binding
   alias AshSDUI.Binding.Source
   alias AshSDUI.Query
+  alias AshSDUI.Runtime.Normalize
 
   @type load_context :: %{
           actor: term,
@@ -57,11 +58,17 @@ defmodule AshSDUI.Binding.Loader do
 
   defp do_load_binding(
          {:resource, resource},
-         %Binding{many?: many?, query: query, default: default, load: load},
+         %Binding{many?: many?, query: query, default: default, load: load, action: action},
          context
        ) do
     query = normalize_query(query)
-    ash_opts = [actor: context.actor, tenant: context.tenant, domain: context.domain]
+
+    ash_opts =
+      Normalize.maybe_put_keyword(
+        [actor: context.actor, tenant: context.tenant, domain: context.domain],
+        :action,
+        action
+      )
 
     if many? do
       resource_query =
