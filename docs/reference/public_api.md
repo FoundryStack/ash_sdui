@@ -43,6 +43,8 @@ Compatibility-only path:
 | `AshSDUI.Form` | Metadata-driven form field introspection |
 | `AshSDUI.Components.NestedForm` | Recursive renderer for generated nested relationship forms |
 | `AshSDUI.Components.SDUIRoot` | Runtime bridge for layout-rendered components |
+| `AshSDUI.Grid` | Grid and pivot recipe spec: tree rows, runtime columns, cell edit, drag and drop, item actions, commands, all mapped to Ash actions |
+| `AshSDUI.Components.Grid` | `AshSDUI.Grid@v1` node; its `GridLive` component owns grid state and events (JS hook `AshSDUIGrid` in `priv/static/ash_sdui_grid.js`) |
 | `AshSDUI.Storybook` | Storybook integration for generated views and SDUI trees |
 
 ## Main functions

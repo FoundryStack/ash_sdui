@@ -1,8 +1,9 @@
 import "phoenix_html"
 import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
+import {AshSDUIGrid} from "../../../../priv/static/ash_sdui_grid.js"
 
-let Hooks = {}
+let Hooks = {AshSDUIGrid}
 
 Hooks.AshSDUILineItemsKeys = {
   mounted() {

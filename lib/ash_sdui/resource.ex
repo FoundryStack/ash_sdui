@@ -51,8 +51,13 @@ defmodule AshSDUI.Resource do
         type: {:or, [:atom, :keyword_list]},
         doc:
           "Version attribute, or `[version: attr, by: attr, at: attr]`, checked on form and action dialog submits; see `AshSDUI.OptimisticLock`"
+      ],
+      grid: [
+        type: {:or, [:atom, :keyword_list]},
+        doc: "Grid rendered by `recipe: :grid`: `AshSDUI.Grid` options, or a module using it"
       ]
-    ]
+    ],
+    transform: {AshSDUI.Resource.View, :transform, []}
   }
 
   @ui_intent %Spark.Dsl.Entity{

@@ -630,6 +630,7 @@ defmodule AshSDUI.View do
       empty_state: Map.get(empty_state, :title) || (view_meta && view_meta.empty_state),
       empty_state_body: Map.get(empty_state, :body),
       layout: view_meta && view_meta.layout,
+      grid: view_meta && view_meta.grid,
       recipe_overrides: recipe_overrides,
       query: query
     }

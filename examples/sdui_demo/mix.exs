@@ -29,6 +29,7 @@ defmodule SduiDemo.MixProject do
     [
       {:ash_sdui, path: "../../"},
       {:ash, "~> 3.20"},
+      {:simple_sat, "~> 0.1"},
       {:ash_phoenix, "~> 2.0"},
       {:phoenix, "~> 1.8"},
       {:phoenix_live_view, "~> 1.0"},
