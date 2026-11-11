@@ -50,6 +50,7 @@ defmodule AshSDUI.Resource.View do
     :query,
     :refresh,
     :workflow,
+    :grid,
     :__spark_metadata__
   ]
 
@@ -64,8 +65,17 @@ defmodule AshSDUI.Resource.View do
           query: atom | nil,
           refresh: term,
           workflow: term,
+          grid: module | AshSDUI.Grid.t() | nil,
           __spark_metadata__: any
         }
+
+  def transform(%__MODULE__{grid: grid} = view) when is_list(grid) do
+    {:ok, %{view | grid: AshSDUI.Grid.new!(grid)}}
+  rescue
+    error in ArgumentError -> {:error, Exception.message(error)}
+  end
+
+  def transform(view), do: {:ok, view}
 end
 
 defmodule AshSDUI.Resource.UiField do

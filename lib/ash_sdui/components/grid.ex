@@ -9,7 +9,7 @@ defmodule AshSDUI.Components.Grid do
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
 
-  attr(:grid, :atom, required: true)
+  attr(:grid, :any, required: true, doc: "`AshSDUI.Grid` struct or a module using it.")
   attr(:id, :string, default: nil)
   attr(:record, :any, default: nil, doc: "Subject record, read by `{:subject, key}` arguments.")
   attr(:params, :map, default: %{})

@@ -72,27 +72,35 @@ Use this instead of inventing a second app-specific DSL for recipe copy.
 
 ## Render a grid or pivot
 
-`recipe: :grid` renders the `AshSDUI.Grid` module passed as the `grid` assign.
-The grid's source action returns rows, columns and cells; edits, drops, item
-actions and commands each name an Ash action and map grid events to its
-arguments. Every call carries the view's actor and tenant.
+`recipe: :grid` renders the grid declared on the view with `grid:`. The grid's
+source action returns rows, columns and cells; edits, drops, item actions and
+commands each name an Ash action and map grid events to its arguments. Every
+call carries the view's actor and tenant. Unknown grid options fail at compile
+time.
 
 ```elixir
-defmodule MyApp.UI.Grids.Indicators do
-  use AshSDUI.Grid,
-    source: [action: {MyApp.Budget, :indicator_view}, args: [budget_id: {:subject, :id}]],
-    row_totals: [label: "Year"],
-    edit: [
-      action: {MyApp.Budget, :set_indicator_cell},
-      args: [budget_id: {:subject, :id}, indicator_id: :row_id, period: {:column, :date}, value: :value]
-    ]
-end
+sdui do
+  for_resource(MyApp.Budget)
 
-use AshSDUI.LiveResource,
-  ui: MyApp.UI.BudgetUI,
-  view: :show,
-  assigns: %{grid: MyApp.UI.Grids.Indicators}
+  view(:show,
+    recipe: :grid,
+    read_action: :read,
+    grid: [
+      id: "indicators",
+      source: [action: {MyApp.Budget, :indicator_view}, args: [budget_id: {:subject, :id}]],
+      row_totals: [label: "Year"],
+      edit: [
+        action: {MyApp.Budget, :set_indicator_cell},
+        args: [budget_id: {:subject, :id}, indicator_id: :row_id, period: {:column, :date}, value: :value]
+      ]
+    ]
+  )
+end
 ```
+
+A grid shared by several views, or built at runtime, lives in a module with
+`use AshSDUI.Grid, ...` and the view names it: `grid: MyApp.UI.Grids.Calendar`.
+A LiveView may still pass `assigns: %{grid: ...}`, which wins over the view.
 
 Register the `AshSDUIGrid` hook from `priv/static/ash_sdui_grid.js` for cell
 edits, drag and drop and scrolling. A rejected drop puts the item back and

@@ -2,8 +2,7 @@ defmodule SduiDemoWeb.Live.PaymentCalendarLive do
   use AshSDUI.LiveResource,
     ui: SduiDemo.UI.Resources.PaymentUI,
     view: :index,
-    domain: SduiDemo.Treasury,
-    assigns: %{grid: SduiDemo.UI.Grids.PaymentCalendar}
+    domain: SduiDemo.Treasury
 
   alias SduiDemo.Treasury.Seed
 

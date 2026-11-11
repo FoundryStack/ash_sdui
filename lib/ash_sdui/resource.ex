@@ -46,8 +46,13 @@ defmodule AshSDUI.Resource do
       empty_state: [type: :string, doc: "Default empty state copy"],
       query: [type: :atom, doc: "Named query schema used by this view"],
       refresh: [type: :any, doc: "Optional refresh metadata for the view runtime"],
-      workflow: [type: :any, doc: "Optional workflow metadata for the view runtime"]
-    ]
+      workflow: [type: :any, doc: "Optional workflow metadata for the view runtime"],
+      grid: [
+        type: {:or, [:atom, :keyword_list]},
+        doc: "Grid rendered by `recipe: :grid`: `AshSDUI.Grid` options, or a module using it"
+      ]
+    ],
+    transform: {AshSDUI.Resource.View, :transform, []}
   }
 
   @ui_intent %Spark.Dsl.Entity{

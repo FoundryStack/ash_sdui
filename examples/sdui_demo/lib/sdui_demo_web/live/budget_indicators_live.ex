@@ -2,8 +2,7 @@ defmodule SduiDemoWeb.Live.BudgetIndicatorsLive do
   use AshSDUI.LiveResource,
     ui: SduiDemo.UI.Resources.BudgetUI,
     view: :show,
-    domain: SduiDemo.Budgeting,
-    assigns: %{grid: SduiDemo.UI.Grids.BudgetIndicators}
+    domain: SduiDemo.Budgeting
 
   def ash_sdui_context(params, _session, _socket),
     do: %{actor: SduiDemo.Treasury.Seed.actor(params["as"] || "anna")}
