@@ -5,6 +5,9 @@ defmodule AshSDUI.Query do
   The struct captures the user-controlled parts of collection state in a runtime
   friendly way, while the query schema provides the allowed search, filter, and
   sort fields.
+
+  A `limit` from params is capped at `config :ash_sdui, :max_query_limit`
+  (default 100).
   """
 
   alias AshSDUI.Runtime.Normalize
@@ -66,10 +69,9 @@ defmodule AshSDUI.Query do
         |> Map.get("sort", Map.get(params, :sort))
         |> normalize_sort(Map.get(schema, :sort, []), Map.get(schema, :default_sort)),
       limit:
-        normalize_integer(
-          Map.get(params, "limit") || Map.get(params, :limit),
-          Map.get(schema, :default_limit)
-        ),
+        (Map.get(params, "limit") || Map.get(params, :limit))
+        |> normalize_integer(Map.get(schema, :default_limit))
+        |> cap_limit(),
       offset: normalize_integer(Map.get(params, "offset") || Map.get(params, :offset), nil),
       source: schema
     }
@@ -265,6 +267,9 @@ defmodule AshSDUI.Query do
 
   defp normalize_integer(value, _default) when is_integer(value) and value >= 0, do: value
   defp normalize_integer(_value, default), do: default
+
+  defp cap_limit(nil), do: nil
+  defp cap_limit(limit), do: min(limit, Application.get_env(:ash_sdui, :max_query_limit, 100))
 
   defp normalize_atom_list(list) do
     list

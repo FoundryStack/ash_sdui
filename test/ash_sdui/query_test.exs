@@ -140,4 +140,19 @@ defmodule AshSDUI.QueryTest do
     assert Query.merge_path("/posts", updated, updated.params) ==
              "/posts?limit=10&search=updated&tab=live"
   end
+
+  test "from_params caps the URL limit at the configured maximum" do
+    schema = %{name: :default, default_limit: 25}
+
+    assert Query.from_params(%{"limit" => "100000"}, schema).limit == 100
+    assert Query.from_params(%{"limit" => "40"}, schema).limit == 40
+
+    Application.put_env(:ash_sdui, :max_query_limit, 500)
+
+    try do
+      assert Query.from_params(%{"limit" => "100000"}, schema).limit == 500
+    after
+      Application.delete_env(:ash_sdui, :max_query_limit)
+    end
+  end
 end
