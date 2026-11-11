@@ -30,7 +30,8 @@ defmodule AshSDUI.LayoutRecipe.Registry do
     edit: AshSDUI.Recipes.GenericResource,
     collection: AshSDUI.Recipes.GenericResource,
     detail: AshSDUI.Recipes.GenericResource,
-    form: AshSDUI.Recipes.GenericResource
+    form: AshSDUI.Recipes.GenericResource,
+    grid: AshSDUI.Recipes.Grid
   }
 
   @doc "Registers or replaces a recipe module under a name."
