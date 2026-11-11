@@ -10,7 +10,12 @@ config :sdui_demo, SduiDemoWeb.Endpoint,
   pubsub_server: SduiDemo.PubSub,
   live_view: [signing_salt: "sdui_demo_salt"]
 
-config :sdui_demo, :ash_domains, [SduiDemo.Accounts, SduiDemo.Blog]
+config :sdui_demo, :ash_domains, [
+  SduiDemo.Accounts,
+  SduiDemo.Blog,
+  SduiDemo.Budgeting,
+  SduiDemo.Treasury
+]
 
 config :tailwind,
   version_check: false,

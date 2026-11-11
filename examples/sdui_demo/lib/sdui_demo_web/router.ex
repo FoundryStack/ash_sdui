@@ -34,6 +34,8 @@ defmodule SduiDemoWeb.Router do
     live("/layouts/code", Live.CodeLayoutLive)
     live("/layouts/persisted", Live.PersistedLayoutLive)
     live("/layouts/manage", Live.LayoutAdminLive)
+    live("/budgets/:id/indicators", Live.BudgetIndicatorsLive)
+    live("/treasury/calendar", Live.PaymentCalendarLive)
 
     live_storybook("/storybook", backend_module: SduiDemoWeb.Storybook)
   end
