@@ -54,6 +54,10 @@ end
 defmodule AshSDUI.TestFixtures.MockPlayerResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
+
   sdui do
     default_component("Player.Card@v1")
   end
@@ -61,6 +65,10 @@ end
 
 defmodule AshSDUI.TestFixtures.MockResourceWithoutComponent do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
+
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
 
   sdui do
   end
@@ -221,6 +229,10 @@ end
 defmodule AshSDUI.TestFixtures.TestLayoutResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
+
   sdui do
     default_component("Test.Card@v1")
   end
@@ -340,6 +352,10 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.Basic do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
+
   sdui do
     default_component("Card@v1")
   end
@@ -348,6 +364,10 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.WithDefault do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
+
   sdui do
     default_component("Player.Profile@v2")
   end
@@ -355,6 +375,10 @@ end
 
 defmodule AshSDUI.TestFixtures.ResourceExtension.NoDefault do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
+
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
 
   sdui do
   end
@@ -427,6 +451,10 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.WithAttrs do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
+
   sdui do
     ui_field(:name, label: "Player Name", order: 1)
     ui_field(:email, label: "Email Address", order: 2, hidden: true)
@@ -437,6 +465,10 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.AttrDefaults do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
+
   sdui do
     ui_field(:status)
   end
@@ -444,6 +476,10 @@ end
 
 defmodule AshSDUI.TestFixtures.ResourceExtension.AttrWidget do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
+
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
 
   sdui do
     ui_field(:body, widget: :textarea)
@@ -473,6 +509,10 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.AttrLabelKey do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
+
   sdui do
     ui_field(:name, label_key: "player.name")
     ui_field(:score, label: "High Score")
@@ -482,6 +522,10 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.GettextResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
+
   sdui do
     gettext_backend(SduiDemo.Gettext)
     gettext_domain("myapp")
@@ -490,6 +534,10 @@ end
 
 defmodule AshSDUI.TestFixtures.ResourceExtension.DefaultDomainResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
+
+  actions do
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+  end
 
   sdui do
   end

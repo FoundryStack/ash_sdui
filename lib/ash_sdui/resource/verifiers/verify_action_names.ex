@@ -2,8 +2,6 @@ defmodule AshSDUI.Resource.Verifiers.VerifyActionNames do
   @moduledoc false
   use Spark.Dsl.Verifier
 
-  require Spark.Dsl.Extension
-
   def verify(dsl_state) do
     intents =
       (Spark.Dsl.Extension.get_entities(dsl_state, [:sdui]) || [])

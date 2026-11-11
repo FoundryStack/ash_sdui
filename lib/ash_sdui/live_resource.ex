@@ -101,8 +101,8 @@ defmodule AshSDUI.LiveResource do
       {:ok, refreshed} ->
         {:noreply, assign(refreshed, :ash_sdui_uri, uri)}
 
-      {:error, reason} ->
-        {:noreply, assign(socket, :ash_sdui_error, reason) |> assign(:ash_sdui_uri, uri)}
+      {:error, _reason, stale} ->
+        {:noreply, assign(stale, :ash_sdui_uri, uri)}
     end
   end
 

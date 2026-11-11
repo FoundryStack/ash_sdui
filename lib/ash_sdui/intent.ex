@@ -266,14 +266,14 @@ defmodule AshSDUI.Intent do
       {:workflow, value} ->
         get_in(normalize_state(state), [:workflow, :state]) == value
 
+      value when is_boolean(value) ->
+        value
+
       binding when is_atom(binding) ->
         truthy?(Map.get(bindings, binding))
 
       value when is_function(value, 2) ->
         value.(bindings, state)
-
-      value when is_boolean(value) ->
-        value
 
       _ ->
         true
@@ -293,11 +293,11 @@ defmodule AshSDUI.Intent do
       {:workflow, value} ->
         get_in(normalized_state, [:workflow, :state]) == value
 
-      name when is_atom(name) ->
-        RuntimeState.pending_operation?(normalized_state, name)
-
       value when is_boolean(value) ->
         value
+
+      name when is_atom(name) ->
+        RuntimeState.pending_operation?(normalized_state, name)
 
       _ ->
         false

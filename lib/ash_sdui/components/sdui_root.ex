@@ -34,7 +34,7 @@ defmodule AshSDUI.Components.SDUIRoot do
        ) do
     {node, override} = apply_override(raw_node, overrides)
     {module, subject} = resolve_component(node, override, resolve_opts)
-    children_by_region = pre_render_children(node.children || [], overrides, resolve_opts)
+    children_by_region = pre_render_children(node.children, overrides, resolve_opts)
     runtime_assigns = runtime_assigns(node, resolve_opts)
 
     assigns =
@@ -156,7 +156,7 @@ defmodule AshSDUI.Components.SDUIRoot do
   defp render_child_node(raw_node, overrides, resolve_opts) do
     {node, override} = apply_override(raw_node, overrides)
     {module, subject} = resolve_component(node, override, resolve_opts)
-    children_by_region = pre_render_children(node.children || [], overrides, resolve_opts)
+    children_by_region = pre_render_children(node.children, overrides, resolve_opts)
     props = merged_props(node, override)
     runtime_assigns = runtime_assigns(node, resolve_opts)
 

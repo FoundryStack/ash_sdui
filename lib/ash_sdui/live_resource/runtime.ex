@@ -247,7 +247,7 @@ defmodule AshSDUI.LiveResource.Runtime do
               _ -> nil
             end
 
-          {:ok,
+          {:error, reason,
            socket
            |> assign(:ash_sdui_offline_reason, reason)
            |> assign(:ash_sdui_state, stale_state)
@@ -447,9 +447,8 @@ defmodule AshSDUI.LiveResource.Runtime do
           end)
         end)
 
-      {:error, _reason} ->
-        socket
-        |> maybe_put_flash(:error, "Could not refresh view.")
+      {:error, _reason, stale} ->
+        maybe_put_flash(stale, :error, "Could not refresh view.")
     end
   end
 
