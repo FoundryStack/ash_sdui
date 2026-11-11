@@ -56,6 +56,25 @@ defmodule AshSDUI.Components.FieldInput do
   attr(:class, :string, default: nil)
   attr(:input_attrs, :list, default: [])
 
+  def default_input(%{field: %{input_source: :display}} = assigns) do
+    assigns =
+      assigns
+      |> assign(:value, display_value(assigns.value, Map.get(assigns.field, :options, [])))
+      |> assign_readonly()
+
+    ~H"""
+    <input
+      type="text"
+      id={@input.id}
+      value={@value}
+      readonly
+      title={@reason}
+      data-display={@field.name}
+      class={["input input-bordered w-full", @class]}
+    />
+    """
+  end
+
   def default_input(%{field: %{widget: :textarea}} = assigns) do
     assigns = assign_readonly(assigns)
 
@@ -163,6 +182,13 @@ defmodule AshSDUI.Components.FieldInput do
       {@input_attrs}
     />
     """
+  end
+
+  defp display_value(value, options) do
+    Enum.find_value(options, html_value(value), fn
+      {label, option} -> if to_string(option) == to_string(value), do: label
+      _option -> nil
+    end)
   end
 
   defp html_value(%Decimal{} = value), do: Decimal.to_string(value, :normal)

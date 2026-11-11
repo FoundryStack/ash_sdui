@@ -58,7 +58,7 @@ defmodule AshSDUI.View do
             widget: atom | nil,
             type: term,
             required: boolean,
-            input_source: :attribute | :argument | nil,
+            input_source: :attribute | :argument | :display | nil,
             relationship: atom | nil,
             relationship_type: atom | nil,
             option_label: atom | nil,
@@ -341,7 +341,8 @@ defmodule AshSDUI.View do
         source: source || field,
         visible_when: source && source.visible_when,
         editable_when: source && source.editable_when,
-        required_when: source && source.required_when
+        required_when: source && source.required_when,
+        readonly?: Map.get(field, :readonly?, false)
       }
     end)
   end

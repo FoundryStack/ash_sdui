@@ -10,7 +10,9 @@ defmodule AshSDUI.Form do
 
   @doc """
   Returns ordered field metadata for an action using visible `ui_field`
-  definitions that are accepted by that action.
+  definitions that are accepted by that action. A `form?: true` field the
+  action does not accept is returned with `input_source: :display` and
+  `readonly?: true`, so forms show it without submitting it.
   """
   def fields(resource_or_ui, action_name) do
     resource = Info.for_resource(resource_or_ui)
@@ -24,11 +26,30 @@ defmodule AshSDUI.Form do
     |> Info.ui_fields()
     |> Enum.reject(& &1.hidden)
     |> Enum.reject(&(&1.form? == false))
-    |> Enum.filter(&include_field?(&1, accepted, arguments, resource, managed_relationships))
     |> Enum.sort_by(& &1.order)
-    |> Enum.map(
-      &build_field(resource_or_ui, resource, action, &1, accepted, managed_relationships)
-    )
+    |> Enum.flat_map(fn field ->
+      cond do
+        include_field?(field, accepted, arguments, resource, managed_relationships) ->
+          [build_field(resource_or_ui, resource, action, field, accepted, managed_relationships)]
+
+        display_field?(field, resource) ->
+          [display_field(resource_or_ui, resource, action, field, accepted)]
+
+        true ->
+          []
+      end
+    end)
+  end
+
+  defp display_field?(field, resource) do
+    field.form? == true and not is_nil(resource) and
+      not is_nil(Ash.Resource.Info.field(resource, field.name))
+  end
+
+  defp display_field(resource_or_ui, resource, action, field, accepted) do
+    resource_or_ui
+    |> build_field(resource, action, field, accepted, %{})
+    |> Map.merge(%{input_source: :display, required: false, readonly?: true})
   end
 
   def hydrate(resource_or_ui, action_name, fields, opts \\ []) do

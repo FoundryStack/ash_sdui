@@ -163,7 +163,11 @@ defmodule AshSDUI.Resource do
       ],
       show?: [type: :boolean, doc: "Whether to show this field on detail views"],
       index?: [type: :boolean, doc: "Whether to show this field on collection views"],
-      form?: [type: :boolean, doc: "Whether to show this field on form views"],
+      form?: [
+        type: :boolean,
+        doc:
+          "Whether to show this field on form views; `true` on a field the action does not accept shows it read-only"
+      ],
       filter?: [
         type: :boolean,
         default: false,

@@ -14,8 +14,8 @@ defmodule SduiDemo.Sales.Order do
   sdui do
     view(:edit, action: :update, title: "Sales order")
 
-    ui_field(:number, label: "Number", editable_when: false, order: 1)
-    ui_field(:stage, label: "Stage", widget: :select, editable_when: false, order: 2)
+    ui_field(:number, label: "Number", form?: true, order: 1)
+    ui_field(:stage, label: "Stage", widget: :select, form?: true, order: 2)
     ui_field(:customer, label: "Customer", editable_when: {OrderRules, :open_for_edit?}, order: 3)
 
     ui_field(:project,

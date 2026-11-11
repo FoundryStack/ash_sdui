@@ -42,6 +42,19 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
       assert total?(view, :total, "2850.00")
     end
 
+    test "number and stage show read-only and are not submitted", %{conn: conn, order: order} do
+      {:ok, view, _html} = open(conn, order)
+
+      assert has_element?(view, "input[data-display=number][readonly][value='SO-0001']")
+      assert has_element?(view, "input[data-display=stage][readonly][value='Request']")
+      refute has_element?(view, "input[name='order[number]']")
+      refute has_element?(view, "[name='order[stage]']")
+
+      view |> form(@form, order: %{customer: "Acme"}) |> render_submit()
+
+      assert %Order{customer: "Acme", number: "SO-0001", stage: :request} = reload(order)
+    end
+
     test "VAT on top adds VAT to the total", %{conn: conn, order: order} do
       {:ok, view, _html} = open(conn, order)
 

@@ -4,6 +4,7 @@ defmodule AshSDUI.FormTest do
 
   alias AshSDUI.Components.FieldInput
   alias AshSDUI.TestFixtures.ComponentFormResource
+  alias AshSDUI.TestFixtures.DisplayFieldResource
   alias AshSDUI.TestFixtures.FormResource
   alias AshSDUI.TestFixtures.RelationshipArticle
   alias AshSDUI.TestFixtures.RelationshipArticleNestedUI
@@ -35,6 +36,39 @@ defmodule AshSDUI.FormTest do
 
     assert Enum.map(fields, & &1.name) == [:title, :body, :email]
     assert Enum.map(fields, & &1.label) == ["Title", "Body", "Email"]
+  end
+
+  describe "display fields" do
+    test "fields/2 returns form?: true fields the action does not accept as read-only display" do
+      fields = AshSDUI.Form.fields(DisplayFieldResource, :update)
+
+      assert Enum.map(fields, &{&1.name, &1.input_source, Map.get(&1, :readonly?, false)}) == [
+               {:number, :display, true},
+               {:stage, :display, true},
+               {:title, :attribute, false}
+             ]
+
+      assert Enum.all?(fields, &(&1.required == false))
+    end
+
+    test "FieldInput renders a display field without a submitted name" do
+      form = Phoenix.Component.to_form(%{"number" => "N-7", "stage" => "closed"}, as: "doc")
+
+      [number, stage | _] =
+        DisplayFieldResource
+        |> AshSDUI.Form.fields(:update)
+        |> then(&AshSDUI.Form.hydrate(DisplayFieldResource, :update, &1))
+
+      html = render_component(&FieldInput.render/1, form: form, field: number)
+      assert html =~ ~s(data-display="number")
+      assert html =~ ~s(value="N-7")
+      assert html =~ "readonly"
+      refute html =~ "name="
+
+      html = render_component(&FieldInput.render/1, form: form, field: stage)
+      assert html =~ ~s(value="Closed")
+      refute html =~ "name="
+    end
   end
 
   test "fields/2 honors widget metadata" do
