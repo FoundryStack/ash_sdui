@@ -14,7 +14,16 @@ defmodule AshSDUI.TenantPolicyTest do
     use AshSDUI.LiveResource, ui: NoteUI, view: :index, domain: Domain
   end
 
+  defmodule NewNoteLive do
+    use AshSDUI.LiveResource, ui: NoteUI, view: :new, domain: Domain
+  end
+
+  defmodule NoteLive do
+    use AshSDUI.LiveResource, ui: NoteUI, view: :show, domain: Domain
+  end
+
   @admin %Actor{id: "admin-1", company_id: "c1", role: :admin}
+  @member %Actor{id: "member-1", company_id: "c1", role: :member}
   @other_admin %Actor{id: "admin-2", company_id: "c2", role: :admin}
 
   setup do
@@ -24,6 +33,12 @@ defmodule AshSDUI.TenantPolicyTest do
 
   defp seed_note(tenant, attrs) do
     Ash.create!(Note, attrs, tenant: tenant, authorize?: false)
+  end
+
+  defp html(rendered) do
+    rendered
+    |> Phoenix.HTML.Safe.to_iodata()
+    |> IO.iodata_to_binary()
   end
 
   defp mount(live, actor, tenant, params \\ %{}) do
@@ -64,6 +79,15 @@ defmodule AshSDUI.TenantPolicyTest do
                  actor: @other_admin,
                  tenant: "c2"
                )
+    end
+  end
+
+  describe "create form" do
+    test "mounts without declared bindings" do
+      socket = mount(NewNoteLive, @admin, "c1")
+
+      refute Map.has_key?(socket.assigns, :ash_sdui_error)
+      assert socket.assigns.form
     end
   end
 end

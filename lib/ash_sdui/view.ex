@@ -465,6 +465,10 @@ defmodule AshSDUI.View do
     )
   end
 
+  defp default_binding(_resource, :new, _query, context) do
+    Binding.resolve(%{name: :record, source: {:subject}, many?: false}, context)
+  end
+
   defp default_binding(resource, _mode, _query, context) do
     Binding.resolve(%{name: :record, source: {:resource, resource}, many?: false}, context)
   end
