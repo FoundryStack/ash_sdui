@@ -36,11 +36,10 @@ defmodule AshSDUI.Binding.Subscription do
 
   def subscription_match?(%Binding{subscription: %{kind: :poll}}, _message), do: false
 
-  def subscription_match?(%Binding{subscription: subscription}, message) do
-    event = Map.get(subscription, :event)
+  def subscription_match?(%Binding{name: name, subscription: subscription}, message) do
+    event = Map.get(subscription, :event) || name
 
     cond do
-      is_nil(event) -> true
       Kernel.match?(%{event: ^event}, message) -> true
       Kernel.match?({^event, _}, message) -> true
       Kernel.match?({:ash_sdui_event, ^event, _}, message) -> true

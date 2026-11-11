@@ -4,6 +4,8 @@ defmodule AshSDUI.LiveResource.Subscriptions do
   import Phoenix.LiveView
 
   alias AshSDUI.Binding
+  alias AshSDUI.Binding.Loader
+  alias AshSDUI.Binding.Source
   alias AshSDUI.LiveResource.Runtime
   alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.State, as: RuntimeState
@@ -73,10 +75,30 @@ defmodule AshSDUI.LiveResource.Subscriptions do
         :ignore
 
       binding ->
-        with {:ok, current} <- {:ok, Map.get(socket.assigns.ash_sdui_bindings || %{}, binding.name)},
-             {:ok, next, _meta} <- Binding.apply_update(binding, current, message) do
+        current = Map.get(socket.assigns.ash_sdui_bindings || %{}, binding.name)
+
+        with {:ok, next, _meta} <-
+               Binding.apply_update(binding, current, message, reread(socket, binding)) do
           {:ok, Runtime.update_binding_runtime(socket, binding, next)}
         end
+    end
+  end
+
+  defp reread(socket, binding) do
+    case Source.canonical_source(binding.source) do
+      {:resource, _resource} ->
+        context =
+          Runtime.binding_load_context(
+            socket.assigns.ash_sdui_view,
+            socket.assigns.ash_sdui_opts,
+            socket.assigns.ash_sdui_params,
+            socket.assigns.ash_sdui_bindings
+          )
+
+        &Loader.reread(binding, &1, &2, context)
+
+      _source ->
+        nil
     end
   end
 

@@ -20,6 +20,14 @@ defmodule AshSDUI.TenantPolicyTest do
     use AshSDUI.LiveResource, ui: NoteUI, view: :new, domain: Domain
   end
 
+  defmodule NoteFeedLive do
+    use AshSDUI.LiveResource,
+      ui: AshSDUI.TestFixtures.Secure.NoteFeedUI,
+      view: :index,
+      domain: Domain,
+      pubsub_server: AshSDUI.TenantPolicyTest.PubSub
+  end
+
   defmodule NoteLive do
     use AshSDUI.LiveResource, ui: NoteUI, view: :show, domain: Domain
   end
@@ -29,8 +37,19 @@ defmodule AshSDUI.TenantPolicyTest do
   @other_admin %Actor{id: "admin-2", company_id: "c2", role: :admin}
 
   setup do
-    Enum.each([Note, Comment, LayoutNode], &Ash.DataLayer.Ets.stop/1)
+    Enum.each([Note, Comment, LayoutNode], &stop_table/1)
     :ok
+  end
+
+  defp stop_table(resource) do
+    if pid = Process.whereis(Module.concat(resource, Ash.DataLayer.Ets.TableManager)) do
+      ref = Process.monitor(pid)
+      Ash.DataLayer.Ets.stop(resource)
+
+      receive do
+        {:DOWN, ^ref, :process, ^pid, _reason} -> :ok
+      end
+    end
   end
 
   defp seed_note(tenant, attrs) do
@@ -151,6 +170,59 @@ defmodule AshSDUI.TenantPolicyTest do
         socket = mount(NoteLive, @admin, "c1", %{"id" => archived.id})
         assert socket.assigns.ash_sdui_error
       end)
+    end
+  end
+
+  describe "live bindings" do
+    test "a binding without event: matches only messages named after it" do
+      binding = AshSDUI.Binding.resolve(%{name: :activity, source: {:pubsub, "activity", []}})
+
+      assert AshSDUI.Binding.subscription_match?(binding, {:ash_sdui_event, :activity, %{}})
+      refute AshSDUI.Binding.subscription_match?(binding, {:ash_sdui_event, :other, %{}})
+      refute AshSDUI.Binding.subscription_match?(binding, {:unrelated, %{id: 1}})
+      refute AshSDUI.Binding.subscription_match?(binding, %{id: 1, title: "raw"})
+    end
+
+    test "a pubsub topic can carry the tenant" do
+      source = {:pubsub, "notes:{tenant}", source: {:resource, Note}}
+      fun_source = {:pubsub, &"notes:#{&1.tenant}:fn", source: {:resource, Note}}
+
+      assert AshSDUI.Binding.resolve(%{name: :notes, source: source}, %{tenant: "c1"}).subscription.topic ==
+               "notes:c1"
+
+      assert AshSDUI.Binding.resolve(%{name: :notes, source: source}, %{}).subscription.topic == nil
+
+      assert AshSDUI.Binding.resolve(%{name: :notes, source: fun_source}, %{tenant: "c2"}).subscription.topic ==
+               "notes:c2:fn"
+    end
+
+    test "resource updates are re-read through Ash with the screen's actor and tenant" do
+      Application.ensure_all_started(:phoenix_pubsub)
+      start_supervised!({Phoenix.PubSub, name: AshSDUI.TenantPolicyTest.PubSub})
+      note = seed_note("c1", %{title: "Original", secret: "s3cret"})
+      foreign = seed_note("c2", %{title: "Other company"})
+
+      socket = mount(NoteFeedLive, @member, "c1")
+      assert [%{title: "Original"}] = socket.assigns.records
+      assert [%{topic: "notes:c1"}] = socket.assigns.ash_sdui_subscription_specs
+
+      Ash.update!(note, %{title: "Renamed"}, tenant: "c1", authorize?: false)
+
+      forged = %{operation: :merge, item: %{id: note.id, title: "Forged", secret: "leaked"}}
+
+      assert {:noreply, socket} =
+               NoteFeedLive.handle_info({:ash_sdui_event, :note_changed, forged}, socket)
+
+      assert [record] = socket.assigns.records
+      assert record.title == "Renamed"
+      assert %Ash.ForbiddenField{} = record.secret
+
+      foreign_update = %{operation: :merge, item: %{id: foreign.id, title: "Other company"}}
+
+      assert {:noreply, socket} =
+               NoteFeedLive.handle_info({:ash_sdui_event, :note_changed, foreign_update}, socket)
+
+      assert Enum.map(socket.assigns.records, & &1.id) == [note.id]
     end
   end
 end

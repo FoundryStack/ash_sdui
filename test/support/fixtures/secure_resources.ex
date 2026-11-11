@@ -197,3 +197,24 @@ defmodule AshSDUI.TestFixtures.Secure.NoteUI do
     ui_field(:comment_count, label: "Comments", order: 4)
   end
 end
+
+defmodule AshSDUI.TestFixtures.Secure.NoteFeedUI do
+  @moduledoc false
+  use AshSDUI.Resource.Standalone
+
+  sdui do
+    for_resource(AshSDUI.TestFixtures.Secure.Note)
+    view(:index, recipe: :collection, read_action: :active, title: "Note feed")
+
+    ui_binding(:notes,
+      source:
+        {:pubsub, "notes:{tenant}",
+         [source: {:resource, AshSDUI.TestFixtures.Secure.Note}, event: :note_changed]},
+      many?: true,
+      update: :merge
+    )
+
+    ui_field(:title, label: "Title", order: 1)
+    ui_field(:secret, label: "Secret", order: 2)
+  end
+end

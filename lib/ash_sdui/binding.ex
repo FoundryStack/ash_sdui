@@ -69,9 +69,9 @@ defmodule AshSDUI.Binding do
   def subscription_specs(bindings, opts \\ []), do: Subscription.subscription_specs(bindings, opts)
 
   @doc "Normalizes an incoming live update and applies it to the current binding value."
-  @spec apply_update(t, term, term) :: {:ok, term, map} | {:error, term}
-  def apply_update(%__MODULE__{} = binding, current, message),
-    do: Update.apply_update(binding, current, message)
+  @spec apply_update(t, term, term, Update.reread() | nil) :: {:ok, term, map} | {:error, term}
+  def apply_update(%__MODULE__{} = binding, current, message, reread \\ nil),
+    do: Update.apply_update(binding, current, message, reread)
 
   @doc "Returns true when a message matches a binding subscription spec."
   @spec subscription_match?(t, term) :: boolean

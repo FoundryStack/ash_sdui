@@ -81,6 +81,30 @@ Current normalized update strategies include:
 
 Pick the strategy that matches how live events should change the binding value.
 
+## Match events and scope topics to the tenant
+
+A binding reacts only to messages for its event. Without `event:`, it reacts to
+`{:ash_sdui_event, binding_name, payload}` and nothing else.
+
+Put `{tenant}` in the topic to subscribe per tenant, or pass a one-argument
+function that receives the `AshSDUI.Context`. A topic with `{tenant}` and no
+tenant subscribes to nothing.
+
+```elixir
+ui_binding :notes,
+  source: {:pubsub, "notes:{tenant}", [source: {:resource, MyApp.Note}, event: :note_changed]},
+  many?: true,
+  update: :merge
+```
+
+## Re-read resource records
+
+When the inner source is `{:resource, Resource}`, the payload only names the
+records. The screen reads them again through Ash with its actor, tenant, the
+binding's read action and loads. A record the screen cannot read is dropped from
+the binding, so a broadcast cannot show another tenant's data or a forbidden
+field. `:remove` updates need no read.
+
 ## Use this guide for
 
 - live collections
