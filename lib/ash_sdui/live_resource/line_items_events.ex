@@ -1,7 +1,8 @@
 defmodule AshSDUI.LiveResource.LineItemsEvents do
   @moduledoc """
-  Server events for `AshSDUI.Components.LineItems`: add, remove, undo,
-  selection, bulk edit, TSV paste and Enter on the last row.
+  Server events for `AshSDUI.Components.LineItems`: add, remove, undo of
+  removals and cell edits, selection, bulk edit, TSV paste into new rows or
+  onto a cell, and Enter on the last row.
   """
 
   import Phoenix.Component, only: [assign: 3, to_form: 1]
@@ -47,6 +48,11 @@ defmodule AshSDUI.LiveResource.LineItemsEvents do
       case get_state(socket, items, :undo, []) do
         [] ->
           socket
+
+        [%{kind: :edit} = edit | rest] ->
+          socket
+          |> restore_edit(items, edit)
+          |> update_state(items, &Map.put(&1, :undo, rest))
 
         [batch | rest] ->
           socket
@@ -95,7 +101,145 @@ defmodule AshSDUI.LiveResource.LineItemsEvents do
     end)
   end
 
+  def handle("line_items_paste_cells", %{"text" => text, "col" => col} = params, socket) do
+    with_items(socket, params, fn socket, items ->
+      paste_cells(socket, items, index(params), col, text)
+    end)
+  end
+
   def handle(_event, _params, socket), do: socket
+
+  @doc """
+  Records an undo step for a validate event whose `_target` is a line items
+  cell. Consecutive edits of one cell share a step. Call it before the new
+  form is assigned.
+  """
+  def track_edit(socket, %{"_target" => [_form, name, index, key | _]}) do
+    with_items(socket, %{"line_items" => name}, fn socket, items ->
+      cell = {index, key}
+
+      case get_state(socket, items, :undo, []) do
+        [%{kind: :edit, cell: ^cell} | _] -> socket
+        _undo -> push_edit(socket, items, cell)
+      end
+    end)
+  end
+
+  def track_edit(socket, _params), do: socket
+
+  defp push_edit(socket, items, cell) do
+    edit = %{
+      kind: :edit,
+      cell: cell,
+      rows: rows_snapshot(socket, items),
+      count: length(rows(socket, items))
+    }
+
+    update_state(socket, items, &Map.update(&1, :undo, [edit], fn undo -> [edit | undo] end))
+  end
+
+  defp restore_edit(socket, items, %{rows: rows, count: count}) do
+    form =
+      socket
+      |> rows(items)
+      |> length()
+      |> Kernel.-(1)
+      |> Range.new(count, -1)
+      |> Enum.reduce(ash_form(socket), fn index, form ->
+        form_module().remove_form(form, path(socket, items) <> "[#{index}]")
+      end)
+
+    socket
+    |> put_form(form)
+    |> update_rows_params(items, fn _rows -> rows end)
+  end
+
+  defp paste_cells(socket, items, index, col, text) do
+    {editable?, _reason, columns} = columns(socket, items)
+
+    names = Enum.map(columns, &to_string(&1.name))
+
+    case {editable?, Enum.find_index(names, &(&1 == col))} do
+      {true, start} when is_integer(start) ->
+        grid = parse_cells(text)
+        socket = push_edit(socket, items, nil)
+        missing = index + length(grid) - length(rows(socket, items))
+
+        socket =
+          Enum.reduce(1..missing//1, socket, fn _row, socket ->
+            put_form(socket, form_module().add_form(ash_form(socket), path(socket, items)))
+          end)
+
+        scope = %{
+          form: ash_form(socket),
+          parent: ash_form(socket),
+          context: socket.assigns.ash_sdui_context
+        }
+
+        row_forms = rows(socket, items)
+
+        update_rows_params(socket, items, fn rows ->
+          grid
+          |> Enum.with_index(index)
+          |> Enum.reduce(rows, fn {values, row_index}, rows ->
+            cells =
+              AshSDUI.Components.LineItems.cell_fields(
+                columns,
+                Enum.at(row_forms, row_index),
+                scope
+              )
+
+            key = to_string(row_index)
+
+            Map.put(
+              rows,
+              key,
+              Map.merge(Map.get(rows, key, %{}), cell_values(cells, start, values))
+            )
+          end)
+        end)
+
+      _other ->
+        socket
+    end
+  end
+
+  defp parse_cells(text) do
+    text
+    |> String.split(["\r\n", "\n"])
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.map(&String.split(&1, "\t"))
+  end
+
+  defp cell_values(cells, start, values) do
+    values
+    |> Enum.with_index(start)
+    |> Enum.flat_map(fn {value, col_index} ->
+      case Enum.at(cells, col_index) do
+        %{readonly?: false, name: name} -> [{to_string(name), String.trim(value)}]
+        _readonly_or_missing -> []
+      end
+    end)
+    |> Map.new()
+  end
+
+  defp columns(socket, items) do
+    socket.assigns.ash_sdui_view.nested_forms
+    |> Enum.find(&(&1.name == items))
+    |> AshSDUI.Components.LineItems.columns(ash_form(socket), socket.assigns.ash_sdui_context)
+  end
+
+  defp rows_snapshot(socket, items) do
+    {_editable?, _reason, columns} = columns(socket, items)
+
+    socket
+    |> rows(items)
+    |> Enum.with_index()
+    |> Map.new(fn {row, index} ->
+      values = Map.new(columns, &{to_string(&1.name), form_module().value(row, &1.name)})
+      {to_string(index), Map.merge(values, form_module().params(row, hidden?: true))}
+    end)
+  end
 
   defp paste(socket, items, text) do
     config = items_config(socket, items)

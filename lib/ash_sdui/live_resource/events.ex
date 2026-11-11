@@ -24,6 +24,7 @@ defmodule AshSDUI.LiveResource.Events do
         form_params -> {form_params, socket}
       end
 
+    socket = LineItemsEvents.track_edit(socket, params)
     form = ash_phoenix_form!().validate(socket.assigns.form.source, form_params)
     {:noreply, Phoenix.Component.assign(socket, :form, Phoenix.Component.to_form(form))}
   end

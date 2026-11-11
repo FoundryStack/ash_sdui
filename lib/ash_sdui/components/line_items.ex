@@ -14,9 +14,12 @@ defmodule AshSDUI.Components.LineItems do
     * `editable_when: rule` - list-level rule, see `AshSDUI.FieldRules`.
     * `hook: "Name"` - optional `phx-hook` on the section element.
 
-  Events are handled by `AshSDUI.LiveResource.LineItemsEvents`. Enter in a cell of
-  the last row adds a line. Hosts that want Enter to move between rows instead
-  of submitting the form set `hook:` to a client hook name (see the demo's
+  Events are handled by `AshSDUI.LiveResource.LineItemsEvents`. Enter in a
+  cell of the last row adds a line, cell edits and removals can be undone, and
+  `line_items_paste_cells` spreads tab separated text from a cell across rows
+  and columns. Rows carry `data-row`, cells `data-col` and the section
+  `data-line-items`, so a client hook set with `hook:` can move focus with
+  arrow keys and push undo and paste events (see the demo's
   `AshSDUILineItemsKeys`).
   """
 
@@ -37,17 +40,7 @@ defmodule AshSDUI.Components.LineItems do
     name = nested_form.name
     state = Map.get(assigns.line_items_state, name, %{})
     scope = %{form: parent, parent: parent, context: assigns.context}
-
-    {editable?, reason} = FieldRules.editable(config[:editable_when], %{name: name}, scope)
-
-    columns =
-      nested_form.fields
-      |> FieldRules.apply(scope)
-      |> Enum.map(fn field ->
-        if editable?,
-          do: field,
-          else: %{field | readonly?: true, readonly_reason: reason}
-      end)
+    {editable?, reason, columns} = columns(nested_form, parent, assigns.context)
 
     rows = child_forms(parent, name)
     computed = Keyword.get(config, :computed, [])
@@ -130,7 +123,7 @@ defmodule AshSDUI.Components.LineItems do
                     phx-value-index={row.index}
                   />
                 </td>
-                <td :for={field <- row_fields(@columns, row, @scope)} class="min-w-24">
+                <td :for={field <- cell_fields(@columns, row.source, @scope)} class="min-w-24">
                   <FieldInput.render
                     form={row}
                     field={field}
@@ -210,8 +203,32 @@ defmodule AshSDUI.Components.LineItems do
   def compute(nil, _row, _parent), do: %{}
   def compute({mod, fun}, row, parent), do: apply(mod, fun, [row, parent]) || %{}
 
-  defp row_fields(columns, row, scope) do
-    row_scope = Map.put(scope, :form, row.source)
+  @doc """
+  The visible columns of a line items form with line-level and field rules
+  applied: `{editable?, reason, columns}`.
+  """
+  def columns(nested_form, parent, context) do
+    scope = %{form: parent, parent: parent, context: context}
+    config = nested_form.line_items || []
+
+    {editable?, reason} =
+      FieldRules.editable(config[:editable_when], %{name: nested_form.name}, scope)
+
+    columns =
+      nested_form.fields
+      |> FieldRules.apply(scope)
+      |> Enum.map(fn field ->
+        if editable?,
+          do: field,
+          else: %{field | readonly?: true, readonly_reason: reason}
+      end)
+
+    {editable?, reason, columns}
+  end
+
+  @doc "Columns with per-row `editable_when` rules applied for one row form."
+  def cell_fields(columns, row_source, scope) do
+    row_scope = Map.put(scope, :form, row_source)
 
     Enum.map(columns, fn field ->
       if field.readonly? do

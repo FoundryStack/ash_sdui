@@ -166,6 +166,55 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
     end
   end
 
+  describe "2b. grid keyboard" do
+    test "pasting onto a cell spreads rows and columns and undo reverts it", %{
+      conn: conn,
+      order: order
+    } do
+      {:ok, view, _html} = open(conn, order)
+      assert value?(view, "order[lines][0][quantity]", "3")
+
+      view
+      |> element("#line-items-lines")
+      |> render_hook("line_items_paste_cells", %{
+        "line_items" => "lines",
+        "index" => "0",
+        "col" => "quantity",
+        "text" => "4\t1000\n5\t2000\n"
+      })
+
+      assert value?(view, "order[lines][0][quantity]", "4")
+      assert value?(view, "order[lines][0][price]", "1000")
+      assert value?(view, "order[lines][1][quantity]", "5")
+      assert value?(view, "order[lines][1][price]", "2000")
+
+      view |> element("#line-items-lines-undo") |> render_click()
+
+      assert value?(view, "order[lines][0][quantity]", "3")
+      refute has_element?(view, "#line-items-lines-row-1")
+    end
+
+    test "undo reverts a cell edit, one step per cell", %{conn: conn, order: order} do
+      {:ok, view, _html} = open(conn, order)
+      target = %{"_target" => ["order", "lines", "0", "quantity"]}
+
+      view |> form(@form, order: %{lines: %{"0" => %{quantity: "4"}}}) |> render_change(target)
+      view |> form(@form, order: %{lines: %{"0" => %{quantity: "45"}}}) |> render_change(target)
+
+      view
+      |> form(@form, order: %{lines: %{"0" => %{discount: "7"}}})
+      |> render_change(%{"_target" => ["order", "lines", "0", "discount"]})
+
+      view |> element("#line-items-lines-undo") |> render_click()
+      assert value?(view, "order[lines][0][discount]", "5")
+      assert value?(view, "order[lines][0][quantity]", "45")
+
+      view |> element("#line-items-lines-undo") |> render_click()
+      assert value?(view, "order[lines][0][quantity]", "3")
+      refute has_element?(view, "#line-items-lines-undo")
+    end
+  end
+
   test "3. the item picker shows stock", %{conn: conn, order: order} do
     {:ok, view, _html} = open(conn, order)
 
