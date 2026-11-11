@@ -73,9 +73,9 @@ defmodule SduiDemo.Sales.Order do
 
     ui_nested_form(:lines,
       label: "Lines",
-      style: :grid,
+      style: :line_items,
       order: 1,
-      grid: [
+      line_items: [
         compute: {SduiDemo.Sales.Pricing, :line_amounts},
         computed: [amount: "Amount", vat: "VAT", total: "Total"],
         totals: [:quantity, :amount, :vat, :total],
@@ -83,15 +83,15 @@ defmodule SduiDemo.Sales.Order do
         paste: [:sku, :quantity, :price],
         paste_lookup: {OrderRules, :paste_line},
         editable_when: {OrderRules, :open_for_edit?},
-        hook: "AshSDUIGridKeys"
+        hook: "AshSDUILineItemsKeys"
       ]
     )
 
     ui_nested_form(:payment_plan,
       label: "Payment plan",
-      style: :grid,
+      style: :line_items,
       order: 2,
-      grid: [totals: [:amount], editable_when: {OrderRules, :open_for_edit?}]
+      line_items: [totals: [:amount], editable_when: {OrderRules, :open_for_edit?}]
     )
 
     ui_intent(:advance_stage,

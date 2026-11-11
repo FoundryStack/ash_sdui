@@ -4,7 +4,7 @@ defmodule AshSDUI.LiveResource.Events do
   import Phoenix.LiveView
 
   alias AshSDUI.LiveResource.ActionIntent
-  alias AshSDUI.LiveResource.GridEvents
+  alias AshSDUI.LiveResource.LineItemsEvents
   alias AshSDUI.LiveResource.IntentDispatch
   alias AshSDUI.LiveResource.QueryPatch
   alias AshSDUI.LiveResource.Runtime
@@ -28,8 +28,8 @@ defmodule AshSDUI.LiveResource.Events do
     {:noreply, Phoenix.Component.assign(socket, :form, Phoenix.Component.to_form(form))}
   end
 
-  def handle(_owner, "grid_" <> _ = event, params, socket) do
-    {:noreply, GridEvents.handle(event, params, socket)}
+  def handle(_owner, "line_items_" <> _ = event, params, socket) do
+    {:noreply, LineItemsEvents.handle(event, params, socket)}
   end
 
   def handle(_owner, "nested_add_form", %{"path" => path}, socket) do

@@ -1,8 +1,8 @@
 defmodule AshSDUI.Components.LineItems do
   @moduledoc """
-  Editable line grid for a `ui_nested_form ... style: :grid` relationship.
+  Editable line items table for a `ui_nested_form ... style: :line_items` relationship.
 
-  Grid options (`grid:` on `ui_nested_form`):
+  Options (`line_items:` on `ui_nested_form`):
 
     * `compute: {Mod, :fun}` - called with `(row_form, parent_form)` (AshPhoenix
       forms); returns a map of computed column values for the row.
@@ -11,13 +11,13 @@ defmodule AshSDUI.Components.LineItems do
     * `bulk: [:warehouse_id]` - fields that can be set on all selected rows.
     * `paste: [:sku, :quantity]` and `paste_lookup: {Mod, :fun}` - TSV paste
       columns and the lookup turning a row map into line params.
-    * `editable_when: rule` - grid-level rule, see `AshSDUI.FieldRules`.
-    * `hook: "Name"` - optional `phx-hook` on the grid element.
+    * `editable_when: rule` - list-level rule, see `AshSDUI.FieldRules`.
+    * `hook: "Name"` - optional `phx-hook` on the section element.
 
-  Events are handled by `AshSDUI.LiveResource.GridEvents`. Enter in a cell of
+  Events are handled by `AshSDUI.LiveResource.LineItemsEvents`. Enter in a cell of
   the last row adds a line. Hosts that want Enter to move between rows instead
   of submitting the form set `hook:` to a client hook name (see the demo's
-  `AshSDUIGridKeys`).
+  `AshSDUILineItemsKeys`).
   """
 
   use Phoenix.Component
@@ -28,17 +28,17 @@ defmodule AshSDUI.Components.LineItems do
   attr(:form, :any, required: true)
   attr(:nested_form, :map, required: true)
   attr(:context, :any, default: nil)
-  attr(:grid_state, :map, default: %{})
+  attr(:line_items_state, :map, default: %{})
 
   def render(assigns) do
     nested_form = assigns.nested_form
-    grid = nested_form.grid || []
+    config = nested_form.line_items || []
     parent = assigns.form.source
     name = nested_form.name
-    state = Map.get(assigns.grid_state, name, %{})
+    state = Map.get(assigns.line_items_state, name, %{})
     scope = %{form: parent, parent: parent, context: assigns.context}
 
-    {editable?, reason} = FieldRules.editable(grid[:editable_when], %{name: name}, scope)
+    {editable?, reason} = FieldRules.editable(config[:editable_when], %{name: name}, scope)
 
     columns =
       nested_form.fields
@@ -50,40 +50,40 @@ defmodule AshSDUI.Components.LineItems do
       end)
 
     rows = child_forms(parent, name)
-    computed = Keyword.get(grid, :computed, [])
-    row_values = Enum.map(rows, &compute(grid[:compute], &1, parent))
+    computed = Keyword.get(config, :computed, [])
+    row_values = Enum.map(rows, &compute(config[:compute], &1, parent))
 
     assigns =
       assigns
-      |> assign(:id, "grid-#{name}")
+      |> assign(:id, "line-items-#{name}")
       |> assign(:name, name)
-      |> assign(:grid, grid)
+      |> assign(:config, config)
       |> assign(:editable?, editable?)
       |> assign(:reason, reason)
       |> assign(:columns, columns)
       |> assign(:computed, computed)
       |> assign(:row_values, row_values)
       |> assign(:last_index, length(rows) - 1)
-      |> assign(:totals, totals(grid[:totals] || [], rows, row_values))
+      |> assign(:totals, totals(config[:totals] || [], rows, row_values))
       |> assign(:selected, Map.get(state, :selected, []))
       |> assign(:undo?, Map.get(state, :undo, []) != [])
       |> assign(:report, Map.get(state, :report, []))
       |> assign(
         :bulk_fields,
-        Enum.filter(columns, &(&1.name in (grid[:bulk] || []) and not &1.readonly?))
+        Enum.filter(columns, &(&1.name in (config[:bulk] || []) and not &1.readonly?))
       )
       |> assign(:scope, scope)
 
     ~H"""
-    <section id={@id} class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4" phx-hook={@grid[:hook]} data-grid={@name}>
+    <section id={@id} class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4" phx-hook={@config[:hook]} data-line-items={@name}>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="text-sm font-semibold">{@nested_form.label}</h3>
         <div class="flex items-center gap-2">
           <span :if={!@editable? && @reason} class="badge badge-warning" data-testid={"#{@id}-locked"}>{@reason}</span>
-          <button :if={@undo?} type="button" id={"#{@id}-undo"} class="btn btn-ghost btn-sm" phx-click="grid_undo" phx-value-grid={@name}>
+          <button :if={@undo?} type="button" id={"#{@id}-undo"} class="btn btn-ghost btn-sm" phx-click="line_items_undo" phx-value-line_items={@name}>
             Undo
           </button>
-          <button :if={@editable? && @nested_form.allow_add?} type="button" id={"#{@id}-add"} class="btn btn-outline btn-sm" phx-click="grid_add" phx-value-grid={@name}>
+          <button :if={@editable? && @nested_form.allow_add?} type="button" id={"#{@id}-add"} class="btn btn-outline btn-sm" phx-click="line_items_add" phx-value-line_items={@name}>
             Add line
           </button>
         </div>
@@ -97,10 +97,10 @@ defmodule AshSDUI.Components.LineItems do
             form={Phoenix.Component.to_form(%{}, as: "ash_sdui_bulk[#{@name}]")}
             field={%{field | prompt: "Set #{field.label}"}}
             class="input-sm select-sm"
-            input_attrs={[{"phx-change", "grid_bulk"}, {"phx-debounce", "blur"}]}
+            input_attrs={[{"phx-change", "line_items_bulk"}, {"phx-debounce", "blur"}]}
           />
         </label>
-        <button type="button" id={"#{@id}-bulk-delete"} class="btn btn-error btn-outline btn-sm" phx-click="grid_bulk_delete" phx-value-grid={@name}>
+        <button type="button" id={"#{@id}-bulk-delete"} class="btn btn-error btn-outline btn-sm" phx-click="line_items_bulk_delete" phx-value-line_items={@name}>
           Delete selected
         </button>
       </div>
@@ -125,8 +125,8 @@ defmodule AshSDUI.Components.LineItems do
                     id={"#{@id}-select-#{row.index}"}
                     class="checkbox checkbox-sm"
                     checked={row.index in @selected}
-                    phx-click="grid_select"
-                    phx-value-grid={@name}
+                    phx-click="line_items_select"
+                    phx-value-line_items={@name}
                     phx-value-index={row.index}
                   />
                 </td>
@@ -136,9 +136,9 @@ defmodule AshSDUI.Components.LineItems do
                     field={field}
                     class="input-sm select-sm"
                     input_attrs={[
-                      {"phx-keydown", "grid_key"},
+                      {"phx-keydown", "line_items_key"},
                       {"phx-key", "Enter"},
-                      {"phx-value-grid", @name},
+                      {"phx-value-line_items", @name},
                       {"phx-value-index", row.index},
                       {"data-col", field.name}
                     ]}
@@ -156,8 +156,8 @@ defmodule AshSDUI.Components.LineItems do
                     type="button"
                     id={"#{@id}-remove-#{row.index}"}
                     class="btn btn-ghost btn-xs text-error"
-                    phx-click="grid_remove"
-                    phx-value-grid={@name}
+                    phx-click="line_items_remove"
+                    phx-value-line_items={@name}
                     phx-value-index={row.index}
                     aria-label="Remove line"
                   >
@@ -182,16 +182,16 @@ defmodule AshSDUI.Components.LineItems do
         </table>
       </div>
 
-      <div :if={@editable? && @grid[:paste]} class="space-y-2">
+      <div :if={@editable? && @config[:paste]} class="space-y-2">
         <label class="text-xs text-base-content/70" for={"#{@id}-paste"}>
-          Paste rows ({Enum.map_join(@grid[:paste], ", ", &to_string/1)}), tab separated
+          Paste rows ({Enum.map_join(@config[:paste], ", ", &to_string/1)}), tab separated
         </label>
         <textarea
           id={"#{@id}-paste"}
           name={"ash_sdui_paste[#{@name}]"}
           class="textarea textarea-bordered textarea-sm w-full"
           rows="2"
-          phx-change="grid_paste"
+          phx-change="line_items_paste"
           phx-debounce="blur"
         ></textarea>
         <div :for={message <- @report} role="alert" class="alert alert-warning py-1 text-sm">{message}</div>

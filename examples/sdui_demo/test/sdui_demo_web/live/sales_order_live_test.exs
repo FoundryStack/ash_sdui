@@ -19,10 +19,10 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
   end
 
   defp cell?(view, row, col, text),
-    do: has_element?(view, "#grid-lines-row-#{row} td[data-col=#{col}]", text)
+    do: has_element?(view, "#line-items-lines-row-#{row} td[data-col=#{col}]", text)
 
   defp total?(view, col, text),
-    do: has_element?(view, "#grid-lines-totals td[data-col=#{col}]", text)
+    do: has_element?(view, "#line-items-lines-totals td[data-col=#{col}]", text)
 
   defp value?(view, name, value),
     do: has_element?(view, "input[name='#{name}'][value='#{value}']")
@@ -89,27 +89,27 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
     test "add, Enter on the last row, remove and undo", %{conn: conn, order: order} do
       {:ok, view, _html} = open(conn, order)
 
-      view |> element("#grid-lines-add") |> render_click()
-      assert has_element?(view, "#grid-lines-row-1")
+      view |> element("#line-items-lines-add") |> render_click()
+      assert has_element?(view, "#line-items-lines-row-1")
 
       view
-      |> element("#grid-lines-row-0 input[data-col=quantity]")
+      |> element("#line-items-lines-row-0 input[data-col=quantity]")
       |> render_keydown(%{"key" => "Enter"})
 
-      refute has_element?(view, "#grid-lines-row-2")
+      refute has_element?(view, "#line-items-lines-row-2")
 
       view
-      |> element("#grid-lines-row-1 input[data-col=quantity]")
+      |> element("#line-items-lines-row-1 input[data-col=quantity]")
       |> render_keydown(%{"key" => "Enter"})
 
-      assert has_element?(view, "#grid-lines-row-2")
+      assert has_element?(view, "#line-items-lines-row-2")
 
-      view |> element("#grid-lines-remove-0") |> render_click()
+      view |> element("#line-items-lines-remove-0") |> render_click()
       refute cell?(view, 0, :amount, "2850.00")
 
-      view |> element("#grid-lines-undo") |> render_click()
+      view |> element("#line-items-lines-undo") |> render_click()
       assert cell?(view, 0, :amount, "2850.00")
-      assert has_element?(view, "#grid-lines-row-2")
+      assert has_element?(view, "#line-items-lines-row-2")
     end
 
     test "bulk edit sets a value on selected lines and deletes them", %{
@@ -117,21 +117,21 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
       order: order
     } do
       {:ok, view, _html} = open(conn, order)
-      view |> element("#grid-lines-add") |> render_click()
+      view |> element("#line-items-lines-add") |> render_click()
 
-      view |> element("#grid-lines-select-0") |> render_click()
-      assert has_element?(view, "#grid-lines-bulk", "1 selected")
+      view |> element("#line-items-lines-select-0") |> render_click()
+      assert has_element?(view, "#line-items-lines-bulk", "1 selected")
 
       view
-      |> element("#grid-lines-bulk input[name='ash_sdui_bulk[lines][discount]']")
+      |> element("#line-items-lines-bulk input[name='ash_sdui_bulk[lines][discount]']")
       |> render_change(%{"ash_sdui_bulk" => %{"lines" => %{"discount" => "10"}}})
 
       assert value?(view, "order[lines][0][discount]", "10")
       assert value?(view, "order[lines][1][discount]", "0")
       assert cell?(view, 0, :amount, "2700.00")
 
-      view |> element("#grid-lines-bulk-delete") |> render_click()
-      refute has_element?(view, "#grid-lines-row-1")
+      view |> element("#line-items-lines-bulk-delete") |> render_click()
+      refute has_element?(view, "#line-items-lines-row-1")
     end
 
     test "pasting TSV rows adds lines and reports rows it could not match", %{
@@ -141,10 +141,10 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
       {:ok, view, _html} = open(conn, order)
 
       view
-      |> element("#grid-lines-paste")
+      |> element("#line-items-lines-paste")
       |> render_change(%{"ash_sdui_paste" => %{"lines" => "K-200\t2\nK-999\t1\n"}})
 
-      assert has_element?(view, "#grid-lines-row-1")
+      assert has_element?(view, "#line-items-lines-row-1")
       assert cell?(view, 1, :amount, "9200.00")
       assert has_element?(view, "[role=alert]", "Row 2: sku K-999 not found")
 
@@ -166,7 +166,7 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
   test "4. payment plan subtable saves with the order", %{conn: conn, order: order} do
     {:ok, view, _html} = open(conn, order)
 
-    view |> element("#grid-payment_plan-add") |> render_click()
+    view |> element("#line-items-payment_plan-add") |> render_click()
 
     view
     |> form(@form,
@@ -178,7 +178,7 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
     )
     |> render_change()
 
-    assert has_element?(view, "#grid-payment_plan-totals td[data-col=amount]", "1500.00")
+    assert has_element?(view, "#line-items-payment_plan-totals td[data-col=amount]", "1500.00")
 
     view |> form(@form) |> render_submit()
 
@@ -273,8 +273,8 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
                "input[name='order[customer]'][readonly][title='Stage To ship: the order is locked']"
              )
 
-      assert has_element?(view, "[data-testid=grid-lines-locked]")
-      refute has_element?(view, "#grid-lines-add")
+      assert has_element?(view, "[data-testid=line-items-lines-locked]")
+      refute has_element?(view, "#line-items-lines-add")
       assert has_element?(view, "input[name='order[lines][0][quantity]'][readonly]")
 
       view |> form(@form) |> render_submit()
@@ -304,7 +304,12 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
       |> form(@form, order: %{lines: %{"0" => %{price: "900"}}})
       |> render_submit()
 
-      assert has_element?(view, "#grid-lines-row-0 p", "No right to change prices in documents")
+      assert has_element?(
+               view,
+               "#line-items-lines-row-0 p",
+               "No right to change prices in documents"
+             )
+
       assert [%OrderLine{price: price}] = reload(order).lines
       assert Decimal.equal?(price, 1000)
     end

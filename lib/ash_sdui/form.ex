@@ -434,7 +434,7 @@ defmodule AshSDUI.Form do
         lookup_read_action: lookup_read_action,
         lookup_update_action: lookup_update_action,
         join_action: join_action,
-        grid: nested_form.grid,
+        line_items: nested_form.line_items,
         fields: fields,
         nested_forms: children
       }
@@ -756,7 +756,7 @@ defmodule AshSDUI.Form do
   defp allow_add?(nested_form, style, interaction_mode)
   defp allow_add?(%{allow_add?: value}, _style, _mode) when is_boolean(value), do: value
 
-  defp allow_add?(_nested_form, style, mode) when style in [:list, :grid],
+  defp allow_add?(_nested_form, style, mode) when style in [:list, :line_items],
     do: mode in [:create_inline, :create_or_update_inline, :many_to_many_with_join]
 
   defp allow_add?(_nested_form, :single, mode),

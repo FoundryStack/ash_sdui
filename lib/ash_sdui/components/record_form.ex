@@ -30,7 +30,7 @@ defmodule AshSDUI.Components.RecordForm do
   # Hosts with gettext can pass their own translator; the default is a naive
   # interpolation that cannot pluralise or localise.
   attr(:translate_error, :any, default: &__MODULE__.translate_error/1)
-  attr(:grid_state, :map, default: %{})
+  attr(:line_items_state, :map, default: %{})
   slot(:footer)
 
   def render(assigns) do
@@ -73,7 +73,7 @@ defmodule AshSDUI.Components.RecordForm do
         form={@form}
         nested_form={nested_form}
         context={@context}
-        grid_state={@grid_state}
+        line_items_state={@line_items_state}
       />
 
       <%= for item <- @footer do %>

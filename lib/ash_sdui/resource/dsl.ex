@@ -156,7 +156,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
     :collapsed_by_default?,
     :interaction_mode,
     :order,
-    :grid,
+    :line_items,
     :__spark_metadata__
   ]
 
@@ -164,7 +164,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
           relationship: atom,
           label: String.t() | nil,
           label_key: String.t() | nil,
-          style: :single | :list | :grid | nil,
+          style: :single | :list | :line_items | nil,
           allow_add?: boolean | nil,
           allow_remove?: boolean | nil,
           allow_sort?: boolean | nil,
@@ -178,7 +178,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
             | :many_to_many_with_join
             | nil,
           order: non_neg_integer,
-          grid: keyword | nil,
+          line_items: keyword | nil,
           __spark_metadata__: any
         }
 end

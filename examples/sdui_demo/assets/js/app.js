@@ -4,7 +4,7 @@ import {LiveSocket} from "phoenix_live_view"
 
 let Hooks = {}
 
-Hooks.AshSDUIGridKeys = {
+Hooks.AshSDUILineItemsKeys = {
   mounted() {
     this.el.addEventListener("keydown", (event) => {
       const col = event.target.dataset && event.target.dataset.col

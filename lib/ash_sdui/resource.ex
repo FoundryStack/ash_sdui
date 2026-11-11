@@ -211,13 +211,13 @@ defmodule AshSDUI.Resource do
       label: [type: :string, doc: "Display label (takes precedence over label_key)"],
       label_key: [type: :string, doc: "Gettext message key for the nested form label"],
       style: [
-        type: {:one_of, [:single, :list, :grid]},
-        doc: "Preferred nested form shape; `:grid` renders `AshSDUI.Components.LineItems`"
+        type: {:one_of, [:single, :list, :line_items]},
+        doc: "Preferred nested form shape; `:line_items` renders `AshSDUI.Components.LineItems`"
       ],
-      grid: [
+      line_items: [
         type: :keyword_list,
         doc:
-          "Line grid options: `compute`, `computed`, `totals`, `bulk`, `paste`, `paste_lookup`, `editable_when`"
+          "Line items options: `compute`, `computed`, `totals`, `bulk`, `paste`, `paste_lookup`, `editable_when`"
       ],
       allow_add?: [
         type: :boolean,

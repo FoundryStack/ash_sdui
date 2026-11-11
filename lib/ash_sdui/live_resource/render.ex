@@ -87,7 +87,7 @@ defmodule AshSDUI.LiveResource.Render do
         state={@ash_sdui_state}
         context={@ash_sdui_context}
         class={@content_class}
-        grid_state={@ash_sdui_grid}
+        line_items_state={@ash_sdui_line_items}
       />
     </div>
     """
@@ -97,7 +97,7 @@ defmodule AshSDUI.LiveResource.Render do
     assigns
     |> assign_new(:ash_sdui_intent_dialog, fn -> nil end)
     |> assign_new(:ash_sdui_presences, fn -> [] end)
-    |> assign_new(:ash_sdui_grid, fn -> %{} end)
+    |> assign_new(:ash_sdui_line_items, fn -> %{} end)
   end
 
   def render_show(assigns) do
