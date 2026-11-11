@@ -36,10 +36,37 @@ defmodule AshSDUI.LiveResource.Render do
       # Optional so hosts embedding the generated form can address it; the
       # component omits the attribute entirely when it is nil.
       |> assign_new(:form_id, fn -> nil end)
+      |> assign_runtime_defaults()
+      |> then(fn assigns ->
+        assign(
+          assigns,
+          :form_intents,
+          Enum.filter(assigns.ash_sdui_view.intents, &(&1.placement == :form))
+        )
+      end)
 
     ~H"""
     <div class="space-y-6">
       <AshSDUI.Components.RuntimeBanner.render state={@ash_sdui_state} />
+      <div
+        :if={@ash_sdui_presences != []}
+        role="status"
+        class="alert alert-warning"
+        data-testid="presence-banner"
+      >
+        Document open for editing: {Enum.map_join(@ash_sdui_presences, ", ", & &1.name)}
+      </div>
+      <AshSDUI.Components.IntentBar.render
+        :if={@form_intents != []}
+        ui={@ash_sdui_ui}
+        view={@ash_sdui_view}
+        subject={@subject}
+        intents={@form_intents}
+        bindings={@ash_sdui_bindings}
+        state={@ash_sdui_state}
+        context={@ash_sdui_context}
+      />
+      <AshSDUI.Components.IntentDialog.render dialog={@ash_sdui_intent_dialog} />
       <AshSDUI.Components.RecordForm.render
         id={@form_id}
         form={@form}
@@ -52,9 +79,17 @@ defmodule AshSDUI.LiveResource.Render do
         state={@ash_sdui_state}
         context={@ash_sdui_context}
         class={@content_class}
+        grid_state={@ash_sdui_grid}
       />
     </div>
     """
+  end
+
+  defp assign_runtime_defaults(assigns) do
+    assigns
+    |> assign_new(:ash_sdui_intent_dialog, fn -> nil end)
+    |> assign_new(:ash_sdui_presences, fn -> [] end)
+    |> assign_new(:ash_sdui_grid, fn -> %{} end)
   end
 
   def render_show(assigns) do
@@ -63,6 +98,7 @@ defmodule AshSDUI.LiveResource.Render do
       |> assign(:toolbar_hidden?, RecipeOverrides.recipe_hidden?(assigns.ash_sdui_view, :toolbar))
       |> assign(:toolbar_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :toolbar))
       |> assign(:content_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :content))
+      |> assign_runtime_defaults()
 
     ~H"""
     <div class="space-y-6">
@@ -79,6 +115,7 @@ defmodule AshSDUI.LiveResource.Render do
         placement={:toolbar}
         class={@toolbar_class}
       />
+      <AshSDUI.Components.IntentDialog.render dialog={@ash_sdui_intent_dialog} />
       <AshSDUI.Components.RecordDetail.render
         subject={@subject}
         fields={@ash_sdui_view.fields}
@@ -95,6 +132,7 @@ defmodule AshSDUI.LiveResource.Render do
       |> assign(:toolbar_hidden?, RecipeOverrides.recipe_hidden?(assigns.ash_sdui_view, :toolbar))
       |> assign(:toolbar_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :toolbar))
       |> assign(:content_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :content))
+      |> assign_runtime_defaults()
 
     ~H"""
     <div class="space-y-6">
@@ -110,6 +148,7 @@ defmodule AshSDUI.LiveResource.Render do
         placement={:toolbar}
         class={@toolbar_class}
       />
+      <AshSDUI.Components.IntentDialog.render dialog={@ash_sdui_intent_dialog} />
       <AshSDUI.Components.RecordList.render
         records={@records}
         fields={@ash_sdui_view.fields}

@@ -3,17 +3,33 @@ defmodule AshSDUI.LiveResource.Events do
 
   import Phoenix.LiveView
 
+  alias AshSDUI.LiveResource.ActionIntent
+  alias AshSDUI.LiveResource.GridEvents
   alias AshSDUI.LiveResource.IntentDispatch
   alias AshSDUI.LiveResource.QueryPatch
   alias AshSDUI.LiveResource.Runtime
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.Query
 
-  def handle(_owner, "validate", params, socket) do
+  def handle(owner, "validate", params, socket) do
     form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
-    form_params = Map.get(params, form_name, %{})
+
+    {form_params, socket} =
+      case owner.ash_sdui_transform_validate_params(
+             socket.assigns.ash_sdui_mode,
+             Map.get(params, form_name, %{}),
+             socket
+           ) do
+        {form_params, %Phoenix.LiveView.Socket{} = socket} -> {form_params, socket}
+        form_params -> {form_params, socket}
+      end
+
     form = ash_phoenix_form!().validate(socket.assigns.form.source, form_params)
     {:noreply, Phoenix.Component.assign(socket, :form, Phoenix.Component.to_form(form))}
+  end
+
+  def handle(_owner, "grid_" <> _ = event, params, socket) do
+    {:noreply, GridEvents.handle(event, params, socket)}
   end
 
   def handle(_owner, "nested_add_form", %{"path" => path}, socket) do
@@ -78,6 +94,18 @@ defmodule AshSDUI.LiveResource.Events do
 
   def handle(owner, "intent", params, socket) do
     {:noreply, IntentDispatch.dispatch(owner, params, socket)}
+  end
+
+  def handle(_owner, "intent_validate", params, socket) do
+    {:noreply, ActionIntent.validate(socket, params)}
+  end
+
+  def handle(owner, "intent_submit", params, socket) do
+    {:noreply, ActionIntent.submit(owner, socket, params)}
+  end
+
+  def handle(_owner, "intent_cancel", _params, socket) do
+    {:noreply, ActionIntent.cancel(socket)}
   end
 
   def handle(owner, "save", params, socket) do

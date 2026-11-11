@@ -1,0 +1,267 @@
+defmodule AshSDUI.Components.LineItems do
+  @moduledoc """
+  Editable line grid for a `ui_nested_form ... style: :grid` relationship.
+
+  Grid options (`grid:` on `ui_nested_form`):
+
+    * `compute: {Mod, :fun}` - called with `(row_form, parent_form)` (AshPhoenix
+      forms); returns a map of computed column values for the row.
+    * `computed: [amount: "Amount"]` - computed columns and their labels.
+    * `totals: [:amount]` - columns summed in the footer.
+    * `bulk: [:warehouse_id]` - fields that can be set on all selected rows.
+    * `paste: [:sku, :quantity]` and `paste_lookup: {Mod, :fun}` - TSV paste
+      columns and the lookup turning a row map into line params.
+    * `editable_when: rule` - grid-level rule, see `AshSDUI.FieldRules`.
+    * `hook: "Name"` - optional `phx-hook` on the grid element.
+
+  Events are handled by `AshSDUI.LiveResource.GridEvents`. Enter in a cell of
+  the last row adds a line. Hosts that want Enter to move between rows instead
+  of submitting the form set `hook:` to a client hook name (see the demo's
+  `AshSDUIGridKeys`).
+  """
+
+  use Phoenix.Component
+
+  alias AshSDUI.Components.FieldInput
+  alias AshSDUI.FieldRules
+
+  attr(:form, :any, required: true)
+  attr(:nested_form, :map, required: true)
+  attr(:context, :any, default: nil)
+  attr(:grid_state, :map, default: %{})
+
+  def render(assigns) do
+    nested_form = assigns.nested_form
+    grid = nested_form.grid || []
+    parent = assigns.form.source
+    name = nested_form.name
+    state = Map.get(assigns.grid_state, name, %{})
+    scope = %{form: parent, parent: parent, context: assigns.context}
+
+    {editable?, reason} = FieldRules.editable(grid[:editable_when], %{name: name}, scope)
+
+    columns =
+      nested_form.fields
+      |> FieldRules.apply(scope)
+      |> Enum.map(fn field ->
+        if editable?,
+          do: field,
+          else: %{field | readonly?: true, readonly_reason: reason}
+      end)
+
+    rows = child_forms(parent, name)
+    computed = Keyword.get(grid, :computed, [])
+    row_values = Enum.map(rows, &compute(grid[:compute], &1, parent))
+
+    assigns =
+      assigns
+      |> assign(:id, "grid-#{name}")
+      |> assign(:name, name)
+      |> assign(:grid, grid)
+      |> assign(:editable?, editable?)
+      |> assign(:reason, reason)
+      |> assign(:columns, columns)
+      |> assign(:computed, computed)
+      |> assign(:row_values, row_values)
+      |> assign(:last_index, length(rows) - 1)
+      |> assign(:totals, totals(grid[:totals] || [], rows, row_values))
+      |> assign(:selected, Map.get(state, :selected, []))
+      |> assign(:undo?, Map.get(state, :undo, []) != [])
+      |> assign(:report, Map.get(state, :report, []))
+      |> assign(:bulk_fields, Enum.filter(columns, &(&1.name in (grid[:bulk] || []))))
+      |> assign(:scope, scope)
+
+    ~H"""
+    <section id={@id} class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4" phx-hook={@grid[:hook]} data-grid={@name}>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm font-semibold">{@nested_form.label}</h3>
+        <div class="flex items-center gap-2">
+          <span :if={!@editable? && @reason} class="badge badge-warning" data-testid={"#{@id}-locked"}>{@reason}</span>
+          <button :if={@undo?} type="button" id={"#{@id}-undo"} class="btn btn-ghost btn-sm" phx-click="grid_undo" phx-value-grid={@name}>
+            Undo
+          </button>
+          <button :if={@editable? && @nested_form.allow_add?} type="button" id={"#{@id}-add"} class="btn btn-outline btn-sm" phx-click="grid_add" phx-value-grid={@name}>
+            Add line
+          </button>
+        </div>
+      </div>
+
+      <div :if={@editable? && @selected != []} class="flex flex-wrap items-end gap-2 rounded-box bg-base-200 p-2" id={"#{@id}-bulk"}>
+        <span class="text-sm">{length(@selected)} selected</span>
+        <label :for={field <- @bulk_fields} class="flex flex-col text-xs">
+          {field.label}
+          <FieldInput.render
+            form={Phoenix.Component.to_form(%{}, as: "ash_sdui_bulk[#{@name}]")}
+            field={%{field | readonly?: false, prompt: "Set #{field.label}"}}
+            class="input-sm select-sm"
+            input_attrs={[{"phx-change", "grid_bulk"}, {"phx-debounce", "blur"}]}
+          />
+        </label>
+        <button type="button" id={"#{@id}-bulk-delete"} class="btn btn-error btn-outline btn-sm" phx-click="grid_bulk_delete" phx-value-grid={@name}>
+          Delete selected
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th></th>
+              <th :for={field <- @columns}>{field.label}{if field.required, do: " *"}</th>
+              <th :for={{col, label} <- @computed} class="text-right" data-col={col}>{label}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <.inputs_for :let={row} field={@form[@name]} skip_hidden>
+              <tr id={"#{@id}-row-#{row.index}"} data-row={row.index}>
+                <td>
+                  <input :for={{key, value} <- row.hidden} type="hidden" name={row[key].name} value={hidden_value(value)} />
+                  <input
+                    type="checkbox"
+                    id={"#{@id}-select-#{row.index}"}
+                    class="checkbox checkbox-sm"
+                    checked={row.index in @selected}
+                    phx-click="grid_select"
+                    phx-value-grid={@name}
+                    phx-value-index={row.index}
+                  />
+                </td>
+                <td :for={field <- row_fields(@columns, row, @scope)} class="min-w-24">
+                  <FieldInput.render
+                    form={row}
+                    field={field}
+                    class="input-sm select-sm"
+                    input_attrs={[
+                      {"phx-keydown", "grid_key"},
+                      {"phx-key", "Enter"},
+                      {"phx-value-grid", @name},
+                      {"phx-value-index", row.index},
+                      {"data-col", field.name}
+                    ]}
+                  />
+                  <p :for={error <- row[field.name].errors} class="text-error text-xs">
+                    {AshSDUI.Components.RecordForm.translate_error(error)}
+                  </p>
+                </td>
+                <td :for={{col, _label} <- @computed} class="text-right tabular-nums" data-col={col}>
+                  {format(Map.get(Enum.at(@row_values, row.index) || %{}, col))}
+                </td>
+                <td>
+                  <button
+                    :if={@editable? && @nested_form.allow_remove?}
+                    type="button"
+                    id={"#{@id}-remove-#{row.index}"}
+                    class="btn btn-ghost btn-xs text-error"
+                    phx-click="grid_remove"
+                    phx-value-grid={@name}
+                    phx-value-index={row.index}
+                    aria-label="Remove line"
+                  >
+                    &times;
+                  </button>
+                </td>
+              </tr>
+            </.inputs_for>
+          </tbody>
+          <tfoot :if={@totals != %{}}>
+            <tr id={"#{@id}-totals"}>
+              <td></td>
+              <td :for={field <- @columns} class="text-right tabular-nums" data-col={field.name}>
+                {format(Map.get(@totals, field.name))}
+              </td>
+              <td :for={{col, _label} <- @computed} class="text-right font-semibold tabular-nums" data-col={col}>
+                {format(Map.get(@totals, col))}
+              </td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div :if={@editable? && @grid[:paste]} class="space-y-2">
+        <label class="text-xs text-base-content/70" for={"#{@id}-paste"}>
+          Paste rows ({Enum.map_join(@grid[:paste], ", ", &to_string/1)}), tab separated
+        </label>
+        <textarea
+          id={"#{@id}-paste"}
+          name={"ash_sdui_paste[#{@name}]"}
+          class="textarea textarea-bordered textarea-sm w-full"
+          rows="2"
+          phx-change="grid_paste"
+          phx-debounce="blur"
+        ></textarea>
+        <div :for={message <- @report} role="alert" class="alert alert-warning py-1 text-sm">{message}</div>
+      </div>
+    </section>
+    """
+  end
+
+  def child_forms(parent, name) do
+    case parent do
+      %{forms: forms} when is_map(forms) -> List.wrap(Map.get(forms, name))
+      _ -> []
+    end
+  end
+
+  def compute(nil, _row, _parent), do: %{}
+  def compute({mod, fun}, row, parent), do: apply(mod, fun, [row, parent]) || %{}
+
+  defp row_fields(columns, row, scope) do
+    row_scope = Map.put(scope, :form, row.source)
+
+    Enum.map(columns, fn field ->
+      if field.readonly? do
+        field
+      else
+        {editable?, reason} = FieldRules.editable(field.editable_when, field, row_scope)
+        %{field | readonly?: not editable?, readonly_reason: reason}
+      end
+    end)
+  end
+
+  defp totals([], _rows, _values), do: %{}
+
+  defp totals(columns, rows, values) do
+    Map.new(columns, fn col ->
+      sum =
+        rows
+        |> Enum.zip(values)
+        |> Enum.reduce(Decimal.new(0), fn {row, computed}, acc ->
+          case decimal(Map.get(computed, col, value(row, col))) do
+            nil -> acc
+            value -> Decimal.add(acc, value)
+          end
+        end)
+
+      {col, sum}
+    end)
+  end
+
+  defp value(row, field) do
+    Module.concat([AshPhoenix, Form]).value(row, field)
+  rescue
+    _ -> nil
+  end
+
+  defp decimal(nil), do: nil
+  defp decimal(%Decimal{} = value), do: value
+  defp decimal(value) when is_integer(value), do: Decimal.new(value)
+  defp decimal(value) when is_float(value), do: Decimal.from_float(value)
+
+  defp decimal(value) when is_binary(value) do
+    case Decimal.parse(value) do
+      {decimal, ""} -> decimal
+      _ -> nil
+    end
+  end
+
+  defp decimal(_value), do: nil
+
+  defp format(nil), do: ""
+  defp format(%Decimal{} = value), do: value |> Decimal.round(2) |> Decimal.to_string(:normal)
+  defp format(value), do: to_string(value)
+
+  defp hidden_value(value) when is_list(value), do: Enum.join(value, ",")
+  defp hidden_value(value), do: value
+end
