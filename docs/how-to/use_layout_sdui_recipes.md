@@ -70,6 +70,34 @@ end
 
 Use this instead of inventing a second app-specific DSL for recipe copy.
 
+## Render a grid or pivot
+
+`recipe: :grid` renders the `AshSDUI.Grid` module passed as the `grid` assign.
+The grid's source action returns rows, columns and cells; edits, drops, item
+actions and commands each name an Ash action and map grid events to its
+arguments. Every call carries the view's actor and tenant.
+
+```elixir
+defmodule MyApp.UI.Grids.Indicators do
+  use AshSDUI.Grid,
+    source: [action: {MyApp.Budget, :indicator_view}, args: [budget_id: {:subject, :id}]],
+    row_totals: [label: "Year"],
+    edit: [
+      action: {MyApp.Budget, :set_indicator_cell},
+      args: [budget_id: {:subject, :id}, indicator_id: :row_id, period: {:column, :date}, value: :value]
+    ]
+end
+
+use AshSDUI.LiveResource,
+  ui: MyApp.UI.BudgetUI,
+  view: :show,
+  assigns: %{grid: MyApp.UI.Grids.Indicators}
+```
+
+Register the `AshSDUIGrid` hook from `priv/static/ash_sdui_grid.js` for drag
+and drop. A rejected drop puts the item back and shows the action's error.
+The demo routes `/budgets/:id/indicators` and `/treasury/calendar` use it.
+
 ## Use this guide for
 
 - generated screens with a custom layout shell
