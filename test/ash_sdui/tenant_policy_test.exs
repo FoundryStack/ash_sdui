@@ -37,19 +37,8 @@ defmodule AshSDUI.TenantPolicyTest do
   @other_admin %Actor{id: "admin-2", company_id: "c2", role: :admin}
 
   setup do
-    Enum.each([Note, Comment, LayoutNode], &stop_table/1)
+    Enum.each([Note, Comment, LayoutNode], &AshSDUI.TestHelper.stop_ets/1)
     :ok
-  end
-
-  defp stop_table(resource) do
-    if pid = Process.whereis(Module.concat(resource, Ash.DataLayer.Ets.TableManager)) do
-      ref = Process.monitor(pid)
-      Ash.DataLayer.Ets.stop(resource)
-
-      receive do
-        {:DOWN, ^ref, :process, ^pid, _reason} -> :ok
-      end
-    end
   end
 
   defp seed_note(tenant, attrs) do

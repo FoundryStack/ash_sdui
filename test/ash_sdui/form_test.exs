@@ -24,7 +24,7 @@ defmodule AshSDUI.FormTest do
           RelationshipComment,
           RelationshipTag
         ] do
-      Ash.DataLayer.Ets.stop(resource)
+      AshSDUI.TestHelper.stop_ets(resource)
     end
 
     :ok

@@ -10,8 +10,8 @@ defmodule AshSDUI.RenderingTest do
   setup do
     AshSDUI.Cache.start_link()
     AshSDUI.Test.TestLayout.init_layouts()
-    Ash.DataLayer.Ets.stop(UINode)
-    Ash.DataLayer.Ets.stop(UINode.Version)
+    AshSDUI.TestHelper.stop_ets(UINode)
+    AshSDUI.TestHelper.stop_ets(UINode.Version)
     :ok
   end
 

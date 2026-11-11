@@ -6,8 +6,8 @@ defmodule AshSDUI.LayoutPersistenceTest do
   alias AshSDUI.UINode
 
   setup do
-    Ash.DataLayer.Ets.stop(UINode)
-    Ash.DataLayer.Ets.stop(UINode.Version)
+    AshSDUI.TestHelper.stop_ets(UINode)
+    AshSDUI.TestHelper.stop_ets(UINode.Version)
 
     :ok
   end

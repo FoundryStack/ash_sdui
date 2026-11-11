@@ -38,7 +38,7 @@ defmodule AshSDUI.SDUIRootDispatchTest do
   setup do
     AshSDUI.Cache.start_link()
     :persistent_term.put({AshSDUI.Registry, :components}, %{})
-    Ash.DataLayer.Ets.stop(TenantPost)
+    AshSDUI.TestHelper.stop_ets(TenantPost)
     :ok
   end
 
