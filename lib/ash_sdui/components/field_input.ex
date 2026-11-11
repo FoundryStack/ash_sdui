@@ -75,7 +75,7 @@ defmodule AshSDUI.Components.FieldInput do
     assigns = assigns |> assign(:checked?, checked?) |> assign_readonly()
 
     ~H"""
-    <input :if={@readonly?} type="hidden" name={@input.name} value={to_string(@checked?)} />
+    <input type="hidden" name={@input.name} value={to_string(@readonly? && @checked?)} />
     <input
       type="checkbox"
       name={@input.name}
@@ -144,7 +144,11 @@ defmodule AshSDUI.Components.FieldInput do
   def default_input(assigns), do: text_input(assigns, "text")
 
   defp text_input(assigns, type) do
-    assigns = assigns |> assign(:type, type) |> assign_readonly()
+    assigns =
+      assigns
+      |> assign(:type, type)
+      |> assign(:value, html_value(assigns.value))
+      |> assign_readonly()
 
     ~H"""
     <input
@@ -160,6 +164,9 @@ defmodule AshSDUI.Components.FieldInput do
     />
     """
   end
+
+  defp html_value(%Decimal{} = value), do: Decimal.to_string(value, :normal)
+  defp html_value(value), do: value
 
   defp assign_readonly(assigns) do
     assigns

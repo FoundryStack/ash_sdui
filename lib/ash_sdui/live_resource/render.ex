@@ -49,6 +49,14 @@ defmodule AshSDUI.LiveResource.Render do
     <div class="space-y-6">
       <AshSDUI.Components.RuntimeBanner.render state={@ash_sdui_state} />
       <div
+        :for={{kind, message} <- @flash}
+        role="alert"
+        class={["alert", kind == "error" && "alert-error", kind != "error" && "alert-info"]}
+        data-testid={"flash-#{kind}"}
+      >
+        {message}
+      </div>
+      <div
         :if={@ash_sdui_presences != []}
         role="status"
         class="alert alert-warning"

@@ -68,7 +68,10 @@ defmodule AshSDUI.Components.LineItems do
       |> assign(:selected, Map.get(state, :selected, []))
       |> assign(:undo?, Map.get(state, :undo, []) != [])
       |> assign(:report, Map.get(state, :report, []))
-      |> assign(:bulk_fields, Enum.filter(columns, &(&1.name in (grid[:bulk] || []))))
+      |> assign(
+        :bulk_fields,
+        Enum.filter(columns, &(&1.name in (grid[:bulk] || []) and not &1.readonly?))
+      )
       |> assign(:scope, scope)
 
     ~H"""
@@ -92,7 +95,7 @@ defmodule AshSDUI.Components.LineItems do
           {field.label}
           <FieldInput.render
             form={Phoenix.Component.to_form(%{}, as: "ash_sdui_bulk[#{@name}]")}
-            field={%{field | readonly?: false, prompt: "Set #{field.label}"}}
+            field={%{field | prompt: "Set #{field.label}"}}
             class="input-sm select-sm"
             input_attrs={[{"phx-change", "grid_bulk"}, {"phx-debounce", "blur"}]}
           />
@@ -116,7 +119,7 @@ defmodule AshSDUI.Components.LineItems do
             <.inputs_for :let={row} field={@form[@name]} skip_hidden>
               <tr id={"#{@id}-row-#{row.index}"} data-row={row.index}>
                 <td>
-                  <input :for={{key, value} <- row.hidden} type="hidden" name={row[key].name} value={hidden_value(value)} />
+                  <input :for={{key, value} <- row.hidden} type="hidden" name={"#{row.name}[#{key}]"} value={hidden_value(value)} />
                   <input
                     type="checkbox"
                     id={"#{@id}-select-#{row.index}"}

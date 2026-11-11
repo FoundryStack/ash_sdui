@@ -146,6 +146,10 @@ defmodule AshSDUI.Form do
        when mod in [Ash.Error.Forbidden.Policy, Ash.Error.Forbidden.ForbiddenField],
        do: [forbidden_message(error)]
 
+  defp error_messages([], %Ash.Error.Changes.InvalidChanges{fields: fields} = error, _shown)
+       when fields in [nil, []] and is_binary(error.message),
+       do: [interpolate_message(error.message, error.vars)]
+
   defp error_messages([], error, shown) do
     form_error = Module.concat([AshPhoenix, FormData, Error])
 
@@ -752,7 +756,7 @@ defmodule AshSDUI.Form do
   defp allow_add?(nested_form, style, interaction_mode)
   defp allow_add?(%{allow_add?: value}, _style, _mode) when is_boolean(value), do: value
 
-  defp allow_add?(_nested_form, :list, mode),
+  defp allow_add?(_nested_form, style, mode) when style in [:list, :grid],
     do: mode in [:create_inline, :create_or_update_inline, :many_to_many_with_join]
 
   defp allow_add?(_nested_form, :single, mode),
