@@ -224,7 +224,13 @@ defmodule AshSDUI.View do
 
     query_schema = resolve_query_schema(ui, view_meta, opts)
     query = Query.from_params(params, query_schema)
-    bindings = bindings(ui, resource, mode, query, context)
+
+    fields =
+      ui
+      |> fields(resource, mode, action)
+      |> apply_overrides(field_overrides)
+
+    bindings = bindings(ui, resource, mode, query, context, field_loads(resource, fields))
 
     view = %__MODULE__{
       resource: resource,
@@ -234,10 +240,7 @@ defmodule AshSDUI.View do
       action: action,
       recipe: Keyword.get(opts, :recipe, view_recipe(view_meta, mode)),
       context: context,
-      fields:
-        ui
-        |> fields(resource, mode, action)
-        |> apply_overrides(field_overrides),
+      fields: fields,
       nested_forms: nested_forms(ui, mode, action),
       intents:
         ui
@@ -409,7 +412,26 @@ defmodule AshSDUI.View do
     }
   end
 
-  defp bindings(ui, resource, mode, query, context) do
+  defp field_loads(resource, fields) do
+    fields
+    |> Enum.map(& &1.name)
+    |> Enum.filter(fn name ->
+      Ash.Resource.Info.calculation(resource, name) || Ash.Resource.Info.aggregate(resource, name)
+    end)
+  end
+
+  defp bindings(ui, resource, mode, query, context, loads) do
+    ui
+    |> declared_bindings(resource, mode, query, context)
+    |> Enum.map(fn binding ->
+      case Binding.Source.canonical_source(binding.source) do
+        {:resource, ^resource} -> %{binding | load: Enum.uniq(binding.load ++ loads)}
+        _other -> binding
+      end
+    end)
+  end
+
+  defp declared_bindings(ui, resource, mode, query, context) do
     case Info.ui_bindings(ui) do
       [] ->
         [default_binding(resource, mode, query, context)]

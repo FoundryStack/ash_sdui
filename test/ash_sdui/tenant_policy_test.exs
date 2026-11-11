@@ -119,4 +119,23 @@ defmodule AshSDUI.TenantPolicyTest do
       assert log =~ "Ash.Error"
     end
   end
+
+  describe "field values" do
+    test "index loads calculations and aggregates and hides forbidden fields" do
+      note = seed_note("c1", %{title: "Roadmap", secret: "s3cret-plan"})
+
+      for body <- ["one", "two"] do
+        Ash.create!(Comment, %{body: body, note_id: note.id}, tenant: "c1", authorize?: false)
+      end
+
+      socket = mount(NotesLive, @member, "c1")
+      output = html(AshSDUI.LiveResource.render_resource(socket.assigns))
+
+      assert output =~ "Roadmap"
+      assert output =~ "<span>7</span>"
+      assert output =~ "<span>2</span>"
+      assert output =~ "Hidden"
+      refute output =~ "s3cret-plan"
+    end
+  end
 end

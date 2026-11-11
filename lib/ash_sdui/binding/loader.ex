@@ -57,7 +57,7 @@ defmodule AshSDUI.Binding.Loader do
 
   defp do_load_binding(
          {:resource, resource},
-         %Binding{many?: many?, query: query, default: default},
+         %Binding{many?: many?, query: query, default: default, load: load},
          context
        ) do
     query = normalize_query(query)
@@ -67,6 +67,7 @@ defmodule AshSDUI.Binding.Loader do
       resource_query =
         resource
         |> Ash.Query.new()
+        |> Ash.Query.load(load)
         |> apply_query(query)
 
       case Ash.read(resource_query, ash_opts) do
@@ -78,7 +79,7 @@ defmodule AshSDUI.Binding.Loader do
 
       cond do
         id ->
-          case Ash.get(resource, id, ash_opts) do
+          case Ash.get(resource, id, [load: load] ++ ash_opts) do
             {:ok, result} -> {:ok, result}
             {:error, reason} -> {:error, reason}
           end

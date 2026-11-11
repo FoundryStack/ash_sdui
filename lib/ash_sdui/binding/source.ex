@@ -18,6 +18,7 @@ defmodule AshSDUI.Binding.Source do
       default: Map.get(binding, :default),
       value: resolve_value(source, context, Map.get(binding, :default)),
       source_meta: binding,
+      load: Map.get(binding, :load) || [],
       refresh: normalize_refresh(Map.get(binding, :refresh, infer_refresh(source))),
       update: Binding.normalize_update_strategy(Map.get(binding, :update, :replace)),
       update_strategy: Binding.normalize_update_strategy(Map.get(binding, :update, :replace)),
