@@ -141,7 +141,7 @@ defmodule AshSDUI.Components.IntentBar do
           phx-value-intent={@intent.name}
           phx-value-id={@override[:id] || (@subject && @subject.id)}
           phx-disable-with={loading_text(@intent, @label)}
-          data-confirm={@presentation.confirm}
+          data-confirm={!match?({:ash_action, _}, @intent.target) && @presentation.confirm}
           aria-busy={@loading?}
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}

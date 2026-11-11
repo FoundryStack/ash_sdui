@@ -234,7 +234,7 @@ defmodule AshSDUI.Intent do
   defp target_kind({:navigate, _}), do: :link
   defp target_kind({:patch, _}), do: :link
   defp target_kind({:event, _}), do: :event
-  defp target_kind({:ash_action, _}), do: :submit
+  defp target_kind({:ash_action, _}), do: :intent
   defp target_kind({:refresh, _}), do: :intent
   defp target_kind({:select, _}), do: :intent
   defp target_kind({:workflow, _}), do: :intent
