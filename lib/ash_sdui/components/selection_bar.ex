@@ -5,7 +5,6 @@ defmodule AshSDUI.Components.SelectionBar do
 
   use Phoenix.Component
 
-
   def __ash_sdui_component_name__, do: "AshSDUI.SelectionBar@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
@@ -26,7 +25,10 @@ defmodule AshSDUI.Components.SelectionBar do
     ~H"""
     <section
       :if={@count > 0}
-      class={["flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 px-4 py-3", @class]}
+      class={[
+        "flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 px-4 py-3",
+        @class
+      ]}
       data-testid="selection-bar"
     >
       <p class="text-sm font-medium">

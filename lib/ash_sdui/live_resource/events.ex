@@ -83,6 +83,7 @@ defmodule AshSDUI.LiveResource.Events do
 
   def handle(owner, "save", params, socket) do
     form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
+
     socket =
       update_runtime_state(socket, fn state ->
         RuntimeState.begin_operation(state, :save, %{kind: :form})
@@ -121,7 +122,11 @@ defmodule AshSDUI.LiveResource.Events do
 
     socket =
       update_runtime_state(socket, fn state ->
-        RuntimeState.begin_operation(state, :delete, %{kind: :resource, target: resource, payload: %{id: id}})
+        RuntimeState.begin_operation(state, :delete, %{
+          kind: :resource,
+          target: resource,
+          payload: %{id: id}
+        })
       end)
 
     ash_opts = Runtime.ash_opts(resource, view.context, socket.assigns.ash_sdui_opts)

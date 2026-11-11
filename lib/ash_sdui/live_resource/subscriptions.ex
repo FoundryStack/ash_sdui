@@ -22,8 +22,12 @@ defmodule AshSDUI.LiveResource.Subscriptions do
 
   def handle_info(owner, message, socket) do
     case apply_live_message(owner, socket, message) do
-      {:ok, socket} -> {:noreply, socket}
-      :ignore -> {:noreply, socket}
+      {:ok, socket} ->
+        {:noreply, socket}
+
+      :ignore ->
+        {:noreply, socket}
+
       {:error, reason} ->
         Errors.log("AshSDUI could not apply a live update", reason)
         {:noreply, put_flash(socket, :error, "Could not apply a live update.")}

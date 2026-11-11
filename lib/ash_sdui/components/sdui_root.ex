@@ -48,7 +48,14 @@ defmodule AshSDUI.Components.SDUIRoot do
 
     ~H"""
     <%= if @component_module do %>
-      <%= render_component(@component_module, @subject, @props, @node.region, @children_by_region, @runtime_assigns) %>
+      {render_component(
+        @component_module,
+        @subject,
+        @props,
+        @node.region,
+        @children_by_region,
+        @runtime_assigns
+      )}
     <% else %>
       <div
         data-sdui-component={@node.component_name}
@@ -310,7 +317,6 @@ defmodule AshSDUI.Components.SDUIRoot do
       node_variant: Map.get(node, :variant)
     }
   end
-
 
   defp maybe_put_prop(props, _key, nil), do: props
   defp maybe_put_prop(props, key, value), do: Map.put_new(props, key, value)

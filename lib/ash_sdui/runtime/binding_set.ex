@@ -45,11 +45,18 @@ defmodule AshSDUI.Runtime.BindingSet do
     |> then(&State.selected_records(state, &1))
   end
 
-  defp primary_collection_binding(%View{bindings: bindings}), do: primary_collection_binding(bindings)
-  defp primary_collection_binding(bindings) when is_list(bindings), do: Enum.find(bindings, & &1.many?)
+  defp primary_collection_binding(%View{bindings: bindings}),
+    do: primary_collection_binding(bindings)
+
+  defp primary_collection_binding(bindings) when is_list(bindings),
+    do: Enum.find(bindings, & &1.many?)
+
   defp primary_collection_binding(_bindings), do: nil
 
   defp primary_record_binding(%View{bindings: bindings}), do: primary_record_binding(bindings)
-  defp primary_record_binding(bindings) when is_list(bindings), do: Enum.find(bindings, &(not &1.many?))
+
+  defp primary_record_binding(bindings) when is_list(bindings),
+    do: Enum.find(bindings, &(not &1.many?))
+
   defp primary_record_binding(_bindings), do: nil
 end

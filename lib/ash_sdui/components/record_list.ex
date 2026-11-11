@@ -6,7 +6,6 @@ defmodule AshSDUI.Components.RecordList do
   use Phoenix.Component
   alias AshSDUI.Runtime.State
 
-
   def __ash_sdui_component_name__, do: "AshSDUI.RecordList@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
@@ -28,6 +27,7 @@ defmodule AshSDUI.Components.RecordList do
     filter_fields = filter_fields(assigns.fields, query)
 
     assigns = assign(assigns, :query, query)
+
     assigns =
       assigns
       |> assign(:loading?, State.pending_count(assigns.state) > 0)
@@ -62,60 +62,66 @@ defmodule AshSDUI.Components.RecordList do
         <% end %>
       <% else %>
         <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
-        <table class="table">
-          <thead>
-            <tr>
-              <%= for field <- @fields do %>
-                <th>
-                  <%= if sortable?(field, @query) do %>
-                    <button
-                      type="button"
-                      phx-click="sort"
-                      phx-value-field={field.name}
-                      class="inline-flex items-center gap-1 font-semibold"
-                    >
-                      <span>{field.label}</span>
-                      <span class="text-xs text-base-content/45">{sort_indicator(@query, field.name)}</span>
-                    </button>
-                  <% else %>
-                    {field.label}
-                  <% end %>
-                </th>
-              <% end %>
-              <th :if={@intents != []}></th>
-            </tr>
-          </thead>
-          <tbody>
-            <%= for record <- @records do %>
+          <table class="table">
+            <thead>
               <tr>
                 <%= for field <- @fields do %>
-                  <td>
-                    <AshSDUI.Components.FieldValue.render
+                  <th>
+                    <%= if sortable?(field, @query) do %>
+                      <button
+                        type="button"
+                        phx-click="sort"
+                        phx-value-field={field.name}
+                        class="inline-flex items-center gap-1 font-semibold"
+                      >
+                        <span>{field.label}</span>
+                        <span class="text-xs text-base-content/45">
+                          {sort_indicator(@query, field.name)}
+                        </span>
+                      </button>
+                    <% else %>
+                      {field.label}
+                    <% end %>
+                  </th>
+                <% end %>
+                <th :if={@intents != []}></th>
+              </tr>
+            </thead>
+            <tbody>
+              <%= for record <- @records do %>
+                <tr>
+                  <%= for field <- @fields do %>
+                    <td>
+                      <AshSDUI.Components.FieldValue.render
+                        subject={record}
+                        field={field}
+                        bindings={@bindings}
+                      />
+                    </td>
+                  <% end %>
+                  <td :if={@intents != []} class="text-right">
+                    <AshSDUI.Components.IntentBar.render
+                      ui={@ui}
+                      view={@view}
                       subject={record}
-                      field={field}
+                      intents={@intents}
                       bindings={@bindings}
+                      state={@state}
+                      context={@context}
+                      placement={:row}
                     />
                   </td>
-                <% end %>
-                <td :if={@intents != []} class="text-right">
-                  <AshSDUI.Components.IntentBar.render
-                    ui={@ui}
-                    view={@view}
-                    subject={record}
-                    intents={@intents}
-                    bindings={@bindings}
-                    state={@state}
-                    context={@context}
-                    placement={:row}
-                  />
-                </td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
         </div>
 
-        <.pagination :if={show_pagination?(@query, @records)} query={@query} record_count={length(@records)} />
+        <.pagination
+          :if={show_pagination?(@query, @records)}
+          query={@query}
+          record_count={length(@records)}
+        />
       <% end %>
     </div>
     """
@@ -142,7 +148,9 @@ defmodule AshSDUI.Components.RecordList do
         <%= for field <- @filter_fields do %>
           <%= if datetime_filter?(field) do %>
             <div class="form-control">
-              <span class="label-text text-sm font-medium">{field.label || labelize(field.name)}</span>
+              <span class="label-text text-sm font-medium">
+                {field.label || labelize(field.name)}
+              </span>
               <div class="grid grid-cols-2 gap-2">
                 <label class="form-control">
                   <span class="label-text text-xs text-base-content/60">From</span>
@@ -168,7 +176,9 @@ defmodule AshSDUI.Components.RecordList do
             </div>
           <% else %>
             <label class="form-control">
-              <span class="label-text text-sm font-medium">{field.label || labelize(field.name)}</span>
+              <span class="label-text text-sm font-medium">
+                {field.label || labelize(field.name)}
+              </span>
               <input
                 type="text"
                 name={"filters[#{field.name}]"}

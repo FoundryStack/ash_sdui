@@ -202,6 +202,7 @@ defmodule AshSDUI.Query do
     declared
     |> Enum.reduce(%{}, fn field, acc ->
       string_key = Atom.to_string(field)
+
       value =
         Map.get(raw, string_key) ||
           Map.get(raw, field) ||
@@ -394,23 +395,23 @@ defmodule AshSDUI.Query do
 
     map =
       params
-    |> Normalize.mapify()
-    |> Enum.reduce(%{}, fn {key, value}, acc ->
-      key = to_string(key)
+      |> Normalize.mapify()
+      |> Enum.reduce(%{}, fn {key, value}, acc ->
+        key = to_string(key)
 
-      cond do
-        String.starts_with?(key, prefix <> "[") ->
-          subkey =
-            key
-            |> String.replace_prefix(prefix <> "[", "")
-            |> String.trim_trailing("]")
+        cond do
+          String.starts_with?(key, prefix <> "[") ->
+            subkey =
+              key
+              |> String.replace_prefix(prefix <> "[", "")
+              |> String.trim_trailing("]")
 
-          Map.put(acc, subkey, value)
+            Map.put(acc, subkey, value)
 
-        true ->
-          acc
-      end
-    end)
+          true ->
+            acc
+        end
+      end)
 
     if map_size(map) > 0, do: map, else: exact
   end
@@ -469,6 +470,7 @@ defmodule AshSDUI.Query do
 
   defp blank_query_value?(nil), do: true
   defp blank_query_value?(""), do: true
+
   defp blank_query_value?(value) when is_map(value),
     do: Enum.all?(value, fn {_k, v} -> blank_query_value?(v) end)
 

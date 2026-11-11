@@ -190,7 +190,8 @@ defmodule AshSDUI.TenantPolicyTest do
       assert AshSDUI.Binding.resolve(%{name: :notes, source: source}, %{tenant: "c1"}).subscription.topic ==
                "notes:c1"
 
-      assert AshSDUI.Binding.resolve(%{name: :notes, source: source}, %{}).subscription.topic == nil
+      assert AshSDUI.Binding.resolve(%{name: :notes, source: source}, %{}).subscription.topic ==
+               nil
 
       assert AshSDUI.Binding.resolve(%{name: :notes, source: fun_source}, %{tenant: "c2"}).subscription.topic ==
                "notes:c2:fn"

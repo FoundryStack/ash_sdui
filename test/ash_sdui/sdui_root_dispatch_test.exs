@@ -11,7 +11,7 @@ defmodule AshSDUI.SDUIRootDispatchTest do
     def render(assigns) do
       ~H"""
       <div class="mock-user-card" data-testid="mock-user-card">
-        mock-user-card: <%= inspect(@subject) %>
+        mock-user-card: {inspect(@subject)}
       </div>
       """
     end
@@ -75,7 +75,7 @@ defmodule AshSDUI.SDUIRootDispatchTest do
                 assigns
             ) do
           ~H"""
-          <div class="assertions-passed"><%= @subject %></div>
+          <div class="assertions-passed">{@subject}</div>
           """
         end
       end

@@ -10,7 +10,7 @@ defmodule AshSDUI.SDUIRootOverridesTest do
     def render(assigns) do
       ~H"""
       <div class="override-card" data-testid="override-card">
-        <%= @props["headline"] %>
+        {@props["headline"]}
       </div>
       """
     end

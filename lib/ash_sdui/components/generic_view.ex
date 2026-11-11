@@ -8,7 +8,6 @@ defmodule AshSDUI.Components.GenericView do
 
   use Phoenix.Component
 
-
   def __ash_sdui_component_name__, do: "AshSDUI.GenericView@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []

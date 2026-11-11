@@ -68,7 +68,11 @@ defmodule AshSDUI.Components.RecordForm do
         </fieldset>
       <% end %>
 
-      <AshSDUI.Components.NestedForm.render :for={nested_form <- @nested_forms} form={@form} nested_form={nested_form} />
+      <AshSDUI.Components.NestedForm.render
+        :for={nested_form <- @nested_forms}
+        form={@form}
+        nested_form={nested_form}
+      />
 
       <%= for item <- @footer do %>
         {render_slot(item)}

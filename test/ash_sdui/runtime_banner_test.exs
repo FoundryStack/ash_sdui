@@ -56,7 +56,9 @@ defmodule AshSDUI.RuntimeBannerTest do
     assert render_component(&RuntimeBanner.render/1, %{state: %{pending: %{save: true}}}) =~
              "1 update is syncing."
 
-    assert render_component(&RuntimeBanner.render/1, %{state: %{pending: %{save: true, sync: true}}}) =~
+    assert render_component(&RuntimeBanner.render/1, %{
+             state: %{pending: %{save: true, sync: true}}
+           }) =~
              "2 updates are syncing."
   end
 

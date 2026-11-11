@@ -58,6 +58,7 @@ defmodule AshSDUI.QueryTest do
       )
 
     assert Query.to_params(query) == %{"limit" => 25}
+
     assert Query.merge_path("/posts", query, %{"tab" => "live", "search" => "stale"}) ==
              "/posts?limit=25&tab=live"
   end
@@ -108,7 +109,9 @@ defmodule AshSDUI.QueryTest do
            }
 
     assert Query.to_params(query) == %{
-             "filters" => %{"published_at" => %{"from" => "2024-01-01T08:00", "to" => "2024-01-31T17:30"}}
+             "filters" => %{
+               "published_at" => %{"from" => "2024-01-01T08:00", "to" => "2024-01-31T17:30"}
+             }
            }
 
     assert Query.merge_path("/posts/generated", query) ==
@@ -137,6 +140,7 @@ defmodule AshSDUI.QueryTest do
     assert updated.search == "updated"
     assert updated.offset == nil
     assert updated.params["tab"] == "live"
+
     assert Query.merge_path("/posts", updated, updated.params) ==
              "/posts?limit=10&search=updated&tab=live"
   end

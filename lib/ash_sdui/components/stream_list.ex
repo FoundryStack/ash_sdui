@@ -7,7 +7,6 @@ defmodule AshSDUI.Components.StreamList do
 
   alias AshSDUI.Runtime.State
 
-
   def __ash_sdui_component_name__, do: "AshSDUI.StreamList@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
@@ -68,7 +67,10 @@ defmodule AshSDUI.Components.StreamList do
             <div class="flex items-start justify-between gap-4">
               <div class="space-y-1">
                 <h3 class="font-medium">{display_value(item, [:title, :name, :id])}</h3>
-                <p :if={display_value(item, [:body, :detail, :description])} class="text-sm text-base-content/75">
+                <p
+                  :if={display_value(item, [:body, :detail, :description])}
+                  class="text-sm text-base-content/75"
+                >
                   {display_value(item, [:body, :detail, :description])}
                 </p>
               </div>

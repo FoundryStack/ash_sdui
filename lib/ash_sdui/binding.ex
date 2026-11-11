@@ -66,7 +66,8 @@ defmodule AshSDUI.Binding do
 
   @doc "Returns normalized subscription specs for bindings that can update live."
   @spec subscription_specs([t], keyword) :: [map]
-  def subscription_specs(bindings, opts \\ []), do: Subscription.subscription_specs(bindings, opts)
+  def subscription_specs(bindings, opts \\ []),
+    do: Subscription.subscription_specs(bindings, opts)
 
   @doc "Normalizes an incoming live update and applies it to the current binding value."
   @spec apply_update(t, term, term, Update.reread() | nil) :: {:ok, term, map} | {:error, term}
@@ -75,11 +76,12 @@ defmodule AshSDUI.Binding do
 
   @doc "Returns true when a message matches a binding subscription spec."
   @spec subscription_match?(t, term) :: boolean
-  def subscription_match?(binding, message), do: Subscription.subscription_match?(binding, message)
+  def subscription_match?(binding, message),
+    do: Subscription.subscription_match?(binding, message)
 
   def normalize_update_strategy(strategy)
-       when strategy in [:replace, :append, :prepend, :merge, :remove],
-       do: strategy
+      when strategy in [:replace, :append, :prepend, :merge, :remove],
+      do: strategy
 
   def normalize_update_strategy(other), do: other
 end

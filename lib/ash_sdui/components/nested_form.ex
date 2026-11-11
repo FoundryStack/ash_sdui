@@ -85,7 +85,11 @@ defmodule AshSDUI.Components.NestedForm do
             </fieldset>
           <% end %>
 
-          <AshSDUI.Components.NestedForm.render :for={child_nested <- @nested_form.nested_forms} form={child_form} nested_form={child_nested} />
+          <AshSDUI.Components.NestedForm.render
+            :for={child_nested <- @nested_form.nested_forms}
+            form={child_form}
+            nested_form={child_nested}
+          />
         </div>
       </.inputs_for>
     </section>

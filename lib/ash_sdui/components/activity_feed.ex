@@ -5,7 +5,6 @@ defmodule AshSDUI.Components.ActivityFeed do
 
   use Phoenix.Component
 
-
   def __ash_sdui_component_name__, do: "AshSDUI.ActivityFeed@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
@@ -19,15 +18,24 @@ defmodule AshSDUI.Components.ActivityFeed do
     assigns = assign(assigns, :items, assigns.items || List.wrap(assigns.bound_value))
 
     ~H"""
-    <section class={["rounded-box border border-base-300 bg-base-100 p-5", @class]} data-testid="activity-feed">
+    <section
+      class={["rounded-box border border-base-300 bg-base-100 p-5", @class]}
+      data-testid="activity-feed"
+    >
       <%= if @items == [] do %>
         <AshSDUI.Components.EmptyState.render title={@empty_title} />
       <% else %>
         <div class="space-y-4">
-          <article :for={item <- @items} class="border-b border-base-200 pb-4 last:border-b-0 last:pb-0">
+          <article
+            :for={item <- @items}
+            class="border-b border-base-200 pb-4 last:border-b-0 last:pb-0"
+          >
             <div class="flex items-center justify-between gap-4">
               <h3 class="font-medium">{item.title}</h3>
-              <span :if={Map.get(item, :meta)} class="text-xs uppercase tracking-[0.18em] text-base-content/50">
+              <span
+                :if={Map.get(item, :meta)}
+                class="text-xs uppercase tracking-[0.18em] text-base-content/50"
+              >
                 {item.meta}
               </span>
             </div>

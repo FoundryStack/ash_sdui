@@ -21,14 +21,14 @@ defmodule AshSDUI.LiveResource.Render do
 
   def render_tree(assigns) do
     ~H"""
-      <AshSDUI.Components.SDUIRoot.render
-        tree={@__sdui_tree__}
-        view={@ash_sdui_view}
-        bindings={@ash_sdui_bindings}
-        state={@ash_sdui_state}
-        context={@ash_sdui_view.context}
-        domain={AshSDUI.LiveResource.root_domain(@ash_sdui_resource, @ash_sdui_opts)}
-      />
+    <AshSDUI.Components.SDUIRoot.render
+      tree={@__sdui_tree__}
+      view={@ash_sdui_view}
+      bindings={@ash_sdui_bindings}
+      state={@ash_sdui_state}
+      context={@ash_sdui_view.context}
+      domain={AshSDUI.LiveResource.root_domain(@ash_sdui_resource, @ash_sdui_opts)}
+    />
     """
   end
 

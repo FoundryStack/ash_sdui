@@ -84,6 +84,9 @@ defmodule AshSDUI.Runtime.RecipeOverrides do
   def normalize_override(_override), do: %{}
 
   defp recipe_overrides(%{assigns: assigns}) when is_map(assigns), do: recipe_overrides(assigns)
-  defp recipe_overrides(assigns) when is_map(assigns), do: Map.get(assigns, :recipe_overrides, %{})
+
+  defp recipe_overrides(assigns) when is_map(assigns),
+    do: Map.get(assigns, :recipe_overrides, %{})
+
   defp recipe_overrides(_assigns), do: %{}
 end
