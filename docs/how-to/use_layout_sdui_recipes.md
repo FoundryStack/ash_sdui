@@ -94,8 +94,11 @@ use AshSDUI.LiveResource,
   assigns: %{grid: MyApp.UI.Grids.Indicators}
 ```
 
-Register the `AshSDUIGrid` hook from `priv/static/ash_sdui_grid.js` for drag
-and drop. A rejected drop puts the item back and shows the action's error.
+Register the `AshSDUIGrid` hook from `priv/static/ash_sdui_grid.js` for cell
+edits, drag and drop and scrolling. A rejected drop puts the item back and
+shows the action's error. Past `window` rows (default 100) the grid renders a
+window of fixed-height rows and the hook moves it as the person scrolls; the
+model loads once, on the connected mount.
 The demo routes `/budgets/:id/indicators` and `/treasury/calendar` use it.
 
 ## Use this guide for

@@ -29,6 +29,10 @@ defmodule AshSDUI.Grid do
   `{:const, value}`. `{:context, key}` reads the context, then its `assigns`.
   Grouped totals skip rows whose group key is nil.
 
+  `window` (default 100, `nil` for all) caps the rows rendered at once: past it
+  the grid renders a window of fixed-height rows and its hook moves the window
+  on scroll.
+
   An action is `{AshResource, :action_name}` or `{Module, :function}`; a plain
   module function is called with `(args, env)` and returns `{:ok, term}`,
   `:ok` or `{:error, reason}`.
@@ -44,7 +48,8 @@ defmodule AshSDUI.Grid do
             item_actions: [],
             commands: [],
             collapsed: :none,
-            format: nil
+            format: nil,
+            window: 100
 
   @type t :: %__MODULE__{}
 
@@ -59,7 +64,8 @@ defmodule AshSDUI.Grid do
     :item_actions,
     :commands,
     :collapsed,
-    :format
+    :format,
+    :window
   ]
 
   defmacro __using__(opts) do
@@ -88,7 +94,8 @@ defmodule AshSDUI.Grid do
       item_actions: named(Keyword.get(opts, :item_actions, [])),
       commands: named(Keyword.get(opts, :commands, [])),
       collapsed: Keyword.get(opts, :collapsed, :none),
-      format: opts[:format]
+      format: opts[:format],
+      window: Keyword.get(opts, :window, 100)
     )
   end
 

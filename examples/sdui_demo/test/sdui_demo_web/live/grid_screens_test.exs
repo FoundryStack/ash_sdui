@@ -20,15 +20,36 @@ defmodule SduiDemoWeb.Live.GridScreensTest do
 
   defp reason(view, row, column) do
     view
-    |> element("[data-cell='#{row}|#{column}'] [data-readonly-reason]")
+    |> element("[data-cell='#{row}|#{column}'] [data-tip]")
     |> render()
     |> LazyHTML.from_fragment()
-    |> LazyHTML.attribute("data-readonly-reason")
+    |> LazyHTML.attribute("data-tip")
     |> List.first()
   end
 
+  defp timed(conn, budget, label) do
+    {:ok, warm} = Budgeting.Seed.pnl()
+    {:ok, _view, _html} = live(conn, "/budgets/#{warm.id}/indicators")
+
+    {micros, {:ok, view, html}} =
+      :timer.tc(fn -> live(conn, "/budgets/#{budget.id}/indicators") end)
+
+    {render_micros, _} = :timer.tc(fn -> render(view) end)
+
+    IO.puts(
+      "\n#{label}: mount+render #{div(micros, 1000)} ms, re-render #{div(render_micros, 1000)} ms, #{div(byte_size(html), 1024)} KB"
+    )
+
+    view
+  end
+
   defp edit(view, row, column, value) do
-    view |> element("[data-cell='#{row}|#{column}'] [data-editable]") |> render_click()
+    assert has_element?(view, "[data-cell='#{row}|#{column}'] [data-editable]")
+
+    view
+    |> element("[data-grid='indicators']")
+    |> render_hook("edit", %{cell: "#{row}|#{column}"})
+
     view |> element("[data-cell='#{row}|#{column}'] form") |> render_submit(%{value: value})
   end
 
@@ -123,17 +144,29 @@ defmodule SduiDemoWeb.Live.GridScreensTest do
       ids = codes(budget)
       assert map_size(ids) == 200
 
-      {micros, {:ok, view, _html}} =
-        :timer.tc(fn -> live(conn, "/budgets/#{budget.id}/indicators") end)
+      view = timed(conn, budget, "200x24")
+      last = "[data-cell='#{ids["L10-19"]}|2026-01-01'] [data-editable]"
 
-      {render_micros, html} = :timer.tc(fn -> render(view) end)
-
-      IO.puts(
-        "\n200x24 pivot: mount+render #{div(micros, 1000)} ms, re-render #{div(render_micros, 1000)} ms, #{byte_size(html)} bytes"
-      )
-
-      assert has_element?(view, "[data-cell='#{ids["L10-19"]}|2026-01-01'] [data-editable]")
       assert has_element?(view, "[data-column='2027-12-01']")
+      refute has_element?(view, last)
+
+      view |> element("[data-grid='indicators']") |> render_hook("window", %{offset: 150})
+      assert has_element?(view, last)
+      refute has_element?(view, "[data-row='#{ids["L1-1"]}']")
+    end
+
+    test "renders 3,000 budget lines by 12 periods", %{conn: conn} do
+      {:ok, budget} = Budgeting.Seed.large(10, 25, 12)
+      timed(conn, budget, "3000 lines (260 rows) x12")
+    end
+
+    test "renders 3,000 rows by 12 periods", %{conn: conn} do
+      {:ok, budget} = Budgeting.Seed.large(100, 29, 12)
+      ids = codes(budget)
+      assert map_size(ids) == 3000
+
+      view = timed(conn, budget, "3000 rows x12")
+      assert has_element?(view, "[data-cell='#{ids["L1-1"]}|2026-12-01'] [data-editable]")
     end
   end
 

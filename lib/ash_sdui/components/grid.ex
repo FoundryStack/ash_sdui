@@ -61,22 +61,28 @@ defmodule AshSDUI.Components.GridLive do
 
     socket = assign(socket, id: assigns.id, grid: grid, base: base)
 
-    if socket.assigns[:source_key] == {grid, base} do
-      {:ok, socket}
-    else
-      {:ok,
-       socket
-       |> assign(
-         source_key: {grid, base},
-         editing: nil,
-         edit_error: nil,
-         pending: %{},
-         rejected: %{},
-         open_action: nil,
-         action_error: nil,
-         notice: nil
-       )
-       |> reload(true)}
+    cond do
+      not connected?(socket) ->
+        {:ok, assign(socket, model: nil, load_error: nil)}
+
+      socket.assigns[:source_key] == {grid, base} ->
+        {:ok, socket}
+
+      true ->
+        {:ok,
+         socket
+         |> assign(
+           source_key: {grid, base},
+           editing: nil,
+           edit_error: nil,
+           pending: %{},
+           rejected: %{},
+           open_action: nil,
+           action_error: nil,
+           notice: nil,
+           offset: 0
+         )
+         |> reload(true)}
     end
   end
 
@@ -116,10 +122,17 @@ defmodule AshSDUI.Components.GridLive do
     {:noreply, assign(socket, :collapsed, collapsed)}
   end
 
-  def handle_event("edit", %{"row" => row, "column" => column}, socket) do
-    if editable?(socket.assigns.model, row, column),
-      do: {:noreply, assign(socket, editing: {row, column}, edit_error: nil)},
-      else: {:noreply, socket}
+  def handle_event("window", %{"offset" => offset}, socket) when is_integer(offset) do
+    {:noreply, assign(socket, :offset, max(offset, 0))}
+  end
+
+  def handle_event("edit", %{"cell" => cell}, socket) do
+    with [row, column] <- String.split(cell, "|", parts: 2),
+         true <- editable?(socket.assigns.model, row, column) do
+      {:noreply, assign(socket, editing: {row, column}, edit_error: nil)}
+    else
+      _ -> {:noreply, socket}
+    end
   end
 
   def handle_event("cancel", _params, socket) do
@@ -274,6 +287,12 @@ defmodule AshSDUI.Components.GridLive do
   end
 
   @impl true
+  def render(%{model: nil, load_error: nil} = assigns) do
+    ~H"""
+    <div id={@id} class="skeleton h-32 w-full" data-grid={@grid.id} aria-busy="true"></div>
+    """
+  end
+
   def render(%{model: nil} = assigns) do
     ~H"""
     <div id={@id} class="alert alert-error" data-grid-error>{@load_error}</div>
@@ -283,11 +302,20 @@ defmodule AshSDUI.Components.GridLive do
   def render(assigns) do
     assigns =
       assigns
-      |> assign(:rows, Grid.visible_rows(assigns.model, assigns.collapsed))
+      |> window(Grid.visible_rows(assigns.model, assigns.collapsed))
       |> assign(:incoming, incoming(assigns.model, assigns.pending))
 
     ~H"""
-    <div id={@id} phx-hook="AshSDUIGrid" phx-target={@myself} class="space-y-3" data-grid={@grid.id}>
+    <div
+      id={@id}
+      phx-hook="AshSDUIGrid"
+      phx-target={@myself}
+      class="space-y-3"
+      data-grid={@grid.id}
+      data-window={@window && @grid.window}
+      data-offset={@window && @offset}
+      data-row-height={@window && @row_height}
+    >
       <div :if={@grid.commands != [] or @notice} class="flex flex-wrap items-center gap-2">
         <button
           :for={command <- @grid.commands}
@@ -308,22 +336,29 @@ defmodule AshSDUI.Components.GridLive do
           {elem(@notice, 1)}
         </span>
       </div>
-      <div class="overflow-x-auto rounded-box border border-base-300">
-        <table class="table table-xs table-pin-rows table-pin-cols">
+      <div
+        class={[
+          "overflow-x-auto rounded-box border border-base-300",
+          @window && "max-h-[75vh] overflow-y-auto"
+        ]}
+        data-grid-scroll
+      >
+        <table class={[
+          "table table-xs table-pin-rows table-pin-cols [&_td]:text-right [&_td]:align-top",
+          "[&_[data-editable]]:w-full [&_[data-editable]]:cursor-text [&_[data-editable]]:text-right [&_[data-editable]:hover]:underline",
+          @window && "[&_tbody_tr]:h-8 [&_tbody_tr]:whitespace-nowrap"
+        ]}>
           <thead>
             <tr>
               <th>{@grid.row_header}</th>
-              <td
-                :for={column <- @model.columns}
-                class={["text-right", tone(column[:tone])]}
-                data-column={column.id}
-              >
+              <td :for={column <- @model.columns} class={tone(column[:tone])} data-column={column.id}>
                 {column.label}
               </td>
-              <td :if={@grid.row_totals} class="text-right">{@grid.row_totals.label}</td>
+              <td :if={@grid.row_totals}>{@grid.row_totals.label}</td>
             </tr>
           </thead>
           <tbody>
+            <tr :if={@above > 0} style={"height: #{@above * @row_height}px"} data-grid-spacer></tr>
             <tr :for={{row, depth, parent?} <- @rows} data-row={row.id} class={tone(row[:tone])}>
               <th class="font-normal" style={"padding-left: #{0.5 + depth * 1.25}rem"}>
                 <button
@@ -356,15 +391,16 @@ defmodule AshSDUI.Components.GridLive do
                 action_error={@action_error}
                 myself={@myself}
               />
-              <td :if={@grid.row_totals} class="text-right font-semibold" data-row-total={row.id}>
+              <td :if={@grid.row_totals} class="font-semibold" data-row-total={row.id}>
                 {fmt(@grid, Map.get(@model.row_totals, row.id))}
               </td>
             </tr>
+            <tr :if={@below > 0} style={"height: #{@below * @row_height}px"} data-grid-spacer></tr>
           </tbody>
           <tfoot :if={@grid.column_totals}>
             <tr>
               <th>{@grid.column_totals.label}</th>
-              <td :for={column <- @model.columns} class="text-right" data-column-total={column.id}>
+              <td :for={column <- @model.columns} data-column-total={column.id}>
                 <.total grid={@grid} value={Map.get(@model.column_totals, column.id)} />
               </td>
               <td :if={@grid.row_totals}></td>
@@ -374,6 +410,28 @@ defmodule AshSDUI.Components.GridLive do
       </div>
     </div>
     """
+  end
+
+  @row_height 32
+
+  defp window(assigns, rows) do
+    count = length(rows)
+    size = assigns.grid.window
+
+    if size && count > size do
+      offset = assigns.offset |> min(count - size) |> max(0)
+
+      assign(assigns,
+        rows: Enum.slice(rows, offset, size),
+        window: true,
+        offset: offset,
+        row_height: @row_height,
+        above: offset,
+        below: count - offset - size
+      )
+    else
+      assign(assigns, rows: rows, window: false, row_height: @row_height, above: 0, below: 0)
+    end
   end
 
   defp total(%{value: value} = assigns) when is_list(value) do
@@ -402,11 +460,9 @@ defmodule AshSDUI.Components.GridLive do
 
     ~H"""
     <td
-      class={["text-right align-top", tone(@cell[:tone])]}
+      class={tone(@cell[:tone])}
       data-cell={"#{elem(@key, 0)}|#{elem(@key, 1)}"}
       data-grid-drop={@grid.move && Map.get(@column, :drop?, true) && "true"}
-      data-row-id={@row.id}
-      data-column-id={@column.id}
     >
       <form
         :if={@editing?}
@@ -431,26 +487,17 @@ defmodule AshSDUI.Components.GridLive do
           </button>
         </div>
       </form>
-      <button
-        :if={!@editing? && @cell[:editable?]}
-        type="button"
-        class="w-full cursor-text text-right hover:underline"
-        phx-click="edit"
-        phx-value-row={@row.id}
-        phx-value-column={@column.id}
-        phx-target={@myself}
-        data-editable
-      >
+      <button :if={!@editing? && @cell[:editable?]} type="button" data-editable>
         {fmt(@grid, @cell[:value])}
       </button>
       <span
-        :if={!@editing? && !@cell[:editable?]}
-        class={[@reason && "tooltip tooltip-left text-base-content/60"]}
+        :if={!@editing? && !@cell[:editable?] && @reason}
+        class="tooltip tooltip-left text-base-content/60"
         data-tip={@reason}
-        data-readonly-reason={@reason}
       >
         {fmt(@grid, @cell[:value])}
       </span>
+      {if !@editing? && !@cell[:editable?] && !@reason, do: fmt(@grid, @cell[:value])}
       <div :if={@cell[:hint]} class="text-[0.65rem] leading-tight" data-hint>{@cell.hint}</div>
       <.item
         :for={item <- @items ++ @incoming}
