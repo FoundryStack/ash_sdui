@@ -24,6 +24,9 @@ defmodule AshSDUI.Layout do
     `subject_id`, `region`, `order`, `status`, `name`, and `parent_id`
   - `:create`, `:read`, `:destroy`, and `:publish` actions
   - an `:update` action when callers intend to update stored nodes directly
+
+  Pass `actor:` and `tenant:` (and optionally `authorize?:`) to run the stored
+  layout reads and writes under the node resource's policies and tenancy.
   """
 
   require Ash.Query
@@ -97,6 +100,9 @@ defmodule AshSDUI.Layout do
           | {:node_resource, node_resource}
           | {:resource, module}
           | {:replace?, boolean}
+          | {:actor, term}
+          | {:tenant, term}
+          | {:authorize?, boolean}
 
   def register(name, %Node{} = root) when is_binary(name) do
     register(name, %LayoutDef{name: name, root: root})
@@ -155,8 +161,10 @@ defmodule AshSDUI.Layout do
     status = Keyword.get(opts, :status, :draft)
     replace? = Keyword.get(opts, :replace?, true)
 
-    with :ok <- maybe_delete_existing(resource, name, replace?),
-         {:ok, records} <- create_nodes(resource, root, name, status, nil) do
+    ash_opts = ash_opts(opts)
+
+    with :ok <- maybe_delete_existing(resource, name, replace?, ash_opts),
+         {:ok, records} <- create_nodes(resource, root, name, status, nil, ash_opts) do
       AshSDUI.Cache.evict(name)
       {:ok, records}
     end
@@ -173,7 +181,7 @@ defmodule AshSDUI.Layout do
     nodes =
       resource
       |> query_by_name_and_status(name, status)
-      |> Ash.read!()
+      |> Ash.read!(ash_opts(opts))
 
     if nodes == [] do
       {:error, :not_found}
@@ -193,7 +201,7 @@ defmodule AshSDUI.Layout do
       nodes
       |> Enum.map(fn node ->
         node
-        |> Ash.Changeset.for_update(:publish, %{})
+        |> Ash.Changeset.for_update(:publish, %{}, ash_opts(opts))
         |> Ash.update()
       end)
       |> collect_results()
@@ -254,14 +262,14 @@ defmodule AshSDUI.Layout do
     }
   end
 
-  defp maybe_delete_existing(_resource, _name, false), do: :ok
+  defp maybe_delete_existing(_resource, _name, false, _ash_opts), do: :ok
 
-  defp maybe_delete_existing(resource, name, true) do
+  defp maybe_delete_existing(resource, name, true, ash_opts) do
     results =
       resource
       |> query_by_name_and_status(name, :any)
-      |> Ash.read!()
-      |> Enum.map(&Ash.destroy/1)
+      |> Ash.read!(ash_opts)
+      |> Enum.map(&Ash.destroy(&1, ash_opts))
 
     if Enum.all?(results, &match?(:ok, &1)) do
       :ok
@@ -272,7 +280,7 @@ defmodule AshSDUI.Layout do
     error -> {:error, error}
   end
 
-  defp create_nodes(resource, %Node{} = node, name, status, parent_id) do
+  defp create_nodes(resource, %Node{} = node, name, status, parent_id, ash_opts) do
     params = %{
       name: name,
       component_name: node.component,
@@ -285,19 +293,20 @@ defmodule AshSDUI.Layout do
       parent_id: parent_id
     }
 
-    with {:ok, record} <- resource |> Ash.Changeset.for_create(:create, params) |> Ash.create(),
+    with {:ok, record} <-
+           resource |> Ash.Changeset.for_create(:create, params, ash_opts) |> Ash.create(),
          {:ok, children} <-
-           create_children(resource, node.children || [], name, status, record.id) do
+           create_children(resource, node.children || [], name, status, record.id, ash_opts) do
       {:ok, [record | children]}
     end
   end
 
-  defp create_children(_resource, [], _name, _status, _parent_id), do: {:ok, []}
+  defp create_children(_resource, [], _name, _status, _parent_id, _ash_opts), do: {:ok, []}
 
-  defp create_children(resource, children, name, status, parent_id) do
+  defp create_children(resource, children, name, status, parent_id, ash_opts) do
     children
     |> Enum.sort_by(& &1.order)
-    |> Enum.map(&create_nodes(resource, &1, name, status, parent_id))
+    |> Enum.map(&create_nodes(resource, &1, name, status, parent_id, ash_opts))
     |> collect_results()
   end
 
@@ -330,4 +339,5 @@ defmodule AshSDUI.Layout do
     Keyword.get(opts, :node_resource) || Keyword.get(opts, :resource) || AshSDUI.UINode
   end
 
+  defp ash_opts(opts), do: Keyword.take(opts, [:actor, :tenant, :authorize?])
 end
