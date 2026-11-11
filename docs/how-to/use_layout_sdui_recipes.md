@@ -99,6 +99,26 @@ sdui do
 end
 ```
 
+Column totals grouped by currency can switch between currencies. Each target
+without `to` keeps one total per currency; a target with `to` converts every
+row at the rate `rate` returns (`fun(from, to, column, env)`, nil when unknown,
+and that currency then stays apart):
+
+```elixir
+column_totals: [
+  label: "Forecast",
+  group_by: {:row, :currency},
+  convert: [
+    rate: {MyApp.Rates, :rate},
+    targets: [
+      place: [label: "Place"],
+      accounting: [label: "Accounting", to: {:context, :accounting_currency}],
+      roubles: [label: "Roubles", to: {:const, "RUB"}]
+    ]
+  ]
+]
+```
+
 A grid shared by several views, or built at runtime, lives in a module with
 `use AshSDUI.Grid, ...` and the view names it: `grid: MyApp.UI.Grids.Calendar`.
 A LiveView may still pass `assigns: %{grid: ...}`, which wins over the view.

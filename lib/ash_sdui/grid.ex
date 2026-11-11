@@ -29,6 +29,12 @@ defmodule AshSDUI.Grid do
   `{:const, value}`. `{:context, key}` reads the context, then its `assigns`.
   Grouped totals skip rows whose group key is nil.
 
+  Column totals grouped by currency take `convert: [rate: {Module, :fun},
+  targets: [name: [label: ..., to: arg_spec]]]`: the person switches between
+  the targets, a target without `to` keeps one total per currency, one with
+  `to` converts each row by `Module.fun(from, to, column, env)` (a rate, or nil
+  when there is none: that currency then stays apart).
+
   `window` (default 100, `nil` for all) caps the rows rendered at once: past it
   the grid renders a window of fixed-height rows and its hook moves the window
   on scroll.
@@ -105,8 +111,23 @@ defmodule AshSDUI.Grid do
     %{
       label: Keyword.get(opts, :label, "Total"),
       group_by: opts[:group_by],
-      rows: Keyword.get(opts, :rows, :all)
+      rows: Keyword.get(opts, :rows, :all),
+      convert: normalize_convert(opts[:convert], opts[:group_by])
     }
+  end
+
+  defp normalize_convert(nil, _group_by), do: nil
+
+  defp normalize_convert(_convert, nil),
+    do: raise(ArgumentError, "AshSDUI.Grid totals :convert needs :group_by")
+
+  defp normalize_convert(convert, _group_by) do
+    targets =
+      for {name, opts} <- Keyword.fetch!(convert, :targets) do
+        %{name: name, label: Keyword.get(opts, :label, to_string(name)), to: opts[:to]}
+      end
+
+    %{rate: Keyword.fetch!(convert, :rate), targets: targets}
   end
 
   defp named(entries) do
@@ -152,7 +173,8 @@ defmodule AshSDUI.Grid do
       actions: item_actions(grid, items, env),
       commands: Enum.map(grid.commands, &{&1, permission(&1, env, nil)}),
       row_totals: row_totals(grid, rows, columns, cells),
-      column_totals: column_totals(grid, rows, columns, cells, children)
+      column_totals: column_totals(grid, rows, columns, cells, children),
+      converted_totals: converted_totals(grid, rows, columns, cells, children, env)
     }
   end
 
@@ -202,6 +224,59 @@ defmodule AshSDUI.Grid do
       {column.id, sum(values, total.group_by && Enum.map(rows, &group_key(total, &1)))}
     end)
   end
+
+  defp converted_totals(
+         %{column_totals: %{convert: %{} = convert} = total},
+         rows,
+         columns,
+         cells,
+         children,
+         env
+       ) do
+    rows = total_rows(total.rows, rows, children)
+    keys = Enum.map(rows, &group_key(total, &1))
+
+    Map.new(convert.targets, fn target ->
+      to = target.to && arg(target.to, env)
+
+      totals =
+        Map.new(columns, fn column ->
+          values = Enum.map(rows, &cell_value(cells, &1.id, column.id))
+          {column.id, converted(values, keys, to, convert.rate, column, env)}
+        end)
+
+      {target.name, totals}
+    end)
+  end
+
+  defp converted_totals(_grid, _rows, _columns, _cells, _children, _env), do: %{}
+
+  defp converted(values, keys, nil, _rate, _column, _env), do: sum(values, keys)
+
+  defp converted(values, keys, to, {module, function}, column, env) do
+    rates =
+      for from <- Enum.uniq(keys), from != nil, from != to, into: %{to => 1} do
+        {from, apply(module, function, [from, to, column, env])}
+      end
+
+    {values, keys} =
+      values
+      |> Enum.zip(keys)
+      |> Enum.map(fn {value, key} ->
+        case Map.get(rates, key) do
+          nil -> {value, key}
+          rate -> {convert(value, rate), to}
+        end
+      end)
+      |> Enum.unzip()
+
+    sum(values, keys)
+  end
+
+  defp convert(value, rate) when is_number(value) or is_struct(value, Decimal),
+    do: Decimal.mult(to_decimal(value), to_decimal(rate))
+
+  defp convert(value, _rate), do: value
 
   defp sum(values, nil), do: add_all(values)
 

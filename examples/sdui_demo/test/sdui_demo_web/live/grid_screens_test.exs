@@ -228,6 +228,24 @@ defmodule SduiDemoWeb.Live.GridScreensTest do
       assert has_element?(view, "[data-column-total='2026-03-02'] [data-total-group='USD']")
     end
 
+    test "switches forecast totals between place, accounting and roubles",
+         %{conn: conn, org: org} do
+      view = calendar(conn, org, "anna")
+      total = "[data-column-total='2026-03-02']"
+
+      assert has_element?(view, "[data-total-target='place'][aria-pressed='true']")
+      assert has_element?(view, "#{total} [data-total-group='RUB']", "341 000.00 RUB")
+      assert has_element?(view, "#{total} [data-total-group='USD']", "10 000.00 USD")
+
+      view |> element("[data-total-target='roubles']") |> render_click()
+      assert has_element?(view, "#{total} [data-total-group='RUB']", "1 241 000.00 RUB")
+      refute has_element?(view, "#{total} [data-total-group='USD']")
+
+      view |> element("[data-total-target='accounting']") |> render_click()
+      assert has_element?(view, "#{total} [data-total-group='USD']", "13 788.89 USD")
+      refute has_element?(view, "#{total} [data-total-group='RUB']")
+    end
+
     test "dragging a payment to another day re-posts it", %{conn: conn, org: org} = ctx do
       view = calendar(conn, org, "anna")
       bank = ctx.accounts.bank

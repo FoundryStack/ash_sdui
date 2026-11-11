@@ -9,7 +9,18 @@ defmodule SduiDemo.UI.Grids.PaymentCalendar do
       args: [organization: {:context, :organization}, from: {:context, :from}]
     ],
     row_header: "Account",
-    column_totals: [label: "Forecast", group_by: {:row, :currency}],
+    column_totals: [
+      label: "Forecast",
+      group_by: {:row, :currency},
+      convert: [
+        rate: {SduiDemo.Treasury.Rates, :rate},
+        targets: [
+          place: [label: "Place"],
+          accounting: [label: "Accounting", to: {:context, :accounting_currency}],
+          roubles: [label: "Roubles", to: {:const, "RUB"}]
+        ]
+      ]
+    ],
     move: [
       action: {Payment, :reschedule},
       record: :item_id,

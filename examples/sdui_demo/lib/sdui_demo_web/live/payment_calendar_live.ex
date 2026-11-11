@@ -11,7 +11,11 @@ defmodule SduiDemoWeb.Live.PaymentCalendarLive do
 
     %{
       actor: Seed.actor(params["as"] || "anna", org),
-      assigns: %{organization: org, from: Date.from_iso8601!(params["from"] || Seed.demo_from())}
+      assigns: %{
+        organization: org,
+        accounting_currency: Seed.accounting_currency(org),
+        from: Date.from_iso8601!(params["from"] || Seed.demo_from())
+      }
     }
   end
 

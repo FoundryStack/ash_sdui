@@ -80,11 +80,15 @@ defmodule AshSDUI.Components.GridLive do
            open_action: nil,
            action_error: nil,
            notice: nil,
-           offset: 0
+           offset: 0,
+           total_target: total_target(grid)
          )
          |> reload(true)}
     end
   end
+
+  defp total_target(%{column_totals: %{convert: %{targets: [%{name: name} | _]}}}), do: name
+  defp total_target(_grid), do: nil
 
   defp context_map(nil), do: %{}
   defp context_map(%_{} = context), do: Map.from_struct(context)
@@ -120,6 +124,15 @@ defmodule AshSDUI.Components.GridLive do
         else: MapSet.put(collapsed, row)
 
     {:noreply, assign(socket, :collapsed, collapsed)}
+  end
+
+  def handle_event("totals", %{"target" => target}, socket) do
+    with %{convert: %{targets: targets}} <- socket.assigns.grid.column_totals,
+         %{name: name} <- Enum.find(targets, &(to_string(&1.name) == target)) do
+      {:noreply, assign(socket, :total_target, name)}
+    else
+      _ -> {:noreply, socket}
+    end
   end
 
   def handle_event("window", %{"offset" => offset}, socket) when is_integer(offset) do
@@ -401,9 +414,25 @@ defmodule AshSDUI.Components.GridLive do
           </tbody>
           <tfoot :if={@grid.column_totals}>
             <tr>
-              <th>{@grid.column_totals.label}</th>
+              <th>
+                {@grid.column_totals.label}
+                <div :if={@grid.column_totals.convert} class="join mt-1 flex" data-total-switch>
+                  <button
+                    :for={target <- @grid.column_totals.convert.targets}
+                    type="button"
+                    class={["btn btn-xs join-item", target.name == @total_target && "btn-active"]}
+                    aria-pressed={to_string(target.name == @total_target)}
+                    phx-click="totals"
+                    phx-value-target={target.name}
+                    phx-target={@myself}
+                    data-total-target={target.name}
+                  >
+                    {target.label}
+                  </button>
+                </div>
+              </th>
               <td :for={column <- @model.columns} data-column-total={column.id}>
-                <.total grid={@grid} value={Map.get(@model.column_totals, column.id)} />
+                <.total grid={@grid} value={column_total(@model, @total_target, column.id)} />
               </td>
               <td :if={@grid.row_totals}></td>
             </tr>
@@ -434,6 +463,10 @@ defmodule AshSDUI.Components.GridLive do
     else
       assign(assigns, rows: rows, window: false, row_height: @row_height, above: 0, below: 0)
     end
+  end
+
+  defp column_total(model, target, column_id) do
+    model.converted_totals |> Map.get(target, model.column_totals) |> Map.get(column_id)
   end
 
   defp total(%{value: value} = assigns) when is_list(value) do

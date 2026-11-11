@@ -29,6 +29,8 @@ defmodule SduiDemo.Treasury.Seed do
     |> Enum.map(& &1.id)
   end
 
+  def accounting_currency(_org), do: "USD"
+
   def ensure_demo do
     case Ash.read(Ash.Query.filter(CashAccount, organization == ^@org), authorize?: false) do
       {:ok, [_ | _]} -> :ok
