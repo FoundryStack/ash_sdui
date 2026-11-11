@@ -72,6 +72,7 @@ defmodule AshSdui.MixProject do
       main: "readme",
       extras: [
         "README.md",
+        "CHANGELOG.md",
         "docs/tutorials/build_your_first_generated_screen.md",
         "docs/how-to/author_generated_screens.md",
         "docs/how-to/customize_generated_forms.md",

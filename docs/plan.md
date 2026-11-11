@@ -65,7 +65,7 @@ The following routes and Storybook leaves are part of the accepted proof map:
 - `/live/hybrid`
 - layout persistence and management demos
 
-See `/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/README.md`
+See [`examples/sdui_demo/README.md`](../examples/sdui_demo/README.md)
 for the current coverage matrix.
 
 ## Deferred or Partial
@@ -148,9 +148,9 @@ large redesign:
 
 For current behavior, start with:
 
-1. `/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/README.md`
-2. `/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/docs/reference/runtime_contract.md`
-3. `/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/docs/explanation/runtime_model.md`
+1. [`README.md`](../README.md)
+2. [`docs/reference/runtime_contract.md`](reference/runtime_contract.md)
+3. [`docs/explanation/runtime_model.md`](explanation/runtime_model.md)
 
 Treat this roadmap and older greenfield planning language as status context, not
 as the main behavioral spec.
