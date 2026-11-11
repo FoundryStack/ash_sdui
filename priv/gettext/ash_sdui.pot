@@ -120,3 +120,22 @@ msgid "%{count} update is syncing."
 msgid_plural "%{count} updates are syncing."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Select records first."
+msgstr ""
+
+msgid "This action cannot run on a selection."
+msgstr ""
+
+msgid "Apply %{label} to the selected records?"
+msgstr ""
+
+msgid "%{label}: %{count} record succeeded."
+msgid_plural "%{label}: %{count} records succeeded."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
+msgid_plural "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
+msgstr[0] ""
+msgstr[1] ""

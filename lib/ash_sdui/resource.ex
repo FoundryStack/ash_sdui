@@ -101,6 +101,27 @@ defmodule AshSDUI.Resource do
     ]
   }
 
+  @ui_bulk_action %Spark.Dsl.Entity{
+    name: :ui_bulk_action,
+    describe: "An update or destroy action run over the records selected on an index view",
+    examples: ["ui_bulk_action :archive, action: :archive, label: \"Archive\""],
+    args: [:name],
+    target: AshSDUI.Resource.UiBulkAction,
+    schema: [
+      name: [type: :atom, required: true, doc: "Bulk action name sent with the bulk_action event"],
+      action: [type: :atom, required: true, doc: "Update or destroy action on the resource"],
+      label: [type: :string, doc: "Button label"],
+      label_key: [type: :string, doc: "Gettext message key for the button label"],
+      style: [type: :atom, default: :secondary, doc: "Visual style hint such as :destructive"],
+      confirm: [
+        type: {:or, [:boolean, :string]},
+        default: true,
+        doc: "Confirmation message, true for the default message, or false for none"
+      ],
+      input: [type: :map, default: %{}, doc: "Input passed to every record's changeset"]
+    ]
+  }
+
   @ui_field %Spark.Dsl.Entity{
     name: :ui_field,
     describe: "Generic UI field metadata",
@@ -286,7 +307,15 @@ defmodule AshSDUI.Resource do
         doc: "Gettext domain for label_key lookups"
       ]
     ],
-    entities: [@view, @ui_intent, @ui_field, @ui_nested_form, @ui_binding, @ui_query]
+    entities: [
+      @view,
+      @ui_intent,
+      @ui_bulk_action,
+      @ui_field,
+      @ui_nested_form,
+      @ui_binding,
+      @ui_query
+    ]
   }
 
   use Spark.Dsl.Extension,

@@ -47,6 +47,12 @@ defmodule AshSDUI.Resource.Info do
     |> Enum.filter(&is_struct(&1, AshSDUI.Resource.UiIntent))
   end
 
+  @doc "Reads all `ui_bulk_action` entities from the sdui block, or []."
+  def ui_bulk_actions(resource) do
+    (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])
+    |> Enum.filter(&is_struct(&1, AshSDUI.Resource.UiBulkAction))
+  end
+
   @doc "Reads all `ui_field` entities from the sdui block, or []."
   def ui_fields(resource) do
     (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])

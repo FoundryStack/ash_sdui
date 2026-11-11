@@ -154,6 +154,10 @@ defmodule AshSDUI.LiveResource.Events do
     end
   end
 
+  def handle(_owner, "bulk_action", %{"name" => name}, socket) do
+    {:noreply, AshSDUI.LiveResource.BulkActions.run(socket, name)}
+  end
+
   def handle(_owner, _event, _params, socket), do: {:noreply, socket}
 
   defp delete_error_message(reason) do
@@ -164,9 +168,9 @@ defmodule AshSDUI.LiveResource.Events do
       else: I18n.t("Could not delete record.")
   end
 
-  defp reload_index(
-         %{assigns: %{ash_sdui_mode: :index, ash_sdui_view: view, ash_sdui_opts: opts}} = socket
-       ) do
+  def reload_index(
+        %{assigns: %{ash_sdui_mode: :index, ash_sdui_view: view, ash_sdui_opts: opts}} = socket
+      ) do
     params = socket.assigns[:ash_sdui_params] || %{}
 
     case Runtime.load_bindings(view, opts, params) do
@@ -195,7 +199,7 @@ defmodule AshSDUI.LiveResource.Events do
     end
   end
 
-  defp reload_index(socket), do: socket
+  def reload_index(socket), do: socket
 
   defp update_runtime_state(socket, fun) when is_function(fun, 1) do
     state = RuntimeState.update(socket.assigns.ash_sdui_state, fun)

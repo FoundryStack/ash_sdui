@@ -99,6 +99,10 @@ defmodule AshSDUI.LiveResource.Render do
   def render_index(assigns) do
     assigns =
       assigns
+      |> assign(
+        :bulk_actions,
+        AshSDUI.LiveResource.BulkActions.presentations(assigns.ash_sdui_ui)
+      )
       |> assign(:toolbar_hidden?, RecipeOverrides.recipe_hidden?(assigns.ash_sdui_view, :toolbar))
       |> assign(:toolbar_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :toolbar))
       |> assign(:content_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :content))
@@ -117,6 +121,19 @@ defmodule AshSDUI.LiveResource.Render do
         placement={:toolbar}
         class={@toolbar_class}
       />
+      <AshSDUI.Components.SelectionBar.render :if={@bulk_actions != []} state={@ash_sdui_state}>
+        <button
+          :for={bulk <- @bulk_actions}
+          type="button"
+          class={["btn btn-sm", bulk.style == :destructive && "btn-error"]}
+          phx-click="bulk_action"
+          phx-value-name={bulk.name}
+          data-confirm={bulk.confirm}
+          data-testid="bulk-action"
+        >
+          {bulk.label}
+        </button>
+      </AshSDUI.Components.SelectionBar.render>
       <AshSDUI.Components.RecordList.render
         records={@records}
         fields={@ash_sdui_view.fields}

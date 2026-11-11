@@ -123,3 +123,24 @@ msgid_plural "%{count} updates are syncing."
 msgstr[0] "%{count} обновление синхронизируется."
 msgstr[1] "%{count} обновления синхронизируются."
 msgstr[2] "%{count} обновлений синхронизируются."
+
+msgid "Select records first."
+msgstr "Сначала выберите записи."
+
+msgid "This action cannot run on a selection."
+msgstr "Это действие нельзя выполнить для выбранных записей."
+
+msgid "Apply %{label} to the selected records?"
+msgstr "Выполнить «%{label}» для выбранных записей?"
+
+msgid "%{label}: %{count} record succeeded."
+msgid_plural "%{label}: %{count} records succeeded."
+msgstr[0] "%{label}: успешно для %{count} записи."
+msgstr[1] "%{label}: успешно для %{count} записей."
+msgstr[2] "%{label}: успешно для %{count} записей."
+
+msgid "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
+msgid_plural "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
+msgstr[0] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
+msgstr[1] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
+msgstr[2] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"

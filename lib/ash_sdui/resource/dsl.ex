@@ -220,3 +220,19 @@ defmodule AshSDUI.Resource.UiQuery do
           __spark_metadata__: any
         }
 end
+
+defmodule AshSDUI.Resource.UiBulkAction do
+  @moduledoc false
+  defstruct [:name, :action, :label, :label_key, :style, :confirm, :input, :__spark_metadata__]
+
+  @type t :: %__MODULE__{
+          name: atom,
+          action: atom,
+          label: String.t() | nil,
+          label_key: String.t() | nil,
+          style: atom,
+          confirm: boolean | String.t(),
+          input: map,
+          __spark_metadata__: any
+        }
+end

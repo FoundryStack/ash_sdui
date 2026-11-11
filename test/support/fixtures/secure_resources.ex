@@ -48,6 +48,11 @@ defmodule AshSDUI.TestFixtures.Secure.Note do
     read :active do
       filter(expr(archived == false))
     end
+
+    update :archive do
+      accept([])
+      change(set_attribute(:archived, true))
+    end
   end
 
   policies do
@@ -57,6 +62,11 @@ defmodule AshSDUI.TestFixtures.Secure.Note do
 
     policy action_type([:create, :update, :destroy]) do
       authorize_if(actor_attribute_equals(:role, :admin))
+    end
+
+    policy action(:archive) do
+      forbid_if(expr(title == "Locked"))
+      authorize_if(always())
     end
   end
 

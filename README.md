@@ -185,6 +185,17 @@ end
 That keeps relationship picking on `ui_field` and inline related-record editing
 on `ui_nested_form`.
 
+Index views can run an update or destroy action over the selected records with
+`ui_bulk_action`. It runs through `Ash.bulk_update/4` or `Ash.bulk_destroy/4`
+with the view's actor and tenant, asks for confirmation (`confirm: false` turns
+that off, a string replaces the text), flashes how many records succeeded and
+why the rest failed, and keeps only the failed records selected:
+
+```elixir
+ui_bulk_action :archive, action: :archive, label: "Archive"
+ui_bulk_action :remove, action: :destroy, label: "Remove", style: :destructive
+```
+
 ## Translations
 
 Built-in strings (flash messages, empty states, buttons, query controls,
