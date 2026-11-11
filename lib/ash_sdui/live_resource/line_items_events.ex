@@ -334,8 +334,13 @@ defmodule AshSDUI.LiveResource.LineItemsEvents do
     form = ash_form(socket)
     params = form_module().params(form, hidden?: true, indexed_lists?: true)
     key = to_string(items)
-    params = Map.update(params, key, %{}, fun)
-    put_form(socket, form_module().validate(form, params))
+
+    rows =
+      Map.merge(rows_snapshot(socket, items), Map.get(params, key, %{}), fn _index, base, row ->
+        Map.merge(base, row)
+      end)
+
+    put_form(socket, form_module().validate(form, Map.put(params, key, fun.(rows))))
   end
 
   defp with_items(socket, %{"line_items" => name}, fun) do
