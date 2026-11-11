@@ -12,6 +12,11 @@ defmodule AshSDUI.LayoutPersistenceTest do
     :ok
   end
 
+  test "the built-in UINode keeps versions while ash_paper_trail is loaded" do
+    assert AshPaperTrail.Resource in Spark.extensions(UINode)
+    assert UINode.Version in Ash.Domain.Info.resources(AshSDUI.Domain)
+  end
+
   test "persist/3 stores a builder tree as UINode records and load/2 restores it" do
     root =
       Builder.node("Layouts.TwoColumn@v1",

@@ -49,7 +49,7 @@ defmodule AshSdui.MixProject do
       # only read/show views do not have to pull it in; `ash_phoenix_form!/0`
       # raises with a clear message when it is genuinely needed.
       {:ash_phoenix, "~> 2.0", optional: true},
-      {:ash_paper_trail, "~> 0.5"},
+      {:ash_paper_trail, "~> 0.5", optional: true},
       {:spark, "~> 2.0"},
       {:phoenix_live_view, "~> 1.0"},
       {:phoenix, "~> 1.7"},

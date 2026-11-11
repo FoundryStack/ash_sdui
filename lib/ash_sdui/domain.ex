@@ -6,6 +6,9 @@ defmodule AshSDUI.Domain do
 
   resources do
     resource(AshSDUI.UINode)
-    resource(AshSDUI.UINode.Version)
+
+    if Code.ensure_loaded?(AshPaperTrail.Resource) do
+      resource(AshSDUI.UINode.Version)
+    end
   end
 end

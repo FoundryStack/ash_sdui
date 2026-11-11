@@ -69,6 +69,8 @@ end
 The built-in `AshSDUI.UINode` uses ETS storage and is suitable for tests, demos,
 and local prototypes. Production applications that need database-backed layouts
 should provide a compatible Ash resource and pass it as `node_resource:`.
+Add `{:ash_paper_trail, "~> 0.5"}` to your deps to keep a version history of
+built-in `UINode` records; without it the resource works the same, unversioned.
 
 ## Quickstart
 

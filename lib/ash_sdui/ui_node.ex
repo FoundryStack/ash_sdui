@@ -8,19 +8,13 @@ defmodule AshSDUI.UINode do
   `node_resource:` to `AshSDUI.Layout` or `use AshSDUI`.
   """
 
-  use Ash.Resource,
+  use AshSDUI.UINode.PaperTrail,
     domain: AshSDUI.Domain,
     data_layer: Ash.DataLayer.Ets,
-    extensions: [AshPaperTrail.Resource],
     notifiers: [AshSDUI.Notifier]
 
   ets do
     private?(true)
-  end
-
-  paper_trail do
-    change_tracking_mode(:changes_only)
-    store_action_name?(true)
   end
 
   attributes do
