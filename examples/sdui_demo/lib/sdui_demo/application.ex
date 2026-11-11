@@ -11,6 +11,7 @@ defmodule SduiDemo.Application do
 
     children = [
       {Phoenix.PubSub, name: SduiDemo.PubSub},
+      SduiDemoWeb.Presence,
       SduiDemoWeb.Endpoint
     ]
 

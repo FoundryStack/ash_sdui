@@ -30,6 +30,7 @@ defmodule SduiDemoWeb.Router do
     live("/posts/new", Live.PostFormLive, :new)
     live("/posts/:id", Live.PostShowLive)
     live("/posts/:id/edit", Live.PostFormLive, :edit)
+    live("/sales/orders/:id", Live.SalesOrderLive, :edit)
     live("/layouts/raw-tree", Live.RawTreeLive)
     live("/layouts/code", Live.CodeLayoutLive)
     live("/layouts/persisted", Live.PersistedLayoutLive)
