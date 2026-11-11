@@ -412,7 +412,12 @@ defmodule AshSDUI.LiveResource.Runtime do
         end
       end)
 
-    {:ok, %{view | fields: fields}}
+    {:ok,
+     %{
+       view
+       | fields: fields,
+         nested_forms: hydrate_nested_forms(view.nested_forms, option_opts(view, opts))
+     }}
   rescue
     error -> {:error, error}
   end
@@ -466,6 +471,24 @@ defmodule AshSDUI.LiveResource.Runtime do
         fields = Enum.map(view.fields, &if(&1.name == field.name, do: searched, else: &1))
         assign(socket, :ash_sdui_view, %{view | fields: fields})
     end
+  end
+
+  defp hydrate_nested_forms(nested_forms, hydrate_opts) do
+    Enum.map(nested_forms || [], fn nested_form ->
+      action = nested_form.update_action || nested_form.create_action
+
+      fields =
+        if action && nested_form.relationship != :_join,
+          do:
+            AshSDUI.Form.hydrate(nested_form.resource, action, nested_form.fields, hydrate_opts),
+          else: nested_form.fields
+
+      %{
+        nested_form
+        | fields: fields,
+          nested_forms: hydrate_nested_forms(nested_form.nested_forms, hydrate_opts)
+      }
+    end)
   end
 
   defp load_relationship_values(subject, view, opts) do

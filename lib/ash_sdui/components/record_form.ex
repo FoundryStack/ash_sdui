@@ -6,8 +6,6 @@ defmodule AshSDUI.Components.RecordForm do
   use Phoenix.Component
   alias AshSDUI.I18n
 
-  alias AshSDUI.Runtime.Errors
-
   def __ash_sdui_component_name__, do: "AshSDUI.RecordForm@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
@@ -32,17 +30,24 @@ defmodule AshSDUI.Components.RecordForm do
   attr(:submit_label, :string, default: nil)
   attr(:translate_error, :any, default: &__MODULE__.translate_error/1)
   attr(:form_errors, :list, default: nil)
+  attr(:line_items_state, :map, default: %{})
   slot(:footer)
 
   def render(assigns) do
+    scope = %{form: assigns.form.source, context: assigns.context}
+
     fields =
       (assigns.fields || AshSDUI.Form.fields(assigns.ui, assigns.action))
       |> Enum.map(&apply_override(&1, Map.get(assigns.field_overrides, &1.name, %{})))
+      |> AshSDUI.FieldRules.apply(scope)
 
     assigns =
       assigns
       |> assign(:fields, fields)
-      |> assign(:form_errors, assigns.form_errors || form_level_errors(assigns.form, fields))
+      |> assign(
+        :form_errors,
+        assigns.form_errors || form_errors(assigns.form, fields, assigns.translate_error)
+      )
 
     ~H"""
     <form
@@ -51,10 +56,9 @@ defmodule AshSDUI.Components.RecordForm do
       phx-submit={@submit_event}
       class={["space-y-5", @class]}
     >
-      <div :if={@form_errors != []} role="alert" class="alert alert-error">
-        <p :for={message <- @form_errors}>{message}</p>
+      <div :for={message <- @form_errors} role="alert" class="alert alert-error" data-testid="form-error">
+        {message}
       </div>
-
       <%= for field <- @fields do %>
         <fieldset class="fieldset">
           <legend class="fieldset-legend">
@@ -89,6 +93,8 @@ defmodule AshSDUI.Components.RecordForm do
         :for={nested_form <- @nested_forms}
         form={@form}
         nested_form={nested_form}
+        context={@context}
+        line_items_state={@line_items_state}
       />
 
       <%= for item <- @footer do %>
@@ -108,26 +114,14 @@ defmodule AshSDUI.Components.RecordForm do
     I18n.t(msg, opts)
   end
 
-  defp form_level_errors(%Phoenix.HTML.Form{source: %{errors: true, source: source}}, fields) do
-    field_names = MapSet.new(fields, & &1.name)
+  defp form_errors(
+         %Phoenix.HTML.Form{source: %{__struct__: AshPhoenix.Form} = source},
+         fields,
+         translate
+       ),
+       do: AshSDUI.Form.base_errors(source, Enum.map(fields, & &1.name), translate)
 
-    source
-    |> Map.get(:errors, [])
-    |> List.wrap()
-    |> Enum.reject(&shown_on_field?(&1, field_names))
-    |> Enum.map(&Errors.message/1)
-    |> Enum.uniq()
-  end
-
-  defp form_level_errors(_form, _fields), do: []
-
-  defp shown_on_field?(%{field: field}, field_names) when not is_nil(field),
-    do: MapSet.member?(field_names, field)
-
-  defp shown_on_field?(%{fields: [_ | _] = fields}, field_names),
-    do: Enum.any?(fields, &MapSet.member?(field_names, &1))
-
-  defp shown_on_field?(_error, _field_names), do: false
+  defp form_errors(_form, _fields, _translate), do: []
 
   defp apply_override(field, override) do
     Map.merge(field, Enum.into(override, %{}))

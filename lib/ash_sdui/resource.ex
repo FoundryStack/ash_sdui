@@ -46,7 +46,12 @@ defmodule AshSDUI.Resource do
       empty_state: [type: :string, doc: "Default empty state copy"],
       query: [type: :atom, doc: "Named query schema used by this view"],
       refresh: [type: :any, doc: "Optional refresh metadata for the view runtime"],
-      workflow: [type: :any, doc: "Optional workflow metadata for the view runtime"]
+      workflow: [type: :any, doc: "Optional workflow metadata for the view runtime"],
+      optimistic_lock: [
+        type: {:or, [:atom, :keyword_list]},
+        doc:
+          "Version attribute, or `[version: attr, by: attr, at: attr]`, checked on form and action dialog submits; see `AshSDUI.OptimisticLock`"
+      ]
     ]
   }
 
@@ -97,6 +102,20 @@ defmodule AshSDUI.Resource do
       refreshes: [
         type: {:list, :atom},
         doc: "Binding names that should refresh after the intent succeeds"
+      ],
+      available_when: [
+        type: :any,
+        doc:
+          "Record-state rule: a keyword of attribute => allowed value or values, or `{Mod, :fun}`, `{Mod, :fun, args}` or a 2-arity function called with `(record, context)` returning true, false or `{false, reason}`"
+      ],
+      unavailable: [
+        type: {:one_of, [:disable, :hide]},
+        default: :disable,
+        doc: "How an intent whose `available_when` fails is shown"
+      ],
+      unavailable_reason: [
+        type: :string,
+        doc: "Reason shown when `available_when` fails without giving one"
       ]
     ]
   }
@@ -136,7 +155,18 @@ defmodule AshSDUI.Resource do
       hidden: [type: :boolean, default: false, doc: "Whether to hide this field by default"],
       widget: [
         type:
-          {:one_of, [:text_input, :textarea, :email, :checkbox, :datetime, :select, :multiselect]},
+          {:one_of,
+           [
+             :text_input,
+             :textarea,
+             :email,
+             :number,
+             :checkbox,
+             :date,
+             :datetime,
+             :select,
+             :multiselect
+           ]},
         doc: "Preferred form widget for generated forms"
       ],
       relationship: [
@@ -173,7 +203,11 @@ defmodule AshSDUI.Resource do
       ],
       show?: [type: :boolean, doc: "Whether to show this field on detail views"],
       index?: [type: :boolean, doc: "Whether to show this field on collection views"],
-      form?: [type: :boolean, doc: "Whether to show this field on form views"],
+      form?: [
+        type: :boolean,
+        doc:
+          "Whether to show this field on form views; `true` on a field the action does not accept shows it read-only"
+      ],
       filter?: [
         type: :boolean,
         default: false,
@@ -192,6 +226,20 @@ defmodule AshSDUI.Resource do
         doc: "Whether this field prefers badge-style rendering"
       ],
       binding: [type: :atom, doc: "Binding name this field reads from"],
+      visible_when: [
+        type: :any,
+        doc:
+          "Form rule `{Mod, :fun}` or `{Mod, :fun, args}` called with `(field, scope)`; false hides the field"
+      ],
+      editable_when: [
+        type: :any,
+        doc:
+          "Form rule returning true, false, or `{false, reason}`; a non-editable field renders read-only with the reason"
+      ],
+      required_when: [
+        type: :any,
+        doc: "Form rule returning whether the field is marked required for the current form state"
+      ],
       order: [type: :non_neg_integer, default: 0, doc: "Display order (lower first)"]
     ]
   }
@@ -207,8 +255,13 @@ defmodule AshSDUI.Resource do
       label: [type: :string, doc: "Display label (takes precedence over label_key)"],
       label_key: [type: :string, doc: "Gettext message key for the nested form label"],
       style: [
-        type: {:one_of, [:single, :list]},
-        doc: "Preferred nested form shape"
+        type: {:one_of, [:single, :list, :line_items]},
+        doc: "Preferred nested form shape; `:line_items` renders `AshSDUI.Components.LineItems`"
+      ],
+      line_items: [
+        type: :keyword_list,
+        doc:
+          "Line items options: `compute`, `computed`, `totals`, `bulk`, `paste`, `paste_lookup`, `editable_when`"
       ],
       allow_add?: [
         type: :boolean,

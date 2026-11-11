@@ -15,7 +15,9 @@ defmodule AshSDUI.Form do
 
   @doc """
   Returns ordered field metadata for an action using visible `ui_field`
-  definitions that are accepted by that action.
+  definitions that are accepted by that action. A `form?: true` field the
+  action does not accept is returned with `input_source: :display` and
+  `readonly?: true`, so forms show it without submitting it.
   """
   def fields(resource_or_ui, action_name) do
     resource = Info.for_resource(resource_or_ui)
@@ -29,11 +31,30 @@ defmodule AshSDUI.Form do
     |> Info.ui_fields()
     |> Enum.reject(& &1.hidden)
     |> Enum.reject(&(&1.form? == false))
-    |> Enum.filter(&include_field?(&1, accepted, arguments, resource, managed_relationships))
     |> Enum.sort_by(& &1.order)
-    |> Enum.map(
-      &build_field(resource_or_ui, resource, action, &1, accepted, managed_relationships)
-    )
+    |> Enum.flat_map(fn field ->
+      cond do
+        include_field?(field, accepted, arguments, resource, managed_relationships) ->
+          [build_field(resource_or_ui, resource, action, field, accepted, managed_relationships)]
+
+        display_field?(field, resource) ->
+          [display_field(resource_or_ui, resource, action, field, accepted)]
+
+        true ->
+          []
+      end
+    end)
+  end
+
+  defp display_field?(field, resource) do
+    field.form? == true and not is_nil(resource) and
+      not is_nil(Ash.Resource.Info.field(resource, field.name))
+  end
+
+  defp display_field(resource_or_ui, resource, action, field, accepted) do
+    resource_or_ui
+    |> build_field(resource, action, field, accepted, %{})
+    |> Map.merge(%{input_source: :display, required: false, readonly?: true})
   end
 
   @doc """
@@ -85,6 +106,128 @@ defmodule AshSDUI.Form do
         field
       end
     end)
+  end
+
+  @doc """
+  Returns hydrated field metadata for every public argument and accepted
+  attribute of an action, using `ui_field` metadata where it exists.
+  """
+  def action_fields(resource_or_ui, action_name, opts \\ []) do
+    resource = Info.for_resource(resource_or_ui)
+    action = Ash.Resource.Info.action(resource, action_name)
+    ui_fields = Map.new(Info.ui_fields(resource_or_ui), &{&1.name, &1})
+
+    arguments =
+      action.arguments
+      |> Enum.filter(&Map.get(&1, :public?, true))
+      |> Enum.map(& &1.name)
+
+    accepted = Map.get(action, :accept) || []
+
+    (arguments ++ accepted)
+    |> Enum.uniq()
+    |> Enum.map(&(Map.get(ui_fields, &1) || %AshSDUI.Resource.UiField{name: &1, order: 0}))
+    |> Enum.reject(&(&1.hidden || &1.form? == false))
+    |> Enum.sort_by(& &1.order)
+    |> Enum.map(fn field ->
+      built =
+        build_field(
+          resource_or_ui,
+          resource,
+          action,
+          field,
+          accepted_fields(action),
+          managed_relationships(action)
+        )
+
+      case field.widget || argument_options(action_argument(action, field.name)) do
+        options when is_list(options) -> %{built | widget: :select, options: options}
+        _widget -> hydrate(resource_or_ui, action_name, [built], opts) |> hd()
+      end
+    end)
+  end
+
+  @doc """
+  Returns user-facing messages for errors on an AshPhoenix form that no
+  rendered field shows: base errors, errors on unrendered fields, and
+  authorization failures anywhere in the form tree. Each message is a
+  `{template, vars}` pair passed to `translate`, which translates through
+  `AshSDUI.I18n` by default. Authorization failures and unexpected errors
+  become plain messages.
+  """
+  def base_errors(ash_form, shown_fields, translate \\ &translate/1) do
+    shown = MapSet.new(shown_fields)
+    ash_phoenix_form = Module.concat([AshPhoenix, Form])
+
+    ash_form
+    |> ash_phoenix_form.raw_errors(for_path: :all)
+    |> Enum.flat_map(fn {path, errors} -> Enum.map(flatten_errors(errors), &{path, &1}) end)
+    |> Enum.flat_map(fn {path, error} -> error_messages(path, error, shown) end)
+    |> Enum.uniq()
+    |> Enum.map(translate)
+  end
+
+  defp translate({message, vars}), do: I18n.t(message, vars)
+
+  defp flatten_errors(errors) do
+    errors
+    |> List.wrap()
+    |> Enum.flat_map(fn
+      %{errors: nested} = error when is_list(nested) and nested != [] ->
+        if is_exception(error) and match?(%Ash.Error.Forbidden{}, error),
+          do: [error],
+          else: flatten_errors(nested)
+
+      error ->
+        [error]
+    end)
+  end
+
+  defp error_messages(_path, %Ash.Error.Changes.StaleRecord{}, _shown),
+    do: [{"Changed by someone else: reload the form", []}]
+
+  defp error_messages(_path, %Ash.Error.Forbidden{}, _shown),
+    do: [{"You are not allowed to do that.", []}]
+
+  defp error_messages(_path, %{class: :forbidden}, _shown),
+    do: [{"You are not allowed to do that.", []}]
+
+  defp error_messages([], %Ash.Error.Changes.InvalidChanges{fields: fields} = error, _shown)
+       when fields in [nil, []] and is_binary(error.message),
+       do: [{error.message, error.vars || []}]
+
+  defp error_messages([], error, shown) do
+    form_error = Module.concat([AshPhoenix, FormData, Error])
+
+    if is_struct(error) and form_error.impl_for(error) do
+      error
+      |> form_error.to_form_error()
+      |> List.wrap()
+      |> Enum.reject(fn entry -> MapSet.member?(shown, elem(entry, 0)) end)
+      |> Enum.map(fn
+        {_field, message, vars} -> {message, vars}
+        {_field, message} -> {message, []}
+      end)
+    else
+      unexpected_error(error)
+    end
+  end
+
+  defp error_messages(_path, _error, _shown), do: []
+
+  defp unexpected_error(error) when is_exception(error) do
+    Errors.log("AshSDUI form error", error)
+    [{"Something went wrong. Please try again.", []}]
+  end
+
+  defp unexpected_error(_error), do: []
+
+  defp argument_options(nil), do: nil
+
+  defp argument_options(argument) do
+    argument
+    |> enum_values()
+    |> build_enum_options()
   end
 
   def nested_forms(resource_or_ui, action_name) do
@@ -139,7 +282,10 @@ defmodule AshSDUI.Form do
       option_search: nil,
       options_error: nil,
       options_loaded?: false,
-      multiple?: relationship[:multiple?] || false
+      multiple?: relationship[:multiple?] || false,
+      visible_when: Map.get(field, :visible_when),
+      editable_when: Map.get(field, :editable_when),
+      required_when: Map.get(field, :required_when)
     }
   end
 
@@ -208,6 +354,7 @@ defmodule AshSDUI.Form do
       |> maybe_filter_options(field.option_filter)
       |> maybe_search_options(label_field, search)
       |> maybe_sort_options(field.option_sort)
+      |> maybe_load_label(destination, label_field)
       |> Ash.Query.limit(limit + 1)
       |> Ash.read!(read_opts)
 
@@ -218,7 +365,8 @@ defmodule AshSDUI.Form do
 
     %{
       options:
-        options ++ selected_options(destination, value_field, missing, read_opts, to_option),
+        options ++
+          selected_options(destination, value_field, label_field, missing, read_opts, to_option),
       options_truncated?: more != [],
       option_search: search,
       options_error: nil,
@@ -237,11 +385,13 @@ defmodule AshSDUI.Form do
       }
   end
 
-  defp selected_options(_destination, _value_field, [], _read_opts, _to_option), do: []
+  defp selected_options(_destination, _value_field, _label_field, [], _read_opts, _to_option),
+    do: []
 
-  defp selected_options(destination, value_field, values, read_opts, to_option) do
+  defp selected_options(destination, value_field, label_field, values, read_opts, to_option) do
     destination
     |> Ash.Query.do_filter([{value_field, [in: values]}])
+    |> maybe_load_label(destination, label_field)
     |> Ash.read!(read_opts)
     |> Enum.map(to_option)
   end
@@ -433,6 +583,7 @@ defmodule AshSDUI.Form do
         lookup_read_action: lookup_read_action,
         lookup_update_action: lookup_update_action,
         join_action: join_action,
+        line_items: nested_form.line_items,
         fields: fields,
         nested_forms: children
       }
@@ -700,6 +851,15 @@ defmodule AshSDUI.Form do
     )
   end
 
+  defp maybe_load_label(query, destination, label_field) do
+    if Ash.Resource.Info.calculation(destination, label_field) ||
+         Ash.Resource.Info.aggregate(destination, label_field) do
+      Ash.Query.load(query, label_field)
+    else
+      query
+    end
+  end
+
   defp maybe_sort_options(query, nil), do: query
   defp maybe_sort_options(query, sort), do: Ash.Query.sort(query, sort)
 
@@ -758,7 +918,7 @@ defmodule AshSDUI.Form do
   defp allow_add?(nested_form, style, interaction_mode)
   defp allow_add?(%{allow_add?: value}, _style, _mode) when is_boolean(value), do: value
 
-  defp allow_add?(_nested_form, :list, mode),
+  defp allow_add?(_nested_form, style, mode) when style in [:list, :line_items],
     do: mode in [:create_inline, :create_or_update_inline, :many_to_many_with_join]
 
   defp allow_add?(_nested_form, :single, mode),

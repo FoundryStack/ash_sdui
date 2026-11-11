@@ -8,6 +8,19 @@ defmodule AshSDUI.Components.NestedForm do
 
   attr(:form, :any, required: true)
   attr(:nested_form, :map, required: true)
+  attr(:context, :any, default: nil)
+  attr(:line_items_state, :map, default: %{})
+
+  def render(%{nested_form: %{style: :line_items}} = assigns) do
+    ~H"""
+    <AshSDUI.Components.LineItems.render
+      form={@form}
+      nested_form={@nested_form}
+      context={@context}
+      line_items_state={@line_items_state}
+    />
+    """
+  end
 
   def render(assigns) do
     assigns =

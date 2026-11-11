@@ -4,6 +4,7 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
   import Phoenix.LiveView
 
   alias AshSDUI.Intent
+  alias AshSDUI.LiveResource.ActionIntent
   alias AshSDUI.LiveResource.Runtime
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.View
@@ -21,7 +22,10 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
           })
         end)
 
-      socket = apply_command(owner, socket, command)
+      socket =
+        if command.type == :ash_action,
+          do: ActionIntent.open(owner, socket, intent, command),
+          else: apply_command(owner, socket, command)
 
       socket
       |> update_runtime_state(fn state ->
@@ -76,10 +80,6 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
     |> update_runtime_state(fn state ->
       %{state | assigns: Map.put(state.assigns || %{}, :last_event, payload)}
     end)
-  end
-
-  defp apply_command(_owner, socket, %{type: :ash_action}) do
-    put_flash(socket, :info, "Use the generated form flow to run this action.")
   end
 
   defp apply_command(_owner, socket, _command), do: socket

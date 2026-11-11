@@ -1032,3 +1032,34 @@ defmodule AshSDUI.TestFixtures.NewModeBindingUI do
     ui_binding(:comments, source: {:relationship, :comments}, many?: true, default: [])
   end
 end
+
+defmodule AshSDUI.TestFixtures.DisplayFieldResource do
+  use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
+
+  attributes do
+    uuid_primary_key(:id)
+    attribute(:number, :string, public?: true)
+
+    attribute(:stage, :atom,
+      constraints: [one_of: [:open, :closed]],
+      default: :open,
+      public?: true
+    )
+
+    attribute(:secret, :string, public?: true)
+    attribute(:title, :string, public?: true)
+  end
+
+  actions do
+    update :update do
+      accept([:title])
+    end
+  end
+
+  sdui do
+    ui_field(:number, label: "Number", order: 1, form?: true)
+    ui_field(:stage, label: "Stage", order: 2, widget: :select, form?: true)
+    ui_field(:secret, label: "Secret", order: 3)
+    ui_field(:title, label: "Title", order: 4)
+  end
+end

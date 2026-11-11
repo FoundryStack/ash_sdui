@@ -4,6 +4,8 @@ defmodule AshSDUI.LiveResource.Events do
   import Phoenix.LiveView
   alias AshSDUI.I18n
 
+  alias AshSDUI.LiveResource.ActionIntent
+  alias AshSDUI.LiveResource.LineItemsEvents
   alias AshSDUI.LiveResource.IntentDispatch
   alias AshSDUI.LiveResource.QueryPatch
   alias AshSDUI.LiveResource.Runtime
@@ -21,11 +23,26 @@ defmodule AshSDUI.LiveResource.Events do
     {:noreply, Runtime.search_options(socket, name, term)}
   end
 
-  def handle(_owner, "validate", params, socket) do
+  def handle(owner, "validate", params, socket) do
     form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
-    form_params = Map.get(params, form_name, %{})
+
+    {form_params, socket} =
+      case owner.ash_sdui_transform_validate_params(
+             socket.assigns.ash_sdui_mode,
+             Map.get(params, form_name, %{}),
+             socket
+           ) do
+        {form_params, %Phoenix.LiveView.Socket{} = socket} -> {form_params, socket}
+        form_params -> {form_params, socket}
+      end
+
+    socket = LineItemsEvents.track_edit(socket, params)
     form = ash_phoenix_form!().validate(socket.assigns.form.source, form_params)
     {:noreply, Phoenix.Component.assign(socket, :form, Phoenix.Component.to_form(form))}
+  end
+
+  def handle(_owner, "line_items_" <> _ = event, params, socket) do
+    {:noreply, LineItemsEvents.handle(event, params, socket)}
   end
 
   def handle(_owner, "nested_add_form", %{"path" => path}, socket) do
@@ -92,6 +109,18 @@ defmodule AshSDUI.LiveResource.Events do
     {:noreply, IntentDispatch.dispatch(owner, params, socket)}
   end
 
+  def handle(_owner, "intent_validate", params, socket) do
+    {:noreply, ActionIntent.validate(socket, params)}
+  end
+
+  def handle(owner, "intent_submit", params, socket) do
+    {:noreply, ActionIntent.submit(owner, socket, params)}
+  end
+
+  def handle(_owner, "intent_cancel", _params, socket) do
+    {:noreply, ActionIntent.cancel(socket)}
+  end
+
   def handle(owner, "save", params, socket) do
     form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
 
@@ -107,7 +136,12 @@ defmodule AshSDUI.LiveResource.Events do
         socket
       )
 
-    case ash_phoenix_form!().submit(socket.assigns.form.source, params: form_params) do
+    lock = socket.assigns.ash_sdui_view.optimistic_lock
+
+    case ash_phoenix_form!().submit(socket.assigns.form.source,
+           params: form_params,
+           before_submit: &AshSDUI.OptimisticLock.prepare(&1, lock)
+         ) do
       {:ok, record} ->
         socket =
           owner.ash_sdui_after_save(record, socket)

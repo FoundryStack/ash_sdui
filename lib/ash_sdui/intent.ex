@@ -24,6 +24,9 @@ defmodule AshSDUI.Intent do
     :enabled_when,
     :loading_when,
     :refreshes,
+    :available_when,
+    :unavailable,
+    :unavailable_reason,
     :source
   ]
 
@@ -41,6 +44,9 @@ defmodule AshSDUI.Intent do
           enabled_when: term,
           loading_when: term,
           refreshes: [atom] | nil,
+          available_when: term,
+          unavailable: :disable | :hide | nil,
+          unavailable_reason: String.t() | nil,
           source: term
         }
 
@@ -65,6 +71,9 @@ defmodule AshSDUI.Intent do
       enabled_when: source.enabled_when,
       loading_when: source.loading_when,
       refreshes: source.refreshes || [],
+      available_when: source.available_when,
+      unavailable: source.unavailable,
+      unavailable_reason: source.unavailable_reason,
       source: source
     }
   end
@@ -177,16 +186,67 @@ defmodule AshSDUI.Intent do
     state = Map.get(opts, :state)
     bindings = normalize_payload(Map.get(opts, :bindings, %{}))
     target = Map.get(override, :target, intent.target)
+    availability = availability(intent, subject, Map.get(opts, :context))
 
     %{
       kind: target_kind(target),
       to: target_to(target, subject),
       event: target_event(target, intent.name),
       confirm: Map.get(override, :confirm, intent.confirm),
-      enabled?: enabled?(intent, bindings, state),
+      enabled?: availability == :ok and enabled?(intent, bindings, state),
+      hidden?: availability == :hidden,
+      reason: unavailable_reason(availability),
       loading?: loading?(intent, state)
     }
   end
+
+  @doc """
+  Checks an intent's `available_when` rule against a record: `:ok`,
+  `{:disabled, reason}`, or `:hidden` when the intent declares
+  `unavailable: :hide`. Without a record the rule does not apply.
+  """
+  @spec availability(t | struct | map, struct | map | nil, term) ::
+          :ok | :hidden | {:disabled, String.t()}
+  def availability(intent, record, context \\ nil)
+
+  def availability(intent, record, context) when not is_struct(intent, __MODULE__),
+    do: availability(resolve(intent), record, context)
+
+  def availability(%__MODULE__{available_when: nil}, _record, _context), do: :ok
+
+  def availability(%__MODULE__{}, record, _context) when not is_map(record),
+    do: :ok
+
+  def availability(%__MODULE__{} = intent, record, context) do
+    case available(intent.available_when, record, context) do
+      true ->
+        :ok
+
+      _unavailable when intent.unavailable == :hide ->
+        :hidden
+
+      {false, reason} when is_binary(reason) ->
+        {:disabled, reason}
+
+      _false ->
+        {:disabled, intent.unavailable_reason || "Not available"}
+    end
+  end
+
+  defp available(rule, record, _context) when is_list(rule) do
+    Enum.all?(rule, fn {key, allowed} -> Map.get(record, key) in List.wrap(allowed) end)
+  end
+
+  defp available({mod, fun}, record, context), do: apply(mod, fun, [record, context])
+
+  defp available({mod, fun, args}, record, context),
+    do: apply(mod, fun, [record, context | args])
+
+  defp available(fun, record, context) when is_function(fun, 2), do: fun.(record, context)
+  defp available(value, _record, _context) when is_boolean(value), do: value
+
+  defp unavailable_reason({:disabled, reason}), do: reason
+  defp unavailable_reason(_availability), do: nil
 
   defp label_backend(_source, %Context{} = context), do: context.assigns[:ui]
   defp label_backend(_source, backend_or_module), do: backend_or_module
@@ -234,7 +294,7 @@ defmodule AshSDUI.Intent do
   defp target_kind({:navigate, _}), do: :link
   defp target_kind({:patch, _}), do: :link
   defp target_kind({:event, _}), do: :event
-  defp target_kind({:ash_action, _}), do: :submit
+  defp target_kind({:ash_action, _}), do: :intent
   defp target_kind({:refresh, _}), do: :intent
   defp target_kind({:select, _}), do: :intent
   defp target_kind({:workflow, _}), do: :intent
