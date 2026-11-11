@@ -27,6 +27,31 @@
   disabled.
 - A failed view refresh keeps the last view, marks it offline and flashes
   "Could not refresh view." instead of "Refreshed view.".
+- An intent with an `{:ash_action, action}` target on an Ash record renders
+  disabled, with the policy descriptions as its reason, when the actor's
+  policies forbid the action.
+- `AshSDUI.Grid.permission/3` returns `{:disabled, reason}` instead of
+  `{:forbidden, reason}`. `AshSDUI.Grid.reason/1` now delegates to
+  `AshSDUI.Availability.reason/1`: errors that are not Ash errors with a
+  message read "Something went wrong. Please try again." and are logged, and an
+  unknown grid action reads "This action is not available.".
+- `ui_intent ... visible_when: true` always shows the intent and `false` hides
+  it; both used to be read as a binding name.
+- Action dialog fields whose argument shares a name with an attribute take
+  `required`, type and widget from the argument.
+- `AshSDUI.Form.base_errors/2` translates through `AshSDUI.I18n` by default and
+  returns plain messages: a forbidden action reads "You are not allowed to do
+  that." (was "You are not allowed to perform this action."), a stale record
+  "Changed by someone else: reload the form", and an unexpected error
+  "Something went wrong. Please try again." with the detail logged.
+- `AshSDUI.Components.RecordForm` shows form-level errors from
+  `AshSDUI.Form.base_errors/2`, or from a `form_errors` attr when given; the
+  previous built-in form-level error list is gone.
+- `form?: true` fields the action does not accept render read-only instead of
+  being dropped.
+- The runtime banner shows "Not saved. Check the highlighted fields." or
+  "Something went wrong. Try again." instead of the raw error reason.
+- The demo depends on `ash_paper_trail` explicitly.
 
 ### Added
 
@@ -53,6 +78,37 @@
 - Hosts can set the generated form's id and param name.
 - Select options are derived from `Ash.Type.Enum` and `one_of` attributes.
 - A `.formatter.exs` for the library and its examples.
+- Action intents: `ui_intent ... target: {:ash_action, action}` opens a dialog
+  with the action's arguments and accepted attributes, asks for confirmation
+  and runs the action with the screen's actor and tenant.
+- `available_when` (keyword list, `{mod, fun}`, `{mod, fun, args}`, 2-arity
+  function or boolean) gates an intent by record state, with
+  `unavailable_reason` and `unavailable: :hide`.
+- `AshSDUI.Availability` is the one check behind greyed actions: an intent's
+  record-state rule, then the actor's policies; grid item actions and commands
+  use the same policy check. Disabled controls render through
+  `AshSDUI.Components.Unavailable.tip/1` with `data-tip` and
+  `data-disabled-reason`.
+- Line items: `ui_nested_form ... style: :line_items` renders an editable table
+  with computed columns and totals, row selection, bulk edit and delete,
+  keyboard entry, cell undo and tab-separated paste.
+- Field rules on `ui_field`: `visible_when`, `editable_when` and
+  `required_when`; inputs render read-only where a rule says so.
+- Optimistic locking: `view ... optimistic_lock: :version` or
+  `[version:, by:, at:]` rejects a stale submit with who changed the record and
+  when.
+- Presence: with `presence:` and `pubsub_server:` on `use AshSDUI.LiveResource`,
+  a show or edit view shows who else has the record open.
+- Saving an edit view without `return_to` reloads its bindings.
+- A date widget, and option hydration for nested form fields.
+- Grid recipe (`AshSDUI.Grid`, `AshSDUI.Components.Grid`): a declarative
+  row/column grid with cell edit, drag and drop, item actions, commands, row and
+  column totals (`convert:` switches totals between currencies), collapse and a
+  scrolled row window. A view declares it with `grid:` in the sdui DSL.
+- Russian translations for the line items, action dialog, grid, presence and
+  optimistic lock strings.
+- Demo: a sales order screen, and budgeting and treasury screens on the grid
+  recipe.
 
 ### Fixed
 
