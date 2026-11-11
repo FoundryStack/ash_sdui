@@ -140,7 +140,9 @@ defmodule SduiDemoWeb.Live.BlogLiveTest do
 
       view
       |> form("form[phx-change='query']", %{
-        "filters" => %{"published_at" => %{"from" => "2024-01-01T08:00", "to" => "2024-01-31T17:30"}}
+        "filters" => %{
+          "published_at" => %{"from" => "2024-01-01T08:00", "to" => "2024-01-31T17:30"}
+        }
       })
       |> render_change()
 
