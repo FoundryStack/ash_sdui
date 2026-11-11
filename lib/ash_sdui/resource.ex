@@ -115,7 +115,8 @@ defmodule AshSDUI.Resource do
       hidden: [type: :boolean, default: false, doc: "Whether to hide this field by default"],
       widget: [
         type:
-          {:one_of, [:text_input, :textarea, :email, :checkbox, :datetime, :select, :multiselect]},
+          {:one_of,
+           [:text_input, :textarea, :email, :number, :checkbox, :datetime, :select, :multiselect]},
         doc: "Preferred form widget for generated forms"
       ],
       relationship: [
@@ -171,6 +172,20 @@ defmodule AshSDUI.Resource do
         doc: "Whether this field prefers badge-style rendering"
       ],
       binding: [type: :atom, doc: "Binding name this field reads from"],
+      visible_when: [
+        type: :any,
+        doc:
+          "Form rule `{Mod, :fun}` or `{Mod, :fun, args}` called with `(field, scope)`; false hides the field"
+      ],
+      editable_when: [
+        type: :any,
+        doc:
+          "Form rule returning true, false, or `{false, reason}`; a non-editable field renders read-only with the reason"
+      ],
+      required_when: [
+        type: :any,
+        doc: "Form rule returning whether the field is marked required for the current form state"
+      ],
       order: [type: :non_neg_integer, default: 0, doc: "Display order (lower first)"]
     ]
   }
@@ -186,8 +201,13 @@ defmodule AshSDUI.Resource do
       label: [type: :string, doc: "Display label (takes precedence over label_key)"],
       label_key: [type: :string, doc: "Gettext message key for the nested form label"],
       style: [
-        type: {:one_of, [:single, :list]},
-        doc: "Preferred nested form shape"
+        type: {:one_of, [:single, :list, :grid]},
+        doc: "Preferred nested form shape; `:grid` renders `AshSDUI.Components.LineItems`"
+      ],
+      grid: [
+        type: :keyword_list,
+        doc:
+          "Line grid options: `compute`, `computed`, `totals`, `bulk`, `paste`, `paste_lookup`, `editable_when`"
       ],
       allow_add?: [
         type: :boolean,

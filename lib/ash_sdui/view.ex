@@ -44,7 +44,12 @@ defmodule AshSDUI.View do
       :empty_state,
       :badge?,
       :binding,
-      :source
+      :source,
+      :visible_when,
+      :editable_when,
+      :required_when,
+      :readonly_reason,
+      readonly?: false
     ]
 
     @type t :: %__MODULE__{
@@ -73,7 +78,12 @@ defmodule AshSDUI.View do
             empty_state: String.t() | nil,
             badge?: boolean,
             binding: atom | nil,
-            source: term
+            source: term,
+            visible_when: term,
+            editable_when: term,
+            required_when: term,
+            readonly?: boolean,
+            readonly_reason: String.t() | nil
           }
   end
 
@@ -97,6 +107,7 @@ defmodule AshSDUI.View do
       :lookup_read_action,
       :lookup_update_action,
       :join_action,
+      :grid,
       fields: [],
       nested_forms: []
     ]
@@ -107,7 +118,7 @@ defmodule AshSDUI.View do
             relationship: atom,
             relationship_type: atom,
             resource: module,
-            style: :single | :list,
+            style: :single | :list | :grid,
             allow_add?: boolean,
             allow_remove?: boolean,
             allow_sort?: boolean,
@@ -119,6 +130,7 @@ defmodule AshSDUI.View do
             lookup_read_action: atom | nil,
             lookup_update_action: atom | nil,
             join_action: atom | nil,
+            grid: keyword | nil,
             fields: [Field.t()],
             nested_forms: [t()]
           }
@@ -326,7 +338,10 @@ defmodule AshSDUI.View do
         empty_state: nil,
         badge?: false,
         binding: (source && source.binding) || default_field_binding(mode),
-        source: source || field
+        source: source || field,
+        visible_when: source && source.visible_when,
+        editable_when: source && source.editable_when,
+        required_when: source && source.required_when
       }
     end)
   end
@@ -404,6 +419,7 @@ defmodule AshSDUI.View do
       lookup_read_action: nested_form.lookup_read_action,
       lookup_update_action: nested_form.lookup_update_action,
       join_action: nested_form.join_action,
+      grid: nested_form[:grid],
       fields: Enum.map(nested_form.fields, &struct(Field, &1)),
       nested_forms: Enum.map(nested_form.nested_forms, &to_nested_form/1)
     }

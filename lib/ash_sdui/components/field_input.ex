@@ -8,6 +8,7 @@ defmodule AshSDUI.Components.FieldInput do
   attr(:form, :any, required: true)
   attr(:field, :map, required: true)
   attr(:class, :string, default: nil)
+  attr(:input_attrs, :list, default: [])
 
   def render(assigns) do
     field = assigns.field
@@ -36,7 +37,14 @@ defmodule AshSDUI.Components.FieldInput do
         __changed__: nil
       })}
     <% else %>
-      <.default_input input={@input} field={@field} value={@value} errors={@errors} class={@class} />
+      <.default_input
+        input={@input}
+        field={@field}
+        value={@value}
+        errors={@errors}
+        class={@class}
+        input_attrs={@input_attrs}
+      />
     <% end %>
     """
   end
@@ -46,11 +54,16 @@ defmodule AshSDUI.Components.FieldInput do
   attr(:value, :any, default: nil)
   attr(:errors, :list, default: [])
   attr(:class, :string, default: nil)
+  attr(:input_attrs, :list, default: [])
 
   def default_input(%{field: %{widget: :textarea}} = assigns) do
+    assigns = assign_readonly(assigns)
+
     ~H"""
     <textarea
       name={@input.name}
+      readonly={@readonly?}
+      title={@reason}
       class={["textarea textarea-bordered w-full h-48", @errors != [] && "textarea-error", @class]}
       phx-debounce="300"
     ><%= @value %></textarea>
@@ -59,20 +72,25 @@ defmodule AshSDUI.Components.FieldInput do
 
   def default_input(%{field: %{widget: :checkbox}} = assigns) do
     checked? = assigns.value in [true, "true", "on", 1, "1"]
-    assigns = assign(assigns, :checked?, checked?)
+    assigns = assigns |> assign(:checked?, checked?) |> assign_readonly()
 
     ~H"""
+    <input :if={@readonly?} type="hidden" name={@input.name} value={to_string(@checked?)} />
     <input
       type="checkbox"
       name={@input.name}
       value="true"
       checked={@checked?}
+      disabled={@readonly?}
+      title={@reason}
       class={["checkbox", @errors != [] && "checkbox-error", @class]}
     />
     """
   end
 
   def default_input(%{field: %{widget: :email}} = assigns), do: text_input(assigns, "email")
+
+  def default_input(%{field: %{widget: :number}} = assigns), do: text_input(assigns, "number")
 
   def default_input(%{field: %{widget: :datetime}} = assigns),
     do: text_input(assigns, "datetime-local")
@@ -82,11 +100,16 @@ defmodule AshSDUI.Components.FieldInput do
       assigns
       |> assign(:prompt, Map.get(assigns.field, :prompt))
       |> assign(:options, Map.get(assigns.field, :options, []))
+      |> assign_readonly()
 
     ~H"""
+    <input :if={@readonly?} type="hidden" name={@input.name} value={@value} />
     <select
       name={@input.name}
+      disabled={@readonly?}
+      title={@reason}
       class={["select select-bordered w-full", @errors != [] && "select-error", @class]}
+      {@input_attrs}
     >
       <option :if={@prompt} value="">{@prompt}</option>
       {Phoenix.HTML.Form.options_for_select(@options, @value)}
@@ -119,16 +142,26 @@ defmodule AshSDUI.Components.FieldInput do
   def default_input(assigns), do: text_input(assigns, "text")
 
   defp text_input(assigns, type) do
-    assigns = assign(assigns, :type, type)
+    assigns = assigns |> assign(:type, type) |> assign_readonly()
 
     ~H"""
     <input
       type={@type}
       name={@input.name}
       value={@value}
+      step={@type == "number" && "any"}
+      readonly={@readonly?}
+      title={@reason}
       class={["input input-bordered w-full", @errors != [] && "input-error", @class]}
       phx-debounce="300"
+      {@input_attrs}
     />
     """
+  end
+
+  defp assign_readonly(assigns) do
+    assigns
+    |> assign(:readonly?, Map.get(assigns.field, :readonly?) == true)
+    |> assign(:reason, Map.get(assigns.field, :readonly_reason))
   end
 end

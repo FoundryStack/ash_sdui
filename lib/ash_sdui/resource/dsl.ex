@@ -95,6 +95,9 @@ defmodule AshSDUI.Resource.UiField do
     :empty_state,
     :badge?,
     :binding,
+    :visible_when,
+    :editable_when,
+    :required_when,
     :__spark_metadata__
   ]
 
@@ -109,6 +112,7 @@ defmodule AshSDUI.Resource.UiField do
             :text_input
             | :textarea
             | :email
+            | :number
             | :checkbox
             | :datetime
             | :select
@@ -131,6 +135,9 @@ defmodule AshSDUI.Resource.UiField do
           empty_state: String.t() | nil,
           badge?: boolean,
           binding: atom | nil,
+          visible_when: term,
+          editable_when: term,
+          required_when: term,
           __spark_metadata__: any
         }
 end
@@ -148,6 +155,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
     :collapsed_by_default?,
     :interaction_mode,
     :order,
+    :grid,
     :__spark_metadata__
   ]
 
@@ -155,7 +163,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
           relationship: atom,
           label: String.t() | nil,
           label_key: String.t() | nil,
-          style: :single | :list | nil,
+          style: :single | :list | :grid | nil,
           allow_add?: boolean | nil,
           allow_remove?: boolean | nil,
           allow_sort?: boolean | nil,
@@ -169,6 +177,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
             | :many_to_many_with_join
             | nil,
           order: non_neg_integer,
+          grid: keyword | nil,
           __spark_metadata__: any
         }
 end

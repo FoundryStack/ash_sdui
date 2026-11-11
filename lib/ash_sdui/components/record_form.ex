@@ -30,14 +30,21 @@ defmodule AshSDUI.Components.RecordForm do
   # Hosts with gettext can pass their own translator; the default is a naive
   # interpolation that cannot pluralise or localise.
   attr(:translate_error, :any, default: &__MODULE__.translate_error/1)
+  attr(:grid_state, :map, default: %{})
   slot(:footer)
 
   def render(assigns) do
+    scope = %{form: assigns.form.source, context: assigns.context}
+
     fields =
       (assigns.fields || AshSDUI.Form.fields(assigns.ui, assigns.action))
       |> Enum.map(&apply_override(&1, Map.get(assigns.field_overrides, &1.name, %{})))
+      |> AshSDUI.FieldRules.apply(scope)
 
-    assigns = assign(assigns, :fields, fields)
+    assigns =
+      assigns
+      |> assign(:fields, fields)
+      |> assign(:base_errors, base_errors(assigns.form, fields))
 
     ~H"""
     <form
@@ -46,6 +53,9 @@ defmodule AshSDUI.Components.RecordForm do
       phx-submit={@submit_event}
       class={["space-y-5", @class]}
     >
+      <div :for={message <- @base_errors} role="alert" class="alert alert-error" data-testid="form-error">
+        {message}
+      </div>
       <%= for field <- @fields do %>
         <fieldset class="fieldset">
           <legend class="fieldset-legend">
@@ -58,7 +68,13 @@ defmodule AshSDUI.Components.RecordForm do
         </fieldset>
       <% end %>
 
-      <AshSDUI.Components.NestedForm.render :for={nested_form <- @nested_forms} form={@form} nested_form={nested_form} />
+      <AshSDUI.Components.NestedForm.render
+        :for={nested_form <- @nested_forms}
+        form={@form}
+        nested_form={nested_form}
+        context={@context}
+        grid_state={@grid_state}
+      />
 
       <%= for item <- @footer do %>
         {render_slot(item)}
@@ -78,6 +94,11 @@ defmodule AshSDUI.Components.RecordForm do
       String.replace(acc, "%{#{key}}", to_string(value))
     end)
   end
+
+  defp base_errors(%Phoenix.HTML.Form{source: %{__struct__: AshPhoenix.Form} = source}, fields),
+    do: AshSDUI.Form.base_errors(source, Enum.map(fields, & &1.name))
+
+  defp base_errors(_form, _fields), do: []
 
   defp apply_override(field, override) do
     Map.merge(field, Enum.into(override, %{}))
