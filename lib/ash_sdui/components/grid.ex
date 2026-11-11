@@ -313,7 +313,11 @@ defmodule AshSDUI.Components.GridLive do
           <thead>
             <tr>
               <th>{@grid.row_header}</th>
-              <td :for={column <- @model.columns} class={["text-right", tone(column[:tone])]}>
+              <td
+                :for={column <- @model.columns}
+                class={["text-right", tone(column[:tone])]}
+                data-column={column.id}
+              >
                 {column.label}
               </td>
               <td :if={@grid.row_totals} class="text-right">{@grid.row_totals.label}</td>

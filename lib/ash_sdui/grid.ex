@@ -26,7 +26,8 @@ defmodule AshSDUI.Grid do
   Argument specs map grid events to action arguments: `:row_id`, `:column_id`,
   `:item_id`, `:to_row_id`, `:to_column_id`, `:value`, `{:row | :column | :item |
   :to_row | :to_column | :subject | :params | :inputs | :context, key}` and
-  `{:const, value}`.
+  `{:const, value}`. `{:context, key}` reads the context, then its `assigns`.
+  Grouped totals skip rows whose group key is nil.
 
   An action is `{AshResource, :action_name}` or `{Module, :function}`; a plain
   module function is called with `(args, env)` and returns `{:ok, term}`,
@@ -199,6 +200,7 @@ defmodule AshSDUI.Grid do
   defp sum(values, keys) do
     values
     |> Enum.zip(keys)
+    |> Enum.reject(&is_nil(elem(&1, 1)))
     |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
     |> Enum.sort_by(&to_string(elem(&1, 0)))
     |> Enum.map(fn {key, group} -> {key, add_all(group)} end)
@@ -322,6 +324,10 @@ defmodule AshSDUI.Grid do
   defp normalize_result({:ok, _} = ok), do: ok
   defp normalize_result({:error, reason}), do: {:error, reason(reason)}
 
+  defp var(value) when is_binary(value), do: value
+  defp var(value) when is_list(value), do: Enum.map_join(value, ", ", &var/1)
+  defp var(value), do: to_string(value)
+
   @doc "Turns an action error into text a person can read."
   def reason(%Ash.Error.Forbidden{}), do: "You are not allowed to do this."
 
@@ -332,7 +338,7 @@ defmodule AshSDUI.Grid do
     case Map.get(error, :vars) do
       vars when is_list(vars) and vars != [] ->
         Enum.reduce(vars, message, fn {key, value}, acc ->
-          String.replace(acc, "%{#{key}}", to_string(value))
+          String.replace(acc, "%{#{key}}", fn _ -> var(value) end)
         end)
 
       _ ->
@@ -352,7 +358,12 @@ defmodule AshSDUI.Grid do
   def arg(:to_column_id, env), do: id(env.to_column)
   def arg(:value, env), do: env.value
   def arg({:const, value}, _env), do: value
-  def arg({:context, key}, env), do: Map.get(env.context || %{}, key)
+
+  def arg({:context, key}, env) do
+    context = env.context || %{}
+    Map.get(context, key, get(Map.get(context, :assigns), key))
+  end
+
   def arg({source, key}, env), do: get(Map.get(env, source), key)
 
   defp id(nil), do: nil
