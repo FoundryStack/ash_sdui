@@ -116,7 +116,17 @@ defmodule AshSDUI.Resource do
       widget: [
         type:
           {:one_of,
-           [:text_input, :textarea, :email, :number, :checkbox, :datetime, :select, :multiselect]},
+           [
+             :text_input,
+             :textarea,
+             :email,
+             :number,
+             :checkbox,
+             :date,
+             :datetime,
+             :select,
+             :multiselect
+           ]},
         doc: "Preferred form widget for generated forms"
       ],
       relationship: [

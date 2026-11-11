@@ -114,6 +114,7 @@ defmodule AshSDUI.Resource.UiField do
             | :email
             | :number
             | :checkbox
+            | :date
             | :datetime
             | :select
             | :multiselect

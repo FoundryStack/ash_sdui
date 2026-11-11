@@ -396,9 +396,37 @@ defmodule AshSDUI.LiveResource.Runtime do
         tenant: view.context.tenant
       )
 
-    {:ok, %{view | fields: hydrated_fields}}
+    hydrate_opts = [
+      domain: root_domain(view.resource, opts),
+      actor: view.context.actor,
+      tenant: view.context.tenant
+    ]
+
+    {:ok,
+     %{
+       view
+       | fields: hydrated_fields,
+         nested_forms: hydrate_nested_forms(view.nested_forms, hydrate_opts)
+     }}
   rescue
     error -> {:error, error}
+  end
+
+  defp hydrate_nested_forms(nested_forms, hydrate_opts) do
+    Enum.map(nested_forms || [], fn nested_form ->
+      action = nested_form.update_action || nested_form.create_action
+
+      fields =
+        if action && nested_form.relationship != :_join,
+          do: AshSDUI.Form.hydrate(nested_form.resource, action, nested_form.fields, hydrate_opts),
+          else: nested_form.fields
+
+      %{
+        nested_form
+        | fields: fields,
+          nested_forms: hydrate_nested_forms(nested_form.nested_forms, hydrate_opts)
+      }
+    end)
   end
 
   defp hydrate_form_fields(view, _opts), do: {:ok, view}

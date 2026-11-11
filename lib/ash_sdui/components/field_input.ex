@@ -92,6 +92,8 @@ defmodule AshSDUI.Components.FieldInput do
 
   def default_input(%{field: %{widget: :number}} = assigns), do: text_input(assigns, "number")
 
+  def default_input(%{field: %{widget: :date}} = assigns), do: text_input(assigns, "date")
+
   def default_input(%{field: %{widget: :datetime}} = assigns),
     do: text_input(assigns, "datetime-local")
 
