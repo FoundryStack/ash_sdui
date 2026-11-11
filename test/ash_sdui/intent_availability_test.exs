@@ -60,6 +60,38 @@ defmodule AshSDUI.IntentAvailabilityTest do
     end
   end
 
+  describe "boolean rules" do
+    test "visible_when: true always shows the intent and false hides it" do
+      render = fn rule ->
+        render_component(&IntentBar.render/1,
+          ui: nil,
+          bindings: %{},
+          intents: [intent(target: {:event, "ship"}, visible_when: rule)]
+        )
+      end
+
+      assert render.(true) =~ "Ship"
+      refute render.(false) =~ "Ship"
+    end
+
+    test "enabled_when, loading_when and available_when take booleans as constants" do
+      assert %{enabled?: true, loading?: false} =
+               Intent.presentation(intent(enabled_when: true, loading_when: false), nil, %{
+                 bindings: %{}
+               })
+
+      assert %{enabled?: false, loading?: true} =
+               Intent.presentation(intent(enabled_when: false, loading_when: true), nil, %{
+                 bindings: %{}
+               })
+
+      assert Intent.availability(intent(available_when: true), %{state: :closed}) == :ok
+
+      assert Intent.availability(intent(available_when: false), %{state: :open}) ==
+               {:disabled, "Not available"}
+    end
+  end
+
   describe "IntentBar" do
     test "renders an unavailable intent disabled with its reason" do
       html =

@@ -95,7 +95,10 @@ defmodule AshSDUI.Resource do
         default: false,
         doc: "Whether this intent should be hidden when no actor is present"
       ],
-      visible_when: [type: :atom, doc: "Named application predicate used by variant resolvers"],
+      visible_when: [
+        type: :atom,
+        doc: "Binding that must be present for the intent to show, or `true`/`false`"
+      ],
       enabled_when: [
         type: :any,
         doc: "Predicate hint for whether the intent should be enabled in the current runtime"

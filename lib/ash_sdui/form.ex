@@ -264,7 +264,7 @@ defmodule AshSDUI.Form do
     %{
       name: field.name,
       label: Info.resolve_label(field, resource_or_ui),
-      widget: relationship[:widget] || field.widget || infer_widget(attribute),
+      widget: relationship[:widget] || field.widget || infer_widget(argument || attribute),
       field_component: field.field_component,
       type: type,
       required: required,
@@ -1015,17 +1015,18 @@ defmodule AshSDUI.Form do
     end
   end
 
-  defp attribute_type(attribute, _argument, _relationship) when not is_nil(attribute),
-    do: attribute.type
-
   defp attribute_type(_attribute, argument, _relationship) when not is_nil(argument),
     do: argument.type
 
+  defp attribute_type(attribute, _argument, _relationship) when not is_nil(attribute),
+    do: attribute.type
+
   defp attribute_type(_attribute, _argument, _relationship), do: nil
+
+  defp required?(_attribute, argument) when not is_nil(argument), do: argument.allow_nil? == false
 
   defp required?(attribute, _argument) when not is_nil(attribute),
     do: attribute.allow_nil? == false
 
-  defp required?(_attribute, argument) when not is_nil(argument), do: argument.allow_nil? == false
   defp required?(_attribute, _argument), do: false
 end

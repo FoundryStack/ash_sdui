@@ -63,6 +63,6 @@ defmodule AshSDUI.LiveResource.Presence do
     actor = socket.assigns.ash_sdui_context.actor
 
     (actor && (Map.get(actor, :name) || Map.get(actor, :username) || Map.get(actor, :email))) ||
-      "Someone"
+      AshSDUI.I18n.t("Someone")
   end
 end

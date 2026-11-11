@@ -92,6 +92,20 @@ defmodule AshSDUI.I18nTest do
     end)
   end
 
+  test "intent dispatch messages are translated" do
+    Application.put_env(:ash_sdui, :gettext, AshSDUI.TestGettext)
+    alias AshSDUI.TestFixtures.{Ticket, TicketLive}
+
+    socket = TicketLive.open(Ash.create!(Ticket, %{title: "Printer"}))
+    I18n.put_locale("ru")
+
+    failed = TicketLive.event(socket, "intent", %{"intent" => "missing"})
+    assert Phoenix.Flash.get(failed.assigns.flash, :error) == "Не удалось выполнить действие."
+
+    pinged = TicketLive.event(socket, "intent", %{"intent" => "ping"})
+    assert Phoenix.Flash.get(pinged.assigns.flash, :info) == "Событие ping отправлено."
+  end
+
   test "every built-in msgid is in the template and translated to Russian" do
     msgids =
       Path.wildcard("lib/**/*.ex")

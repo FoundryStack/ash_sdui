@@ -11,6 +11,7 @@ defmodule AshSDUI.LiveResource.ActionIntent do
   import Phoenix.Component, only: [assign: 3, to_form: 1]
   import Phoenix.LiveView, only: [put_flash: 3]
 
+  alias AshSDUI.I18n
   alias AshSDUI.LiveResource.Runtime
 
   @form_name "intent"
@@ -21,7 +22,7 @@ defmodule AshSDUI.LiveResource.ActionIntent do
     case AshSDUI.Intent.availability(intent, target, socket.assigns.ash_sdui_context) do
       :ok -> open_dialog(owner, socket, intent, command, target)
       {:disabled, reason} -> put_flash(socket, :error, reason)
-      :hidden -> put_flash(socket, :error, intent.unavailable_reason || "Not available")
+      :hidden -> put_flash(socket, :error, intent.unavailable_reason || I18n.t("Not available"))
     end
   end
 
@@ -92,7 +93,7 @@ defmodule AshSDUI.LiveResource.ActionIntent do
             socket
             |> assign(:ash_sdui_intent_dialog, nil)
             |> refresh(owner, dialog.intent.refreshes)
-            |> put_flash(:info, "#{dialog.label}: done.")
+            |> put_flash(:info, I18n.t("%{label}: done.", label: dialog.label))
         end
     end
   end
@@ -145,7 +146,7 @@ defmodule AshSDUI.LiveResource.ActionIntent do
       intent.name |> to_string() |> String.replace("_", " ") |> String.capitalize()
   end
 
-  defp confirm_text(true), do: "Are you sure?"
+  defp confirm_text(true), do: I18n.t("Are you sure?")
   defp confirm_text(text) when is_binary(text), do: text
   defp confirm_text(_), do: nil
 

@@ -47,7 +47,9 @@ defmodule AshSDUI.Components.GridLive do
 
   use Phoenix.LiveComponent
 
+  alias AshSDUI.Components.Unavailable
   alias AshSDUI.Grid
+  alias AshSDUI.I18n
 
   @impl true
   def update(assigns, socket) do
@@ -190,10 +192,19 @@ defmodule AshSDUI.Components.GridLive do
 
           Map.get(item, :movable?, true) == false ->
             {:noreply,
-             reject(socket, item_id, Map.get(item, :reason) || "This item cannot be moved.")}
+             reject(
+               socket,
+               item_id,
+               Map.get(item, :reason) || I18n.t("This item cannot be moved.")
+             )}
 
           Map.get(target, :drop?, true) == false ->
-            {:noreply, reject(socket, item_id, "Items cannot be dropped on #{target.label}.")}
+            {:noreply,
+             reject(
+               socket,
+               item_id,
+               I18n.t("Items cannot be dropped on %{label}.", label: target.label)
+             )}
 
           true ->
             env =
@@ -237,7 +248,7 @@ defmodule AshSDUI.Components.GridLive do
       nil ->
         {:noreply, socket}
 
-      {_command, {:forbidden, reason}} ->
+      {_command, {:disabled, reason}} ->
         {:noreply, assign(socket, notice: {:error, reason})}
 
       {command, :ok} ->
@@ -245,7 +256,10 @@ defmodule AshSDUI.Components.GridLive do
           {:ok, _} ->
             {:noreply,
              socket
-             |> assign(notice: {:ok, Map.get(command, :done, "#{command.label}: done.")})
+             |> assign(
+               notice:
+                 {:ok, Map.get(command, :done) || I18n.t("%{label}: done.", label: command.label)}
+             )
              |> reload()}
 
           {:error, reason} ->
@@ -516,9 +530,9 @@ defmodule AshSDUI.Components.GridLive do
         />
         <span :if={@edit_error} class="text-xs text-error" data-edit-error>{@edit_error}</span>
         <div class="flex gap-1">
-          <button type="submit" class="btn btn-primary btn-xs">Save</button>
+          <button type="submit" class="btn btn-primary btn-xs">{I18n.t("Save")}</button>
           <button type="button" class="btn btn-ghost btn-xs" phx-click="cancel" phx-target={@myself}>
-            Cancel
+            {I18n.t("Cancel")}
           </button>
         </div>
       </form>
@@ -604,15 +618,15 @@ defmodule AshSDUI.Components.GridLive do
     """
   end
 
-  defp action_button(%{permission: {:forbidden, reason}} = assigns) do
+  defp action_button(%{permission: {:disabled, reason}} = assigns) do
     assigns = assign(assigns, :reason, reason)
 
     ~H"""
-    <span class="tooltip tooltip-bottom" data-tip={@reason}>
+    <Unavailable.tip reason={@reason}>
       <button type="button" class={@class} disabled data-disabled-reason={@reason} {@values}>
         {render_slot(@inner_block)}
       </button>
-    </span>
+    </Unavailable.tip>
     """
   end
 
@@ -646,7 +660,7 @@ defmodule AshSDUI.Components.GridLive do
       <div class="flex gap-1">
         <button type="submit" class="btn btn-primary btn-xs">{@action.label}</button>
         <button type="button" class="btn btn-ghost btn-xs" phx-click="cancel" phx-target={@myself}>
-          Cancel
+          {I18n.t("Cancel")}
         </button>
       </div>
     </form>

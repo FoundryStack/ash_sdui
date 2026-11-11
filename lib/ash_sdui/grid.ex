@@ -44,6 +44,9 @@ defmodule AshSDUI.Grid do
   `:ok` or `{:error, reason}`.
   """
 
+  alias AshSDUI.Availability
+  alias AshSDUI.I18n
+
   defstruct id: "grid",
             source: nil,
             row_header: "",
@@ -109,7 +112,7 @@ defmodule AshSDUI.Grid do
 
   defp normalize_total(opts) do
     %{
-      label: Keyword.get(opts, :label, "Total"),
+      label: Keyword.get(opts, :label) || I18n.t("Total"),
       group_by: opts[:group_by],
       rows: Keyword.get(opts, :rows, :all),
       convert: normalize_convert(opts[:convert], opts[:group_by])
@@ -332,24 +335,15 @@ defmodule AshSDUI.Grid do
 
   @doc """
   Checks the actor's right to run an action spec, on `record` when given:
-  `:ok`, or `{:forbidden, reason}` with the descriptions of the policies that
-  apply. Anything other than a policy denial leaves the action to its run.
+  `:ok`, or `{:disabled, reason}` as `AshSDUI.Availability.policy/3` answers.
   """
   def permission(%{action: {resource, name}} = spec, env, record) do
     if Ash.Resource.Info.resource?(resource) do
       subject = if record, do: {record, name}, else: can_subject(resource, name, spec, env)
-      opts = [tenant: tenant(env), return_forbidden_error?: true, maybe_is: true]
-
-      case Ash.can(subject, actor(env), opts) do
-        {:ok, false, error} -> {:forbidden, reason(error)}
-        {:ok, false} -> {:forbidden, reason(%Ash.Error.Forbidden{})}
-        _ -> :ok
-      end
+      Availability.policy(subject, actor(env), tenant(env))
     else
       :ok
     end
-  rescue
-    _ -> :ok
   end
 
   def permission(_spec, _env, _record), do: :ok
@@ -425,7 +419,7 @@ defmodule AshSDUI.Grid do
         end
 
       nil ->
-        {:error, "Unknown action #{inspect(name)} on #{inspect(resource)}"}
+        {:error, I18n.t("This action is not available.")}
     end
   end
 
@@ -433,50 +427,8 @@ defmodule AshSDUI.Grid do
   defp normalize_result({:ok, _} = ok), do: ok
   defp normalize_result({:error, reason}), do: {:error, reason(reason)}
 
-  defp var(value) when is_binary(value), do: value
-  defp var(value) when is_list(value), do: Enum.map_join(value, ", ", &var/1)
-  defp var(value), do: to_string(value)
-
   @doc "Turns an action error into text a person can read."
-  def reason(%Ash.Error.Forbidden{errors: [_ | _] = errors}),
-    do: errors |> Enum.map(&reason/1) |> Enum.uniq() |> Enum.join("; ")
-
-  def reason(%Ash.Error.Forbidden{}), do: "You are not allowed to do this."
-
-  def reason(%Ash.Error.Forbidden.Policy{policies: policies, facts: facts}) do
-    policies
-    |> Enum.filter(fn policy ->
-      Enum.all?(
-        List.wrap(policy.condition),
-        &(Ash.Policy.Policy.fetch_fact(facts, &1) != {:ok, false})
-      )
-    end)
-    |> Enum.map(& &1.description)
-    |> Enum.reject(&is_nil/1)
-    |> case do
-      [] -> "You are not allowed to do this."
-      descriptions -> Enum.join(descriptions, "; ")
-    end
-  end
-
-  def reason(%{errors: [_ | _] = errors}),
-    do: errors |> Enum.map(&reason/1) |> Enum.uniq() |> Enum.join("; ")
-
-  def reason(%{message: message} = error) when is_binary(message) do
-    case Map.get(error, :vars) do
-      vars when is_list(vars) and vars != [] ->
-        Enum.reduce(vars, message, fn {key, value}, acc ->
-          String.replace(acc, "%{#{key}}", fn _ -> var(value) end)
-        end)
-
-      _ ->
-        message
-    end
-  end
-
-  def reason(error) when is_exception(error), do: Exception.message(error)
-  def reason(reason) when is_binary(reason), do: reason
-  def reason(reason), do: inspect(reason)
+  defdelegate reason(error), to: Availability
 
   @doc "Resolves one argument spec against `env`."
   def arg(:row_id, env), do: id(env.row)

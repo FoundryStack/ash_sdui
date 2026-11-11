@@ -7,6 +7,7 @@ defmodule AshSDUI.LiveResource.LineItemsEvents do
 
   import Phoenix.Component, only: [assign: 3, to_form: 1]
 
+  alias AshSDUI.I18n
   alias AshSDUI.LiveResource.Runtime
 
   def handle("line_items_add", params, socket) do
@@ -263,7 +264,8 @@ defmodule AshSDUI.LiveResource.LineItemsEvents do
             {put_form(socket, form), report}
 
           {:error, message} ->
-            {socket, report ++ ["Row #{number}: #{message}"]}
+            {socket,
+             report ++ [I18n.t("Row %{number}: %{message}", number: number, message: message)]}
         end
       end)
 

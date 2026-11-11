@@ -10,8 +10,9 @@ defmodule AshSDUI.Components.IntentBar do
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
 
-  alias AshSDUI.Resource.Info
+  alias AshSDUI.Components.Unavailable
   alias AshSDUI.Intent
+  alias AshSDUI.Resource.Info
 
   attr(:ui, :atom, required: true)
   attr(:view, :any, default: nil)
@@ -85,14 +86,19 @@ defmodule AshSDUI.Components.IntentBar do
       |> assign(:label, label)
 
     ~H"""
-    <span
+    <Unavailable.tip
       :if={@presentation.reason && !@presentation.hidden?}
-      class="tooltip tooltip-bottom"
-      data-tip={@presentation.reason}
+      reason={@presentation.reason}
       data-intent-reason={@intent.name}
     >
-      <.control intent={@intent} subject={@subject} override={@override} label={@label} presentation={@presentation} />
-    </span>
+      <.control
+        intent={@intent}
+        subject={@subject}
+        override={@override}
+        label={@label}
+        presentation={@presentation}
+      />
+    </Unavailable.tip>
     <.control
       :if={!@presentation.reason && !@presentation.hidden?}
       intent={@intent}
@@ -148,6 +154,7 @@ defmodule AshSDUI.Components.IntentBar do
           aria-busy={@loading?}
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}
+          data-disabled-reason={@presentation.reason}
         >
           {@label}
         </button>
@@ -158,6 +165,7 @@ defmodule AshSDUI.Components.IntentBar do
           aria-busy={@loading?}
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}
+          data-disabled-reason={@presentation.reason}
         >
           {@label}
         </button>
@@ -172,6 +180,7 @@ defmodule AshSDUI.Components.IntentBar do
           aria-busy={@loading?}
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}
+          data-disabled-reason={@presentation.reason}
         >
           {@label}
         </button>
@@ -199,6 +208,7 @@ defmodule AshSDUI.Components.IntentBar do
   defp visible?(intent, %{bindings: bindings}) do
     case Map.get(intent, :visible_when) do
       nil -> true
+      value when is_boolean(value) -> value
       binding when is_atom(binding) -> not is_nil(Map.get(bindings, binding))
       _ -> true
     end

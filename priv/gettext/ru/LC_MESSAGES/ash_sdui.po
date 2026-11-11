@@ -4,14 +4,65 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-msgid "ASC"
-msgstr "ПО ВОЗР."
+msgid "%{count} selected"
+msgid_plural "%{count} selected"
+msgstr[0] "Выбрано: %{count}"
+msgstr[1] "Выбрано: %{count}"
+msgstr[2] "Выбрано: %{count}"
+
+msgid "%{count} update is syncing."
+msgid_plural "%{count} updates are syncing."
+msgstr[0] "%{count} обновление синхронизируется."
+msgstr[1] "%{count} обновления синхронизируются."
+msgstr[2] "%{count} обновлений синхронизируются."
+
+msgid "%{label}: %{count} record succeeded."
+msgid_plural "%{label}: %{count} records succeeded."
+msgstr[0] "%{label}: успешно для %{count} записи."
+msgstr[1] "%{label}: успешно для %{count} записей."
+msgstr[2] "%{label}: успешно для %{count} записей."
+
+msgid "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
+msgid_plural "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
+msgstr[0] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
+msgstr[1] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
+msgstr[2] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
+
+msgid "%{label}: done."
+msgstr "%{label}: готово."
 
 msgid "Add %{label}"
 msgstr "Добавить: %{label}"
 
 msgid "Add item"
 msgstr "Добавить элемент"
+
+msgid "Add line"
+msgstr "Добавить строку"
+
+msgid "Apply %{label} to the selected records?"
+msgstr "Выполнить «%{label}» для выбранных записей?"
+
+msgid "Are you sure?"
+msgstr "Вы уверены?"
+
+msgid "ASC"
+msgstr "ПО ВОЗР."
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Changed at %{at}: reload the form"
+msgstr "Изменено в %{at}: обновите форму"
+
+msgid "Changed by %{by} at %{at}: reload the form"
+msgstr "Изменено пользователем %{by} в %{at}: обновите форму"
+
+msgid "Changed by %{by}: reload the form"
+msgstr "Изменено пользователем %{by}: обновите форму"
+
+msgid "Changed by someone else: reload the form"
+msgstr "Изменено другим пользователем: обновите форму"
 
 msgid "Choose %{label}"
 msgstr "Выберите: %{label}"
@@ -22,14 +73,17 @@ msgstr "Не удалось применить обновление."
 msgid "Could not delete record."
 msgstr "Не удалось удалить запись."
 
+msgid "Could not load the options."
+msgstr "Не удалось загрузить варианты."
+
 msgid "Could not refresh %{binding}."
 msgstr "Не удалось обновить %{binding}."
 
 msgid "Could not refresh view."
 msgstr "Не удалось обновить представление."
 
-msgid "DESC"
-msgstr "ПО УБЫВ."
+msgid "Delete selected"
+msgstr "Удалить выбранные"
 
 msgid "Deleted."
 msgstr "Удалено."
@@ -37,11 +91,26 @@ msgstr "Удалено."
 msgid "Deleting..."
 msgstr "Удаление..."
 
+msgid "DESC"
+msgstr "ПО УБЫВ."
+
+msgid "Document open for editing: %{names}"
+msgstr "Документ открыт для редактирования: %{names}"
+
+msgid "Down"
+msgstr "Вниз"
+
 msgid "From"
 msgstr "С"
 
 msgid "Hidden"
 msgstr "Скрыто"
+
+msgid "Intent could not be executed."
+msgstr "Не удалось выполнить действие."
+
+msgid "Items cannot be dropped on %{label}."
+msgstr "Сюда нельзя перенести элементы: %{label}."
 
 msgid "Nested relationship"
 msgstr "Вложенная связь"
@@ -58,8 +127,14 @@ msgstr "Нет элементов"
 msgid "No records"
 msgstr "Нет записей"
 
+msgid "Not available"
+msgstr "Недоступно"
+
 msgid "Offline"
 msgstr "Нет связи"
+
+msgid "Paste rows (%{columns}), tab separated"
+msgstr "Вставьте строки (%{columns}), значения через табуляцию"
 
 msgid "Previous"
 msgstr "Назад"
@@ -73,8 +148,20 @@ msgstr "Представление обновлено."
 msgid "Refreshing..."
 msgstr "Обновление..."
 
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "Remove line"
+msgstr "Удалить строку"
+
 msgid "Reset"
 msgstr "Сбросить"
+
+msgid "Row %{number}: %{message}"
+msgstr "Строка %{number}: %{message}"
+
+msgid "Running..."
+msgstr "Выполняется..."
 
 msgid "Save"
 msgstr "Сохранить"
@@ -88,6 +175,21 @@ msgstr "Сохранение..."
 msgid "Search"
 msgstr "Поиск"
 
+msgid "Search %{label}"
+msgstr "Поиск: %{label}"
+
+msgid "Select records first."
+msgstr "Сначала выберите записи."
+
+msgid "selected"
+msgstr "выбрано"
+
+msgid "Set %{label}"
+msgstr "Задать: %{label}"
+
+msgid "Someone"
+msgstr "Кто-то"
+
 msgid "Something went wrong. Please try again."
 msgstr "Что-то пошло не так. Попробуйте ещё раз."
 
@@ -97,11 +199,32 @@ msgstr "Синхронизация"
 msgid "The record was not found."
 msgstr "Запись не найдена."
 
+msgid "This action cannot run on a selection."
+msgstr "Это действие нельзя выполнить для выбранных записей."
+
+msgid "This action is not available."
+msgstr "Это действие недоступно."
+
+msgid "This item cannot be moved."
+msgstr "Этот элемент нельзя переместить."
+
 msgid "This page could not be loaded."
 msgstr "Не удалось загрузить страницу."
 
 msgid "To"
 msgstr "По"
+
+msgid "Total"
+msgstr "Итого"
+
+msgid "Triggered %{event}."
+msgstr "Событие %{event} отправлено."
+
+msgid "Undo"
+msgstr "Отменить"
+
+msgid "Up"
+msgstr "Вверх"
 
 msgid "Updating..."
 msgstr "Обновление..."
@@ -114,39 +237,3 @@ msgstr "У вас нет прав на это действие."
 
 msgid "You are not allowed to view this page."
 msgstr "У вас нет прав на просмотр этой страницы."
-
-msgid "selected"
-msgstr "выбрано"
-
-msgid "%{count} update is syncing."
-msgid_plural "%{count} updates are syncing."
-msgstr[0] "%{count} обновление синхронизируется."
-msgstr[1] "%{count} обновления синхронизируются."
-msgstr[2] "%{count} обновлений синхронизируются."
-
-msgid "Select records first."
-msgstr "Сначала выберите записи."
-
-msgid "This action cannot run on a selection."
-msgstr "Это действие нельзя выполнить для выбранных записей."
-
-msgid "Apply %{label} to the selected records?"
-msgstr "Выполнить «%{label}» для выбранных записей?"
-
-msgid "%{label}: %{count} record succeeded."
-msgid_plural "%{label}: %{count} records succeeded."
-msgstr[0] "%{label}: успешно для %{count} записи."
-msgstr[1] "%{label}: успешно для %{count} записей."
-msgstr[2] "%{label}: успешно для %{count} записей."
-
-msgid "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
-msgid_plural "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
-msgstr[0] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
-msgstr[1] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
-msgstr[2] "%{label}: успешно %{ok}, с ошибкой %{count}: %{reasons}"
-
-msgid "Could not load the options."
-msgstr "Не удалось загрузить варианты."
-
-msgid "Search %{label}"
-msgstr "Поиск: %{label}"

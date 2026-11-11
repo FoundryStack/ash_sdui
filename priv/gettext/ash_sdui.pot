@@ -2,13 +2,60 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "ASC"
+msgid "%{count} selected"
+msgid_plural "%{count} selected"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%{count} update is syncing."
+msgid_plural "%{count} updates are syncing."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%{label}: %{count} record succeeded."
+msgid_plural "%{label}: %{count} records succeeded."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
+msgid_plural "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%{label}: done."
 msgstr ""
 
 msgid "Add %{label}"
 msgstr ""
 
 msgid "Add item"
+msgstr ""
+
+msgid "Add line"
+msgstr ""
+
+msgid "Apply %{label} to the selected records?"
+msgstr ""
+
+msgid "Are you sure?"
+msgstr ""
+
+msgid "ASC"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Changed at %{at}: reload the form"
+msgstr ""
+
+msgid "Changed by %{by} at %{at}: reload the form"
+msgstr ""
+
+msgid "Changed by %{by}: reload the form"
+msgstr ""
+
+msgid "Changed by someone else: reload the form"
 msgstr ""
 
 msgid "Choose %{label}"
@@ -20,13 +67,16 @@ msgstr ""
 msgid "Could not delete record."
 msgstr ""
 
+msgid "Could not load the options."
+msgstr ""
+
 msgid "Could not refresh %{binding}."
 msgstr ""
 
 msgid "Could not refresh view."
 msgstr ""
 
-msgid "DESC"
+msgid "Delete selected"
 msgstr ""
 
 msgid "Deleted."
@@ -35,10 +85,25 @@ msgstr ""
 msgid "Deleting..."
 msgstr ""
 
+msgid "DESC"
+msgstr ""
+
+msgid "Document open for editing: %{names}"
+msgstr ""
+
+msgid "Down"
+msgstr ""
+
 msgid "From"
 msgstr ""
 
 msgid "Hidden"
+msgstr ""
+
+msgid "Intent could not be executed."
+msgstr ""
+
+msgid "Items cannot be dropped on %{label}."
 msgstr ""
 
 msgid "Nested relationship"
@@ -56,7 +121,13 @@ msgstr ""
 msgid "No records"
 msgstr ""
 
+msgid "Not available"
+msgstr ""
+
 msgid "Offline"
+msgstr ""
+
+msgid "Paste rows (%{columns}), tab separated"
 msgstr ""
 
 msgid "Previous"
@@ -71,7 +142,19 @@ msgstr ""
 msgid "Refreshing..."
 msgstr ""
 
+msgid "Remove"
+msgstr ""
+
+msgid "Remove line"
+msgstr ""
+
 msgid "Reset"
+msgstr ""
+
+msgid "Row %{number}: %{message}"
+msgstr ""
+
+msgid "Running..."
 msgstr ""
 
 msgid "Save"
@@ -86,6 +169,21 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+msgid "Search %{label}"
+msgstr ""
+
+msgid "Select records first."
+msgstr ""
+
+msgid "selected"
+msgstr ""
+
+msgid "Set %{label}"
+msgstr ""
+
+msgid "Someone"
+msgstr ""
+
 msgid "Something went wrong. Please try again."
 msgstr ""
 
@@ -95,10 +193,31 @@ msgstr ""
 msgid "The record was not found."
 msgstr ""
 
+msgid "This action cannot run on a selection."
+msgstr ""
+
+msgid "This action is not available."
+msgstr ""
+
+msgid "This item cannot be moved."
+msgstr ""
+
 msgid "This page could not be loaded."
 msgstr ""
 
 msgid "To"
+msgstr ""
+
+msgid "Total"
+msgstr ""
+
+msgid "Triggered %{event}."
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+msgid "Up"
 msgstr ""
 
 msgid "Updating..."
@@ -111,37 +230,4 @@ msgid "You are not allowed to do that."
 msgstr ""
 
 msgid "You are not allowed to view this page."
-msgstr ""
-
-msgid "selected"
-msgstr ""
-
-msgid "%{count} update is syncing."
-msgid_plural "%{count} updates are syncing."
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "Select records first."
-msgstr ""
-
-msgid "This action cannot run on a selection."
-msgstr ""
-
-msgid "Apply %{label} to the selected records?"
-msgstr ""
-
-msgid "%{label}: %{count} record succeeded."
-msgid_plural "%{label}: %{count} records succeeded."
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
-msgid_plural "%{label}: %{ok} succeeded, %{count} failed: %{reasons}"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "Could not load the options."
-msgstr ""
-
-msgid "Search %{label}"
 msgstr ""

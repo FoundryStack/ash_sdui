@@ -4,6 +4,7 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
   import Phoenix.LiveView
 
   alias AshSDUI.Intent
+  alias AshSDUI.I18n
   alias AshSDUI.LiveResource.ActionIntent
   alias AshSDUI.LiveResource.Runtime
   alias AshSDUI.Runtime.State, as: RuntimeState
@@ -39,7 +40,7 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
             reason: reason
           })
         end)
-        |> put_flash(:error, "Intent could not be executed.")
+        |> put_flash(:error, I18n.t("Intent could not be executed."))
     end
   end
 
@@ -76,7 +77,7 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
 
   defp apply_command(_owner, socket, %{type: :event, meta: %{event: event}, payload: payload}) do
     socket
-    |> put_flash(:info, "Triggered #{event}.")
+    |> put_flash(:info, I18n.t("Triggered %{event}.", event: event))
     |> update_runtime_state(fn state ->
       %{state | assigns: Map.put(state.assigns || %{}, :last_event, payload)}
     end)

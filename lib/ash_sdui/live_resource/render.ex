@@ -69,7 +69,9 @@ defmodule AshSDUI.LiveResource.Render do
         class="alert alert-warning"
         data-testid="presence-banner"
       >
-        Document open for editing: {Enum.map_join(@ash_sdui_presences, ", ", & &1.name)}
+        {I18n.t("Document open for editing: %{names}",
+          names: Enum.map_join(@ash_sdui_presences, ", ", & &1.name)
+        )}
       </div>
       <AshSDUI.Components.IntentBar.render
         :if={@form_intents != []}

@@ -78,6 +78,14 @@ defmodule AshSDUI.TestFixtures.Ticket do
       placement: :form,
       target: {:ash_action, :assign}
     )
+
+    ui_intent(:relabel,
+      label: "Relabel",
+      placement: :form,
+      target: {:ash_action, :relabel}
+    )
+
+    ui_intent(:ping, label: "Ping", target: {:event, "ping"})
   end
 
   attributes do
@@ -140,6 +148,13 @@ defmodule AshSDUI.TestFixtures.Ticket do
       require_atomic?(false)
       argument(:person, :string, allow_nil?: false)
       change(set_attribute(:assignee, arg(:person)))
+    end
+
+    update :relabel do
+      require_atomic?(false)
+      argument(:assignee, :string, allow_nil?: false)
+      argument(:status, :atom, constraints: [one_of: [:open, :closed]])
+      change(set_attribute(:assignee, arg(:assignee)))
     end
   end
 end

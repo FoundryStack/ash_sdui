@@ -49,6 +49,15 @@ defmodule AshSDUI.LiveResource.ActionIntentTest do
     assert Ash.get!(Ticket, ticket.id).assignee == "ann"
   end
 
+  test "dialog fields take required from an argument that shares an attribute's name", %{
+    ticket: ticket
+  } do
+    socket = ticket |> mount() |> intent("relabel", ticket)
+    fields = Map.new(dialog(socket).fields, &{&1.name, &1.required})
+
+    assert fields == %{assignee: true, status: false}
+  end
+
   test "cancel closes the dialog without running the action", %{ticket: ticket} do
     socket = ticket |> mount() |> intent("close", ticket) |> event("intent_cancel", %{})
 

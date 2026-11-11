@@ -27,6 +27,7 @@ defmodule AshSDUI.Components.LineItems do
 
   alias AshSDUI.Components.FieldInput
   alias AshSDUI.FieldRules
+  alias AshSDUI.I18n
 
   attr(:form, :any, required: true)
   attr(:nested_form, :map, required: true)
@@ -68,33 +69,66 @@ defmodule AshSDUI.Components.LineItems do
       |> assign(:scope, scope)
 
     ~H"""
-    <section id={@id} class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4" phx-hook={@config[:hook]} data-line-items={@name}>
+    <section
+      id={@id}
+      class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4"
+      phx-hook={@config[:hook]}
+      data-line-items={@name}
+    >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="text-sm font-semibold">{@nested_form.label}</h3>
         <div class="flex items-center gap-2">
-          <span :if={!@editable? && @reason} class="badge badge-warning" data-testid={"#{@id}-locked"}>{@reason}</span>
-          <button :if={@undo?} type="button" id={"#{@id}-undo"} class="btn btn-ghost btn-sm" phx-click="line_items_undo" phx-value-line_items={@name}>
-            Undo
+          <span :if={!@editable? && @reason} class="badge badge-warning" data-testid={"#{@id}-locked"}>
+            {@reason}
+          </span>
+          <button
+            :if={@undo?}
+            type="button"
+            id={"#{@id}-undo"}
+            class="btn btn-ghost btn-sm"
+            phx-click="line_items_undo"
+            phx-value-line_items={@name}
+          >
+            {I18n.t("Undo")}
           </button>
-          <button :if={@editable? && @nested_form.allow_add?} type="button" id={"#{@id}-add"} class="btn btn-outline btn-sm" phx-click="line_items_add" phx-value-line_items={@name}>
-            Add line
+          <button
+            :if={@editable? && @nested_form.allow_add?}
+            type="button"
+            id={"#{@id}-add"}
+            class="btn btn-outline btn-sm"
+            phx-click="line_items_add"
+            phx-value-line_items={@name}
+          >
+            {I18n.t("Add line")}
           </button>
         </div>
       </div>
 
-      <div :if={@editable? && @selected != []} class="flex flex-wrap items-end gap-2 rounded-box bg-base-200 p-2" id={"#{@id}-bulk"}>
-        <span class="text-sm">{length(@selected)} selected</span>
+      <div
+        :if={@editable? && @selected != []}
+        class="flex flex-wrap items-end gap-2 rounded-box bg-base-200 p-2"
+        id={"#{@id}-bulk"}
+      >
+        <span class="text-sm">
+          {I18n.tn("%{count} selected", "%{count} selected", length(@selected))}
+        </span>
         <label :for={field <- @bulk_fields} class="flex flex-col text-xs">
           {field.label}
           <FieldInput.render
             form={Phoenix.Component.to_form(%{}, as: "ash_sdui_bulk[#{@name}]")}
-            field={%{field | prompt: "Set #{field.label}"}}
+            field={%{field | prompt: I18n.t("Set %{label}", label: field.label)}}
             class="input-sm select-sm"
             input_attrs={[{"phx-change", "line_items_bulk"}, {"phx-debounce", "blur"}]}
           />
         </label>
-        <button type="button" id={"#{@id}-bulk-delete"} class="btn btn-error btn-outline btn-sm" phx-click="line_items_bulk_delete" phx-value-line_items={@name}>
-          Delete selected
+        <button
+          type="button"
+          id={"#{@id}-bulk-delete"}
+          class="btn btn-error btn-outline btn-sm"
+          phx-click="line_items_bulk_delete"
+          phx-value-line_items={@name}
+        >
+          {I18n.t("Delete selected")}
         </button>
       </div>
 
@@ -112,7 +146,12 @@ defmodule AshSDUI.Components.LineItems do
             <.inputs_for :let={row} field={@form[@name]} skip_hidden>
               <tr id={"#{@id}-row-#{row.index}"} data-row={row.index}>
                 <td>
-                  <input :for={{key, value} <- row.hidden} type="hidden" name={"#{row.name}[#{key}]"} value={hidden_value(value)} />
+                  <input
+                    :for={{key, value} <- row.hidden}
+                    type="hidden"
+                    name={"#{row.name}[#{key}]"}
+                    value={hidden_value(value)}
+                  />
                   <input
                     type="checkbox"
                     id={"#{@id}-select-#{row.index}"}
@@ -152,7 +191,7 @@ defmodule AshSDUI.Components.LineItems do
                     phx-click="line_items_remove"
                     phx-value-line_items={@name}
                     phx-value-index={row.index}
-                    aria-label="Remove line"
+                    aria-label={I18n.t("Remove line")}
                   >
                     &times;
                   </button>
@@ -166,7 +205,11 @@ defmodule AshSDUI.Components.LineItems do
               <td :for={field <- @columns} class="text-right tabular-nums" data-col={field.name}>
                 {format(Map.get(@totals, field.name))}
               </td>
-              <td :for={{col, _label} <- @computed} class="text-right font-semibold tabular-nums" data-col={col}>
+              <td
+                :for={{col, _label} <- @computed}
+                class="text-right font-semibold tabular-nums"
+                data-col={col}
+              >
                 {format(Map.get(@totals, col))}
               </td>
               <td></td>
@@ -177,7 +220,9 @@ defmodule AshSDUI.Components.LineItems do
 
       <div :if={@editable? && @config[:paste]} class="space-y-2">
         <label class="text-xs text-base-content/70" for={"#{@id}-paste"}>
-          Paste rows ({Enum.map_join(@config[:paste], ", ", &to_string/1)}), tab separated
+          {I18n.t("Paste rows (%{columns}), tab separated",
+            columns: Enum.map_join(@config[:paste], ", ", &to_string/1)
+          )}
         </label>
         <textarea
           id={"#{@id}-paste"}
@@ -187,7 +232,9 @@ defmodule AshSDUI.Components.LineItems do
           phx-change="line_items_paste"
           phx-debounce="blur"
         ></textarea>
-        <div :for={message <- @report} role="alert" class="alert alert-warning py-1 text-sm">{message}</div>
+        <div :for={message <- @report} role="alert" class="alert alert-warning py-1 text-sm">
+          {message}
+        </div>
       </div>
     </section>
     """

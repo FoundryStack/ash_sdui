@@ -6,7 +6,9 @@ defmodule AshSDUI.Intent do
   declarative definition can be rendered in different component systems.
   """
 
+  alias AshSDUI.Availability
   alias AshSDUI.Context
+  alias AshSDUI.I18n
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.Resource.Info
 
@@ -201,9 +203,11 @@ defmodule AshSDUI.Intent do
   end
 
   @doc """
-  Checks an intent's `available_when` rule against a record: `:ok`,
-  `{:disabled, reason}`, or `:hidden` when the intent declares
-  `unavailable: :hide`. Without a record the rule does not apply.
+  Checks whether an intent can run on a record: its `available_when` rule
+  first, then, for an `{:ash_action, action}` target on an Ash record with a
+  context, the actor's policies (`AshSDUI.Availability.policy/3`). Returns
+  `:ok`, `{:disabled, reason}`, or `:hidden` when the intent declares
+  `unavailable: :hide`. Without a record neither check applies.
   """
   @spec availability(t | struct | map, struct | map | nil, term) ::
           :ok | :hidden | {:disabled, String.t()}
@@ -212,26 +216,39 @@ defmodule AshSDUI.Intent do
   def availability(intent, record, context) when not is_struct(intent, __MODULE__),
     do: availability(resolve(intent), record, context)
 
-  def availability(%__MODULE__{available_when: nil}, _record, _context), do: :ok
-
   def availability(%__MODULE__{}, record, _context) when not is_map(record),
     do: :ok
 
   def availability(%__MODULE__{} = intent, record, context) do
+    case rule(intent, record, context) do
+      :ok -> policy(intent.target, record, context)
+      unavailable -> unavailable
+    end
+    |> hide(intent)
+  end
+
+  defp hide({:disabled, _reason}, %__MODULE__{unavailable: :hide}), do: :hidden
+  defp hide(availability, _intent), do: availability
+
+  defp rule(%__MODULE__{available_when: nil}, _record, _context), do: :ok
+
+  defp rule(intent, record, context) do
     case available(intent.available_when, record, context) do
-      true ->
-        :ok
-
-      _unavailable when intent.unavailable == :hide ->
-        :hidden
-
-      {false, reason} when is_binary(reason) ->
-        {:disabled, reason}
-
-      _false ->
-        {:disabled, intent.unavailable_reason || "Not available"}
+      true -> :ok
+      {false, reason} when is_binary(reason) -> {:disabled, reason}
+      _false -> {:disabled, intent.unavailable_reason || I18n.t("Not available")}
     end
   end
+
+  defp policy({:ash_action, action}, %resource{} = record, context)
+       when is_atom(action) and is_map(context) do
+    if Ash.Resource.Info.resource?(resource),
+      do:
+        Availability.policy({record, action}, Map.get(context, :actor), Map.get(context, :tenant)),
+      else: :ok
+  end
+
+  defp policy(_target, _record, _context), do: :ok
 
   defp available(rule, record, _context) when is_list(rule) do
     Enum.all?(rule, fn {key, allowed} -> Map.get(record, key) in List.wrap(allowed) end)

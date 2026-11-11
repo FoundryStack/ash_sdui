@@ -34,8 +34,14 @@ defmodule AshSDUI.Components.IntentDialog do
             </p>
           </fieldset>
           <div class="modal-action">
-            <button type="button" class="btn btn-ghost" phx-click="intent_cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary" phx-disable-with="Running...">
+            <button type="button" class="btn btn-ghost" phx-click="intent_cancel">
+              {AshSDUI.I18n.t("Cancel")}
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              phx-disable-with={AshSDUI.I18n.t("Running...")}
+            >
               {@dialog.label}
             </button>
           </div>

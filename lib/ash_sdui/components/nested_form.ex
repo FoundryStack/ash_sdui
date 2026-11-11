@@ -61,7 +61,7 @@ defmodule AshSDUI.Components.NestedForm do
                 phx-value-path={child_form.name}
                 phx-value-direction="decrement"
               >
-                Up
+                {I18n.t("Up")}
               </button>
               <button
                 :if={@nested_form.allow_sort? && !@single?}
@@ -71,7 +71,7 @@ defmodule AshSDUI.Components.NestedForm do
                 phx-value-path={child_form.name}
                 phx-value-direction="increment"
               >
-                Down
+                {I18n.t("Down")}
               </button>
               <button
                 :if={@nested_form.allow_remove?}
@@ -80,7 +80,7 @@ defmodule AshSDUI.Components.NestedForm do
                 phx-click="nested_remove_form"
                 phx-value-path={child_form.name}
               >
-                Remove
+                {I18n.t("Remove")}
               </button>
             </div>
           </div>

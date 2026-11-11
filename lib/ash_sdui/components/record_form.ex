@@ -56,7 +56,12 @@ defmodule AshSDUI.Components.RecordForm do
       phx-submit={@submit_event}
       class={["space-y-5", @class]}
     >
-      <div :for={message <- @form_errors} role="alert" class="alert alert-error" data-testid="form-error">
+      <div
+        :for={message <- @form_errors}
+        role="alert"
+        class="alert alert-error"
+        data-testid="form-error"
+      >
         {message}
       </div>
       <%= for field <- @fields do %>
