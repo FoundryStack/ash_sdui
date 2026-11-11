@@ -10,6 +10,8 @@ defmodule AshSDUI.TenantPolicyTest do
   alias AshSDUI.TestFixtures.Secure.Note
   alias AshSDUI.TestFixtures.Secure.NoteUI
 
+  import ExUnit.CaptureLog
+
   defmodule NotesLive do
     use AshSDUI.LiveResource, ui: NoteUI, view: :index, domain: Domain
   end
@@ -88,6 +90,33 @@ defmodule AshSDUI.TenantPolicyTest do
 
       refute Map.has_key?(socket.assigns, :ash_sdui_error)
       assert socket.assigns.form
+    end
+  end
+
+  describe "error display" do
+    test "a forbidden save shows a plain form-level message" do
+      socket = mount(NewNoteLive, @member, "c1")
+
+      assert {:noreply, socket} =
+               NewNoteLive.handle_event("save", %{"note" => %{"title" => "Nope"}}, socket)
+
+      output = html(AshSDUI.LiveResource.render_resource(socket.assigns))
+
+      assert output =~ "You are not allowed to do that."
+      refute output =~ "Ash.Error"
+    end
+
+    test "a failed mount shows a plain message and logs the detail" do
+      log =
+        capture_log(fn ->
+          socket = mount(NoteLive, @admin, "c1", %{"id" => Ash.UUID.generate()})
+          output = html(AshSDUI.LiveResource.render_resource(socket.assigns))
+
+          assert output =~ "This page could not be loaded."
+          refute output =~ "Ash.Error"
+        end)
+
+      assert log =~ "Ash.Error"
     end
   end
 end

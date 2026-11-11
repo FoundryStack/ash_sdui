@@ -5,6 +5,7 @@ defmodule AshSDUI.LiveResource.Subscriptions do
 
   alias AshSDUI.Binding
   alias AshSDUI.LiveResource.Runtime
+  alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.State, as: RuntimeState
 
   def register(socket, view, opts) do
@@ -21,7 +22,9 @@ defmodule AshSDUI.LiveResource.Subscriptions do
     case apply_live_message(owner, socket, message) do
       {:ok, socket} -> {:noreply, socket}
       :ignore -> {:noreply, socket}
-      {:error, reason} -> {:noreply, put_flash(socket, :error, inspect(reason))}
+      {:error, reason} ->
+        Errors.log("AshSDUI could not apply a live update", reason)
+        {:noreply, put_flash(socket, :error, "Could not apply a live update.")}
     end
   end
 

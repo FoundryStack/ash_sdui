@@ -5,6 +5,8 @@ defmodule AshSDUI.Components.RecordForm do
 
   use Phoenix.Component
 
+  alias AshSDUI.Runtime.Errors
+
   def __ash_sdui_component_name__, do: "AshSDUI.RecordForm@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
@@ -30,6 +32,7 @@ defmodule AshSDUI.Components.RecordForm do
   # Hosts with gettext can pass their own translator; the default is a naive
   # interpolation that cannot pluralise or localise.
   attr(:translate_error, :any, default: &__MODULE__.translate_error/1)
+  attr(:form_errors, :list, default: nil)
   slot(:footer)
 
   def render(assigns) do
@@ -37,7 +40,10 @@ defmodule AshSDUI.Components.RecordForm do
       (assigns.fields || AshSDUI.Form.fields(assigns.ui, assigns.action))
       |> Enum.map(&apply_override(&1, Map.get(assigns.field_overrides, &1.name, %{})))
 
-    assigns = assign(assigns, :fields, fields)
+    assigns =
+      assigns
+      |> assign(:fields, fields)
+      |> assign(:form_errors, assigns.form_errors || form_level_errors(assigns.form, fields))
 
     ~H"""
     <form
@@ -46,6 +52,10 @@ defmodule AshSDUI.Components.RecordForm do
       phx-submit={@submit_event}
       class={["space-y-5", @class]}
     >
+      <div :if={@form_errors != []} role="alert" class="alert alert-error">
+        <p :for={message <- @form_errors}>{message}</p>
+      </div>
+
       <%= for field <- @fields do %>
         <fieldset class="fieldset">
           <legend class="fieldset-legend">
@@ -78,6 +88,27 @@ defmodule AshSDUI.Components.RecordForm do
       String.replace(acc, "%{#{key}}", to_string(value))
     end)
   end
+
+  defp form_level_errors(%Phoenix.HTML.Form{source: %{errors: true, source: source}}, fields) do
+    field_names = MapSet.new(fields, & &1.name)
+
+    source
+    |> Map.get(:errors, [])
+    |> List.wrap()
+    |> Enum.reject(&shown_on_field?(&1, field_names))
+    |> Enum.map(&Errors.message/1)
+    |> Enum.uniq()
+  end
+
+  defp form_level_errors(_form, _fields), do: []
+
+  defp shown_on_field?(%{field: field}, field_names) when not is_nil(field),
+    do: MapSet.member?(field_names, field)
+
+  defp shown_on_field?(%{fields: [_ | _] = fields}, field_names),
+    do: Enum.any?(fields, &MapSet.member?(field_names, &1))
+
+  defp shown_on_field?(_error, _field_names), do: false
 
   defp apply_override(field, override) do
     Map.merge(field, Enum.into(override, %{}))

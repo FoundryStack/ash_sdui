@@ -6,6 +6,7 @@ defmodule AshSDUI.LiveResource.Events do
   alias AshSDUI.LiveResource.IntentDispatch
   alias AshSDUI.LiveResource.QueryPatch
   alias AshSDUI.LiveResource.Runtime
+  alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.Query
 
@@ -141,13 +142,19 @@ defmodule AshSDUI.LiveResource.Events do
           |> update_runtime_state(fn state ->
             RuntimeState.rollback_operation(state, :delete, %{reason: reason})
           end)
-          |> put_flash(:error, "Could not delete record.")
+          |> put_flash(:error, delete_error_message(reason))
 
         {:noreply, socket}
     end
   end
 
   def handle(_owner, _event, _params, socket), do: {:noreply, socket}
+
+  defp delete_error_message(reason) do
+    Errors.log("AshSDUI could not delete a record", reason)
+
+    if Errors.forbidden?(reason), do: Errors.message(reason), else: "Could not delete record."
+  end
 
   defp reload_index(
          %{assigns: %{ash_sdui_mode: :index, ash_sdui_view: view, ash_sdui_opts: opts}} = socket

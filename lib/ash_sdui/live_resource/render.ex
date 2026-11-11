@@ -3,13 +3,19 @@ defmodule AshSDUI.LiveResource.Render do
 
   import Phoenix.Component
 
+  alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.RecipeOverrides
 
   def render_error(assigns, reason) do
-    assigns = assign(assigns, :reason, inspect(reason))
+    message =
+      if Errors.forbidden?(reason),
+        do: "You are not allowed to view this page.",
+        else: "This page could not be loaded."
+
+    assigns = assign(assigns, :message, message)
 
     ~H"""
-    <div class="alert alert-error">{@reason}</div>
+    <div role="alert" class="alert alert-error">{@message}</div>
     """
   end
 

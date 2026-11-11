@@ -8,6 +8,7 @@ defmodule AshSDUI.LiveResource.Runtime do
   alias AshSDUI.Context
   alias AshSDUI.LiveResource.Subscriptions
   alias AshSDUI.Runtime.BindingSet
+  alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.Normalize
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.View
@@ -223,6 +224,8 @@ defmodule AshSDUI.LiveResource.Runtime do
       {:ok, socket}
     else
       {:error, reason} ->
+        Errors.log("AshSDUI could not load #{inspect(ui)} #{inspect(mode)}", reason)
+
         if run_opts[:include_ui?] do
           {:ok,
            socket
