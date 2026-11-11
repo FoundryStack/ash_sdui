@@ -63,7 +63,7 @@ defmodule AshSDUI.TreePathRenderingTest do
 
   defp form, do: Phoenix.Component.to_form(%{}, as: :record)
 
-  defp render_via_tree(view, opts \\ []) do
+  defp render_via_tree(view, opts) do
     tree =
       view
       |> GenericResource.to_layout(opts)
