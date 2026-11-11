@@ -4,6 +4,7 @@ defmodule AshSDUI.Components.IntentBar do
   """
 
   use Phoenix.Component
+  alias AshSDUI.I18n
 
   def __ash_sdui_component_name__, do: "AshSDUI.IntentBar@v1"
   def __ash_sdui_fragment__, do: ""
@@ -176,11 +177,11 @@ defmodule AshSDUI.Components.IntentBar do
     end
   end
 
-  defp loading_text(%{style: :destructive}, _label), do: "Deleting..."
-  defp loading_text(%{target: {:ash_action, _}}, _label), do: "Saving..."
+  defp loading_text(%{style: :destructive}, _label), do: I18n.t("Deleting...")
+  defp loading_text(%{target: {:ash_action, _}}, _label), do: I18n.t("Saving...")
   defp loading_text(%{target: {:event, _}}, label), do: "#{label}..."
-  defp loading_text(%{target: {:refresh, _}}, _label), do: "Refreshing..."
-  defp loading_text(%{target: {:select, _}}, _label), do: "Updating..."
-  defp loading_text(%{target: {:workflow, _}}, _label), do: "Updating..."
+  defp loading_text(%{target: {:refresh, _}}, _label), do: I18n.t("Refreshing...")
+  defp loading_text(%{target: {:select, _}}, _label), do: I18n.t("Updating...")
+  defp loading_text(%{target: {:workflow, _}}, _label), do: I18n.t("Updating...")
   defp loading_text(_intent, label), do: "#{label}..."
 end

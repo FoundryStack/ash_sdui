@@ -2,6 +2,7 @@ defmodule AshSDUI.LiveResource.Runtime do
   @moduledoc false
 
   import Phoenix.Component
+  alias AshSDUI.I18n
 
   alias AshSDUI.Binding
   alias AshSDUI.Binding.Loader
@@ -208,6 +209,7 @@ defmodule AshSDUI.LiveResource.Runtime do
 
   defp run(owner, ui, mode, opts, params, session, socket, run_opts) do
     context = context_from(owner, opts, params, session, socket)
+    I18n.put_locale(context.locale)
     view_opts = build_view_opts(owner, mode, opts, params, session, socket, context)
 
     with {:ok, view} <- View.resolve(ui, mode, view_opts),
@@ -448,7 +450,7 @@ defmodule AshSDUI.LiveResource.Runtime do
         end)
 
       {:error, _reason, stale} ->
-        maybe_put_flash(stale, :error, "Could not refresh view.")
+        maybe_put_flash(stale, :error, I18n.t("Could not refresh view."))
     end
   end
 
@@ -479,8 +481,10 @@ defmodule AshSDUI.LiveResource.Runtime do
   defp refresh_binding_name(%{binding: binding}) when is_atom(binding), do: binding
   defp refresh_binding_name(_params), do: nil
 
-  defp refresh_message(%{"binding" => binding}), do: "Refreshed #{binding}."
-  defp refresh_message(_params), do: "Refreshed view."
+  defp refresh_message(%{"binding" => binding}),
+    do: I18n.t("Refreshed %{binding}.", binding: binding)
+
+  defp refresh_message(_params), do: I18n.t("Refreshed view.")
 
   defp maybe_put_flash(%{assigns: %{flash: _}} = socket, level, message),
     do: Phoenix.LiveView.put_flash(socket, level, message)

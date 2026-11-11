@@ -141,7 +141,7 @@ defmodule AshSDUI.LiveResource do
 
   defp after_save(socket, record) do
     return_to = Keyword.get(socket.assigns.ash_sdui_opts, :return_to)
-    socket = put_flash(socket, :info, "Saved.")
+    socket = put_flash(socket, :info, AshSDUI.I18n.t("Saved."))
 
     if return_to do
       push_navigate(socket, to: replace_id(return_to, record))

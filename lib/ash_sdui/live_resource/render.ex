@@ -2,6 +2,7 @@ defmodule AshSDUI.LiveResource.Render do
   @moduledoc false
 
   import Phoenix.Component
+  alias AshSDUI.I18n
 
   alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.RecipeOverrides
@@ -9,8 +10,8 @@ defmodule AshSDUI.LiveResource.Render do
   def render_error(assigns, reason) do
     message =
       if Errors.forbidden?(reason),
-        do: "You are not allowed to view this page.",
-        else: "This page could not be loaded."
+        do: I18n.t("You are not allowed to view this page."),
+        else: I18n.t("This page could not be loaded.")
 
     assigns = assign(assigns, :message, message)
 
@@ -125,7 +126,7 @@ defmodule AshSDUI.LiveResource.Render do
         bindings={@ash_sdui_bindings}
         state={@ash_sdui_state}
         context={@ash_sdui_context}
-        empty_title={@ash_sdui_view.assigns[:empty_state] || "No records"}
+        empty_title={@ash_sdui_view.assigns[:empty_state] || I18n.t("No records")}
         empty_body={@ash_sdui_view.assigns[:empty_state_body]}
         class={@content_class}
       />

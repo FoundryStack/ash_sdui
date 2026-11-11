@@ -4,6 +4,7 @@ defmodule AshSDUI.Components.NestedForm do
   """
 
   use Phoenix.Component
+  alias AshSDUI.I18n
 
   attr(:form, :any, required: true)
   attr(:nested_form, :map, required: true)
@@ -100,16 +101,16 @@ defmodule AshSDUI.Components.NestedForm do
 
   defp add_label(nested_form) do
     if nested_form.style == :single do
-      "Add #{nested_form.label}"
+      I18n.t("Add %{label}", label: nested_form.label)
     else
-      "Add item"
+      I18n.t("Add item")
     end
   end
 
   defp entry_label(nested_form, nil), do: nested_form.label
   defp entry_label(nested_form, index), do: "#{nested_form.label} #{index + 1}"
 
-  defp humanize_mode(nil), do: "Nested relationship"
+  defp humanize_mode(nil), do: I18n.t("Nested relationship")
 
   defp humanize_mode(mode) do
     mode

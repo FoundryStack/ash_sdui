@@ -2,6 +2,7 @@ defmodule AshSDUI.LiveResource.Subscriptions do
   @moduledoc false
 
   import Phoenix.LiveView
+  alias AshSDUI.I18n
 
   alias AshSDUI.Binding
   alias AshSDUI.Binding.Loader
@@ -30,7 +31,7 @@ defmodule AshSDUI.LiveResource.Subscriptions do
 
       {:error, reason} ->
         Errors.log("AshSDUI could not apply a live update", reason)
-        {:noreply, put_flash(socket, :error, "Could not apply a live update.")}
+        {:noreply, put_flash(socket, :error, I18n.t("Could not apply a live update."))}
     end
   end
 
@@ -62,7 +63,7 @@ defmodule AshSDUI.LiveResource.Subscriptions do
           socket
           |> Phoenix.Component.assign(:ash_sdui_state, state)
           |> Phoenix.Component.assign(:ash_sdui_view, view)
-          |> put_flash(:error, "Could not refresh #{binding_name}.")
+          |> put_flash(:error, I18n.t("Could not refresh %{binding}.", binding: binding_name))
       end
     else
       Runtime.refresh_socket(owner, socket, %{})

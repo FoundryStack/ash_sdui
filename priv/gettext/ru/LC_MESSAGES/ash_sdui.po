@@ -1,0 +1,125 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "ASC"
+msgstr "ПО ВОЗР."
+
+msgid "Add %{label}"
+msgstr "Добавить: %{label}"
+
+msgid "Add item"
+msgstr "Добавить элемент"
+
+msgid "Choose %{label}"
+msgstr "Выберите: %{label}"
+
+msgid "Could not apply a live update."
+msgstr "Не удалось применить обновление."
+
+msgid "Could not delete record."
+msgstr "Не удалось удалить запись."
+
+msgid "Could not refresh %{binding}."
+msgstr "Не удалось обновить %{binding}."
+
+msgid "Could not refresh view."
+msgstr "Не удалось обновить представление."
+
+msgid "DESC"
+msgstr "ПО УБЫВ."
+
+msgid "Deleted."
+msgstr "Удалено."
+
+msgid "Deleting..."
+msgstr "Удаление..."
+
+msgid "From"
+msgstr "С"
+
+msgid "Hidden"
+msgstr "Скрыто"
+
+msgid "Nested relationship"
+msgstr "Вложенная связь"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "No activity yet"
+msgstr "Пока нет активности"
+
+msgid "No items"
+msgstr "Нет элементов"
+
+msgid "No records"
+msgstr "Нет записей"
+
+msgid "Offline"
+msgstr "Нет связи"
+
+msgid "Previous"
+msgstr "Назад"
+
+msgid "Refreshed %{binding}."
+msgstr "Обновлено: %{binding}."
+
+msgid "Refreshed view."
+msgstr "Представление обновлено."
+
+msgid "Refreshing..."
+msgstr "Обновление..."
+
+msgid "Reset"
+msgstr "Сбросить"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Saved."
+msgstr "Сохранено."
+
+msgid "Saving..."
+msgstr "Сохранение..."
+
+msgid "Search"
+msgstr "Поиск"
+
+msgid "Something went wrong. Please try again."
+msgstr "Что-то пошло не так. Попробуйте ещё раз."
+
+msgid "Syncing"
+msgstr "Синхронизация"
+
+msgid "The record was not found."
+msgstr "Запись не найдена."
+
+msgid "This page could not be loaded."
+msgstr "Не удалось загрузить страницу."
+
+msgid "To"
+msgstr "По"
+
+msgid "Updating..."
+msgstr "Обновление..."
+
+msgid "Working offline. Showing the last known state."
+msgstr "Нет связи. Показано последнее известное состояние."
+
+msgid "You are not allowed to do that."
+msgstr "У вас нет прав на это действие."
+
+msgid "You are not allowed to view this page."
+msgstr "У вас нет прав на просмотр этой страницы."
+
+msgid "selected"
+msgstr "выбрано"
+
+msgid "%{count} update is syncing."
+msgid_plural "%{count} updates are syncing."
+msgstr[0] "%{count} обновление синхронизируется."
+msgstr[1] "%{count} обновления синхронизируются."
+msgstr[2] "%{count} обновлений синхронизируются."

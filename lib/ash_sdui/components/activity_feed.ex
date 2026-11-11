@@ -4,6 +4,7 @@ defmodule AshSDUI.Components.ActivityFeed do
   """
 
   use Phoenix.Component
+  alias AshSDUI.I18n
 
   def __ash_sdui_component_name__, do: "AshSDUI.ActivityFeed@v1"
   def __ash_sdui_fragment__, do: ""
@@ -11,7 +12,7 @@ defmodule AshSDUI.Components.ActivityFeed do
 
   attr(:items, :list, default: nil)
   attr(:bound_value, :any, default: nil)
-  attr(:empty_title, :string, default: "No activity yet")
+  attr(:empty_title, :string, default: nil)
   attr(:class, :string, default: nil)
 
   def render(assigns) do
@@ -23,7 +24,7 @@ defmodule AshSDUI.Components.ActivityFeed do
       data-testid="activity-feed"
     >
       <%= if @items == [] do %>
-        <AshSDUI.Components.EmptyState.render title={@empty_title} />
+        <AshSDUI.Components.EmptyState.render title={@empty_title || I18n.t("No activity yet")} />
       <% else %>
         <div class="space-y-4">
           <article

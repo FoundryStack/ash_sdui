@@ -4,6 +4,7 @@ defmodule AshSDUI.Components.FieldValue do
   """
 
   use Phoenix.Component
+  alias AshSDUI.I18n
 
   attr(:subject, :any, default: nil)
   attr(:field, :map, required: true)
@@ -38,7 +39,7 @@ defmodule AshSDUI.Components.FieldValue do
 
   defp format_value(nil, field), do: Map.get(field, :empty_state) || "-"
   defp format_value(%Ash.NotLoaded{}, field), do: Map.get(field, :empty_state) || "-"
-  defp format_value(%Ash.ForbiddenField{}, _field), do: "Hidden"
+  defp format_value(%Ash.ForbiddenField{}, _field), do: I18n.t("Hidden")
   defp format_value("", field), do: Map.get(field, :empty_state) || "-"
 
   defp format_value(%DateTime{} = value, %{format: :relative_datetime}),

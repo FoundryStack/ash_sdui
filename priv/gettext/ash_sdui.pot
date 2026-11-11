@@ -1,0 +1,122 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ASC"
+msgstr ""
+
+msgid "Add %{label}"
+msgstr ""
+
+msgid "Add item"
+msgstr ""
+
+msgid "Choose %{label}"
+msgstr ""
+
+msgid "Could not apply a live update."
+msgstr ""
+
+msgid "Could not delete record."
+msgstr ""
+
+msgid "Could not refresh %{binding}."
+msgstr ""
+
+msgid "Could not refresh view."
+msgstr ""
+
+msgid "DESC"
+msgstr ""
+
+msgid "Deleted."
+msgstr ""
+
+msgid "Deleting..."
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "Hidden"
+msgstr ""
+
+msgid "Nested relationship"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "No activity yet"
+msgstr ""
+
+msgid "No items"
+msgstr ""
+
+msgid "No records"
+msgstr ""
+
+msgid "Offline"
+msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Refreshed %{binding}."
+msgstr ""
+
+msgid "Refreshed view."
+msgstr ""
+
+msgid "Refreshing..."
+msgstr ""
+
+msgid "Reset"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Saved."
+msgstr ""
+
+msgid "Saving..."
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+msgid "Syncing"
+msgstr ""
+
+msgid "The record was not found."
+msgstr ""
+
+msgid "This page could not be loaded."
+msgstr ""
+
+msgid "To"
+msgstr ""
+
+msgid "Updating..."
+msgstr ""
+
+msgid "Working offline. Showing the last known state."
+msgstr ""
+
+msgid "You are not allowed to do that."
+msgstr ""
+
+msgid "You are not allowed to view this page."
+msgstr ""
+
+msgid "selected"
+msgstr ""
+
+msgid "%{count} update is syncing."
+msgid_plural "%{count} updates are syncing."
+msgstr[0] ""
+msgstr[1] ""

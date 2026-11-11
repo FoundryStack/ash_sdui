@@ -4,13 +4,14 @@ defmodule AshSDUI.Components.SelectionBar do
   """
 
   use Phoenix.Component
+  alias AshSDUI.I18n
 
   def __ash_sdui_component_name__, do: "AshSDUI.SelectionBar@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
 
   attr(:count, :integer, default: nil)
-  attr(:label, :string, default: "selected")
+  attr(:label, :string, default: nil)
   attr(:class, :string, default: nil)
   slot(:inner_block)
 
@@ -32,7 +33,7 @@ defmodule AshSDUI.Components.SelectionBar do
       data-testid="selection-bar"
     >
       <p class="text-sm font-medium">
-        <span class="font-semibold">{@count}</span> {@label}
+        <span class="font-semibold">{@count}</span> {@label || I18n.t("selected")}
       </p>
       <div class="flex flex-wrap items-center gap-2">
         {render_slot(@inner_block)}

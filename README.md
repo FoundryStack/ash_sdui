@@ -185,6 +185,23 @@ end
 That keeps relationship picking on `ui_field` and inline related-record editing
 on `ui_nested_form`.
 
+## Translations
+
+Built-in strings (flash messages, empty states, buttons, query controls,
+errors) go through one hook. Point it at your Gettext backend:
+
+```elixir
+config :ash_sdui, :gettext, MyAppWeb.Gettext
+```
+
+AshSDUI looks strings up in the `"ash_sdui"` domain and falls back to the
+English msgid when no backend is configured. Copy `priv/gettext/ash_sdui.pot`
+into your gettext directory to translate them; a Russian catalogue ships in
+`priv/gettext/ru/LC_MESSAGES/ash_sdui.po`. `LiveResource` applies the context
+locale (`locale:` option or `session["locale"]`) for the screen's process.
+`label_key` values resolve through the same hook, using the resource's
+`gettext_backend` and `gettext_domain` when set.
+
 For layout authoring, prefer:
 
 - `AshSDUI.Layout.Builder.resource/2` and `resources/3`

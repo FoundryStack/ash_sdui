@@ -100,13 +100,10 @@ defmodule AshSDUI.Resource.Info do
   def resolve_label(%{label_key: key, name: name}, backend_or_module, domain)
       when is_binary(key) do
     {backend, resolved_domain} = resolve_gettext_config(backend_or_module, domain)
-    gettext_mod = Module.concat(["Gettext"])
 
-    if backend && Code.ensure_loaded?(backend) && function_exported?(backend, :lgettext, 4) &&
-         Code.ensure_loaded?(gettext_mod) do
-      apply(gettext_mod, :dgettext, [backend, resolved_domain, key])
-    else
-      to_string(name)
+    case AshSDUI.I18n.resolve_backend(backend) do
+      nil -> to_string(name)
+      backend -> AshSDUI.I18n.dgettext(backend, resolved_domain, key)
     end
   end
 

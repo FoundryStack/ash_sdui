@@ -3,12 +3,14 @@ defmodule AshSDUI.Runtime.Errors do
 
   require Logger
 
+  alias AshSDUI.I18n
+
   @spec message(term) :: String.t()
   def message(reason) do
     case kind(reason) do
-      :forbidden -> "You are not allowed to do that."
-      :not_found -> "The record was not found."
-      :other -> "Something went wrong. Please try again."
+      :forbidden -> I18n.t("You are not allowed to do that.")
+      :not_found -> I18n.t("The record was not found.")
+      :other -> I18n.t("Something went wrong. Please try again.")
     end
   end
 

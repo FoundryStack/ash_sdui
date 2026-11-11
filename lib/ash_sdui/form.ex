@@ -572,7 +572,9 @@ defmodule AshSDUI.Form do
   defp maybe_sort_options(query, sort), do: Ash.Query.sort(query, sort)
 
   defp default_prompt(field, resource_or_ui) do
-    "Choose #{String.downcase(Info.resolve_label(field, resource_or_ui))}"
+    AshSDUI.I18n.t("Choose %{label}",
+      label: String.downcase(Info.resolve_label(field, resource_or_ui))
+    )
   end
 
   defp default_relationship_widget(%{type: type}) when type in [:belongs_to, :has_one],

@@ -4,6 +4,7 @@ defmodule AshSDUI.Components.RecordForm do
   """
 
   use Phoenix.Component
+  alias AshSDUI.I18n
 
   alias AshSDUI.Runtime.Errors
 
@@ -28,9 +29,7 @@ defmodule AshSDUI.Components.RecordForm do
   # hosts need one to target the form from tests.
   attr(:id, :string, default: nil)
   attr(:show_default_footer, :boolean, default: true)
-  attr(:submit_label, :string, default: "Save")
-  # Hosts with gettext can pass their own translator; the default is a naive
-  # interpolation that cannot pluralise or localise.
+  attr(:submit_label, :string, default: nil)
   attr(:translate_error, :any, default: &__MODULE__.translate_error/1)
   attr(:form_errors, :list, default: nil)
   slot(:footer)
@@ -79,8 +78,8 @@ defmodule AshSDUI.Components.RecordForm do
       <% end %>
 
       <div :if={@footer == [] and @show_default_footer} class="flex justify-end">
-        <button type="submit" class="btn btn-primary" phx-disable-with="Saving...">
-          {@submit_label}
+        <button type="submit" class="btn btn-primary" phx-disable-with={I18n.t("Saving...")}>
+          {@submit_label || I18n.t("Save")}
         </button>
       </div>
     </form>
@@ -88,9 +87,7 @@ defmodule AshSDUI.Components.RecordForm do
   end
 
   def translate_error({msg, opts}) do
-    Enum.reduce(opts, msg, fn {key, value}, acc ->
-      String.replace(acc, "%{#{key}}", to_string(value))
-    end)
+    I18n.t(msg, opts)
   end
 
   defp form_level_errors(%Phoenix.HTML.Form{source: %{errors: true, source: source}}, fields) do

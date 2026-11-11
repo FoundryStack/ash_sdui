@@ -2,6 +2,7 @@ defmodule AshSDUI.LiveResource.Events do
   @moduledoc false
 
   import Phoenix.LiveView
+  alias AshSDUI.I18n
 
   alias AshSDUI.LiveResource.IntentDispatch
   alias AshSDUI.LiveResource.QueryPatch
@@ -135,7 +136,7 @@ defmodule AshSDUI.LiveResource.Events do
          :ok <- Ash.destroy(record, ash_opts) do
       socket =
         socket
-        |> put_flash(:info, "Deleted.")
+        |> put_flash(:info, I18n.t("Deleted."))
         |> reload_index()
         |> update_runtime_state(fn state -> RuntimeState.complete_operation(state, :delete) end)
 
@@ -158,7 +159,9 @@ defmodule AshSDUI.LiveResource.Events do
   defp delete_error_message(reason) do
     Errors.log("AshSDUI could not delete a record", reason)
 
-    if Errors.forbidden?(reason), do: Errors.message(reason), else: "Could not delete record."
+    if Errors.forbidden?(reason),
+      do: Errors.message(reason),
+      else: I18n.t("Could not delete record.")
   end
 
   defp reload_index(

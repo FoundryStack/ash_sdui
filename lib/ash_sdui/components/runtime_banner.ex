@@ -8,6 +8,7 @@ defmodule AshSDUI.Components.RuntimeBanner do
   """
 
   use Phoenix.Component
+  alias AshSDUI.I18n
 
   alias AshSDUI.Runtime.State
 
@@ -36,7 +37,7 @@ defmodule AshSDUI.Components.RuntimeBanner do
       </div>
 
       <div :if={@offline?} class="alert alert-warning py-2 text-sm">
-        <span>Working offline. Showing the last known state.</span>
+        <span>{I18n.t("Working offline. Showing the last known state.")}</span>
       </div>
 
       <div :if={@last_error} class="alert alert-error py-2 text-sm">
@@ -46,8 +47,8 @@ defmodule AshSDUI.Components.RuntimeBanner do
     """
   end
 
-  defp pending_message(1), do: "1 update is syncing."
-  defp pending_message(count), do: "#{count} updates are syncing."
+  defp pending_message(count),
+    do: I18n.tn("%{count} update is syncing.", "%{count} updates are syncing.", count)
 
   defp error_message(%{reason: reason}) when is_binary(reason), do: reason
   defp error_message(%{reason: reason}), do: inspect(reason)

@@ -4,6 +4,7 @@ defmodule AshSDUI.Components.RecordList do
   """
 
   use Phoenix.Component
+  alias AshSDUI.I18n
   alias AshSDUI.Runtime.State
 
   def __ash_sdui_component_name__, do: "AshSDUI.RecordList@v1"
@@ -18,7 +19,7 @@ defmodule AshSDUI.Components.RecordList do
   attr(:bindings, :map, default: %{})
   attr(:state, :any, default: nil)
   attr(:context, :any, default: nil)
-  attr(:empty_title, :string, default: "No records")
+  attr(:empty_title, :string, default: nil)
   attr(:empty_body, :string, default: nil)
   attr(:class, :string, default: nil)
 
@@ -38,8 +39,8 @@ defmodule AshSDUI.Components.RecordList do
     ~H"""
     <div class={["space-y-4", @class]}>
       <div :if={@loading? || @offline?} class="flex flex-wrap gap-2 text-sm">
-        <span :if={@loading?} class="badge badge-info badge-outline">Syncing</span>
-        <span :if={@offline?} class="badge badge-warning badge-outline">Offline</span>
+        <span :if={@loading?} class="badge badge-info badge-outline">{I18n.t("Syncing")}</span>
+        <span :if={@offline?} class="badge badge-warning badge-outline">{I18n.t("Offline")}</span>
       </div>
 
       <.query_controls :if={@query} query={@query} filter_fields={@filter_fields} />
@@ -58,7 +59,10 @@ defmodule AshSDUI.Components.RecordList do
             </table>
           </div>
         <% else %>
-          <AshSDUI.Components.EmptyState.render title={@empty_title} body={@empty_body} />
+          <AshSDUI.Components.EmptyState.render
+            title={@empty_title || I18n.t("No records")}
+            body={@empty_body}
+          />
         <% end %>
       <% else %>
         <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
@@ -135,12 +139,12 @@ defmodule AshSDUI.Components.RecordList do
     <form phx-change="query" class="rounded-box border border-base-300 bg-base-100 p-4">
       <div class="grid gap-3 md:grid-cols-[minmax(0,2fr)_repeat(auto-fit,minmax(12rem,1fr))_auto] md:items-end">
         <label :if={@query.search_fields != []} class="form-control">
-          <span class="label-text text-sm font-medium">Search</span>
+          <span class="label-text text-sm font-medium">{I18n.t("Search")}</span>
           <input
             type="text"
             name="search"
             value={@query.search || ""}
-            placeholder="Search"
+            placeholder={I18n.t("Search")}
             class="input input-bordered w-full"
           />
         </label>
@@ -153,7 +157,7 @@ defmodule AshSDUI.Components.RecordList do
               </span>
               <div class="grid grid-cols-2 gap-2">
                 <label class="form-control">
-                  <span class="label-text text-xs text-base-content/60">From</span>
+                  <span class="label-text text-xs text-base-content/60">{I18n.t("From")}</span>
                   <input
                     type="datetime-local"
                     name={"filters[#{field.name}][from]"}
@@ -163,7 +167,7 @@ defmodule AshSDUI.Components.RecordList do
                   />
                 </label>
                 <label class="form-control">
-                  <span class="label-text text-xs text-base-content/60">To</span>
+                  <span class="label-text text-xs text-base-content/60">{I18n.t("To")}</span>
                   <input
                     type="datetime-local"
                     name={"filters[#{field.name}][to]"}
@@ -190,7 +194,9 @@ defmodule AshSDUI.Components.RecordList do
         <% end %>
 
         <div class="flex items-center gap-2 md:justify-end">
-          <button type="button" phx-click="reset_query" class="btn btn-ghost btn-sm">Reset</button>
+          <button type="button" phx-click="reset_query" class="btn btn-ghost btn-sm">
+            {I18n.t("Reset")}
+          </button>
         </div>
       </div>
     </form>
@@ -214,7 +220,7 @@ defmodule AshSDUI.Components.RecordList do
           class="btn btn-ghost btn-sm"
           disabled={(@query.offset || 0) <= 0}
         >
-          Previous
+          {I18n.t("Previous")}
         </button>
         <button
           type="button"
@@ -223,7 +229,7 @@ defmodule AshSDUI.Components.RecordList do
           class="btn btn-ghost btn-sm"
           disabled={@record_count < (@query.limit || 0)}
         >
-          Next
+          {I18n.t("Next")}
         </button>
       </div>
     </div>
@@ -242,8 +248,8 @@ defmodule AshSDUI.Components.RecordList do
   end
 
   defp sort_indicator(nil, _field), do: ""
-  defp sort_indicator(%{sort: [{field, :desc} | _]}, field), do: "DESC"
-  defp sort_indicator(%{sort: [{field, _} | _]}, field), do: "ASC"
+  defp sort_indicator(%{sort: [{field, :desc} | _]}, field), do: I18n.t("DESC")
+  defp sort_indicator(%{sort: [{field, _} | _]}, field), do: I18n.t("ASC")
   defp sort_indicator(_, _field), do: ""
 
   defp show_pagination?(nil, _records), do: false
