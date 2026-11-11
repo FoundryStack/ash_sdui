@@ -8,7 +8,7 @@ defmodule AshSDUI.OptimisticLockTest do
   @lock OptimisticLock.config(version: :version, by: :editor, at: :updated_at)
 
   setup do
-    Ash.DataLayer.Ets.stop(Doc)
+    AshSDUI.TestHelper.stop_ets(Doc)
     {:ok, doc: Ash.create!(Doc, %{title: "One", editor: "ann"})}
   end
 
