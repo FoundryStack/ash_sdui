@@ -1,7 +1,8 @@
 defmodule AshSDUI.Components.RuntimeBanner do
   @moduledoc """
   Surfaces runtime state that is not part of the record itself: in-flight
-  optimistic updates, offline mode, and the last error.
+  optimistic updates, offline mode, and the last error. Error reasons that
+  are not strings show as a plain message, never as raw terms.
 
   Extracted from `AshSDUI.LiveResource.Render` so that the tree path renders it
   too, and so hosts can override or skip it like any other node.
@@ -50,6 +51,6 @@ defmodule AshSDUI.Components.RuntimeBanner do
   defp pending_message(count), do: "#{count} updates are syncing."
 
   defp error_message(%{reason: reason}) when is_binary(reason), do: reason
-  defp error_message(%{reason: reason}), do: inspect(reason)
-  defp error_message(reason), do: inspect(reason)
+  defp error_message(%{reason: :validation_error}), do: "Not saved. Check the highlighted fields."
+  defp error_message(_error), do: "Something went wrong. Try again."
 end

@@ -56,7 +56,9 @@ defmodule AshSDUI.RuntimeBannerTest do
     assert render_component(&RuntimeBanner.render/1, %{state: %{pending: %{save: true}}}) =~
              "1 update is syncing."
 
-    assert render_component(&RuntimeBanner.render/1, %{state: %{pending: %{save: true, sync: true}}}) =~
+    assert render_component(&RuntimeBanner.render/1, %{
+             state: %{pending: %{save: true, sync: true}}
+           }) =~
              "2 updates are syncing."
   end
 
@@ -71,6 +73,26 @@ defmodule AshSDUI.RuntimeBannerTest do
       render_component(&RuntimeBanner.render/1, %{state: %{errors: %{save: %{reason: "boom"}}}})
 
     assert html =~ "boom"
+  end
+
+  test "shows a plain message for a failed save, not the raw reason" do
+    html =
+      render_component(&RuntimeBanner.render/1, %{
+        state: %{errors: %{save: %{reason: :validation_error}}}
+      })
+
+    assert html =~ "Not saved. Check the highlighted fields."
+    refute html =~ "validation_error"
+  end
+
+  test "shows a generic message for reasons that are not strings" do
+    html =
+      render_component(&RuntimeBanner.render/1, %{
+        state: %{errors: %{delete: %{reason: {:error, %RuntimeError{message: "db down"}}}}}
+      })
+
+    assert html =~ "Something went wrong. Try again."
+    refute html =~ "RuntimeError"
   end
 
   test "the tree path renders the banner" do

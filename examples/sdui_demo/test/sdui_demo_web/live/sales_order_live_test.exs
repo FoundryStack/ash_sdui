@@ -420,6 +420,14 @@ defmodule SduiDemoWeb.Live.SalesOrderLiveTest do
       assert view |> element("[data-testid=form-error]") |> render() =~
                ~r/Changed by Petrov at \d{4}-\d\d-\d\d \d\d:\d\d: reload the form/
 
+      assert has_element?(
+               view,
+               "[data-testid=runtime-banner]",
+               "Not saved. Check the highlighted fields."
+             )
+
+      refute render(view) =~ "validation_error"
+
       assert reload(order).customer == "Globex"
     end
 
