@@ -171,6 +171,11 @@ Supported behavioral metadata:
 - `forbidden`: how a denial by the actor's policies is shown (`:disable` or
   `:hide`); default `config :ash_sdui, :forbidden`, then `unavailable`
 
+Intent controls rendered by `AshSDUI.Components.IntentBar` carry a stable
+`data-action` for tests and tooling: `"<prefix>.<intent>"` when the UI module
+sets `action_prefix` in its `sdui` block, else `"sdui:<intent>"`. Custom intent
+components get the same value from `AshSDUI.Intent.data_action/2`.
+
 ## Runtime contract fields
 
 Shared runtime values:

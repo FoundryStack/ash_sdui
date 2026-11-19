@@ -95,6 +95,20 @@ defmodule AshSDUI.Intent do
   end
 
   @doc """
+  Returns the `data-action` value of an intent's control: `"<prefix>.<intent>"`
+  when the UI module declares `action_prefix`, else `"sdui:<intent>"`.
+  """
+  @spec data_action(t | map | atom, module | nil) :: String.t()
+  def data_action(%{name: name}, ui), do: data_action(name, ui)
+
+  def data_action(name, ui) when is_atom(name) do
+    case ui_module(ui) && Info.action_prefix(ui) do
+      prefix when is_binary(prefix) -> "#{prefix}.#{name}"
+      _none -> "sdui:#{name}"
+    end
+  end
+
+  @doc """
   Executes an intent target when possible, otherwise returns a normalized runtime
   instruction tuple.
   """

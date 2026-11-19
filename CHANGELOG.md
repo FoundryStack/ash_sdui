@@ -20,6 +20,10 @@
 - `AshSDUI.Intent` carries the `resource` and `ui` it was resolved from, so
   `AshSDUI.Intent.availability(intent, nil, context)` knows which resource to
   ask.
+- `AshSDUI.Components.IntentBar` controls carry `data-action`: `"<prefix>.<intent>"`
+  when the UI module's `sdui` block sets `action_prefix "<prefix>"`, else
+  `"sdui:<intent>"`. `AshSDUI.Intent.data_action/2` returns the same value for
+  custom intent components.
 
 ## 0.4.0
 

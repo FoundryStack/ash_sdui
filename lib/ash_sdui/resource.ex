@@ -367,6 +367,11 @@ defmodule AshSDUI.Resource do
         doc: "The Ash resource this UI module annotates (used in standalone mode)"
       ],
       gettext_backend: [type: :atom, doc: "Gettext backend module for resolving label_key values"],
+      action_prefix: [
+        type: :string,
+        doc:
+          "Prefix of the `data-action` attribute of this module's intent controls: `\"<prefix>.<intent>\"`; without it the attribute is `\"sdui:<intent>\"`"
+      ],
       gettext_domain: [
         type: :string,
         default: "sdui",

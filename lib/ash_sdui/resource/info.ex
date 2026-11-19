@@ -23,6 +23,11 @@ defmodule AshSDUI.Resource.Info do
     Spark.Dsl.Extension.get_opt(module, [:sdui], :gettext_backend, nil)
   end
 
+  @doc "Returns the `data-action` prefix of the module's intent controls, or nil."
+  def action_prefix(module) do
+    Spark.Dsl.Extension.get_opt(module, [:sdui], :action_prefix, nil)
+  end
+
   @doc "Returns the configured gettext domain (default: \"sdui\")."
   def gettext_domain(module) do
     Spark.Dsl.Extension.get_opt(module, [:sdui], :gettext_domain, "sdui")

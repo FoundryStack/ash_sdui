@@ -87,6 +87,7 @@ defmodule AshSDUI.Components.IntentBar do
         )
       )
       |> assign(:label, label)
+      |> assign(:data_action, Intent.data_action(assigns.intent.name, assigns.ui))
 
     ~H"""
     <Unavailable.tip
@@ -100,6 +101,7 @@ defmodule AshSDUI.Components.IntentBar do
         override={@override}
         label={@label}
         presentation={@presentation}
+        data_action={@data_action}
       />
     </Unavailable.tip>
     <.control
@@ -109,6 +111,7 @@ defmodule AshSDUI.Components.IntentBar do
       override={@override}
       label={@label}
       presentation={@presentation}
+      data_action={@data_action}
     />
     """
   end
@@ -118,6 +121,7 @@ defmodule AshSDUI.Components.IntentBar do
   attr(:override, :map, default: %{})
   attr(:label, :string, required: true)
   attr(:presentation, :map, required: true)
+  attr(:data_action, :string, required: true)
 
   defp control(assigns) do
     assigns =
@@ -135,6 +139,7 @@ defmodule AshSDUI.Components.IntentBar do
               patch={@presentation.to}
               class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
               aria-disabled={to_string(not @enabled?)}
+              data-action={@data_action}
             >
               {@label}
             </.link>
@@ -143,6 +148,7 @@ defmodule AshSDUI.Components.IntentBar do
               navigate={@presentation.to}
               class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
               aria-disabled={to_string(not @enabled?)}
+              data-action={@data_action}
             >
               {@label}
             </.link>
@@ -158,6 +164,7 @@ defmodule AshSDUI.Components.IntentBar do
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}
           data-disabled-reason={@presentation.reason}
+          data-action={@data_action}
         >
           {@label}
         </button>
@@ -169,6 +176,7 @@ defmodule AshSDUI.Components.IntentBar do
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}
           data-disabled-reason={@presentation.reason}
+          data-action={@data_action}
         >
           {@label}
         </button>
@@ -184,6 +192,7 @@ defmodule AshSDUI.Components.IntentBar do
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}
           data-disabled-reason={@presentation.reason}
+          data-action={@data_action}
         >
           {@label}
         </button>
