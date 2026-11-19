@@ -3,7 +3,7 @@ defmodule AshSDUI.Binding.Update do
 
   alias AshSDUI.Binding
 
-  @type reread :: (term, [term] -> {:ok, [term]} | {:error, term})
+  @type reread :: Binding.reread()
 
   @spec apply_update(Binding.t(), term, term, reread | nil) :: {:ok, term, map} | {:error, term}
   def apply_update(%Binding{} = binding, current, message, reread \\ nil) do

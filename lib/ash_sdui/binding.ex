@@ -32,6 +32,9 @@ defmodule AshSDUI.Binding do
     subscription: nil
   ]
 
+  @typedoc "Rereads changed items from Ash before a live update applies them."
+  @type reread :: (term, [term] -> {:ok, [term]} | {:error, term})
+
   @type t :: %__MODULE__{
           name: atom,
           source: term,
@@ -70,7 +73,7 @@ defmodule AshSDUI.Binding do
     do: Subscription.subscription_specs(bindings, opts)
 
   @doc "Normalizes an incoming live update and applies it to the current binding value."
-  @spec apply_update(t, term, term, Update.reread() | nil) :: {:ok, term, map} | {:error, term}
+  @spec apply_update(t, term, term, reread() | nil) :: {:ok, term, map} | {:error, term}
   def apply_update(%__MODULE__{} = binding, current, message, reread \\ nil),
     do: Update.apply_update(binding, current, message, reread)
 

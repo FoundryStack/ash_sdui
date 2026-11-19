@@ -75,7 +75,7 @@ defmodule AshSDUI.Layout do
   end
 
   defmodule LayoutDef do
-    @moduledoc false
+    @moduledoc "A named layout and its root node, as returned by `AshSDUI.Layout.fetch/2`."
     defstruct [:name, :root]
 
     @type t :: %__MODULE__{

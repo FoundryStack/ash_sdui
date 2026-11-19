@@ -17,7 +17,7 @@ defmodule AshSDUI.View do
   alias AshSDUI.Resource.Info
 
   defmodule Field do
-    @moduledoc false
+    @moduledoc "A field of a resolved view: its widget, input source and options."
     defstruct [
       :name,
       :label,
@@ -96,7 +96,7 @@ defmodule AshSDUI.View do
   end
 
   defmodule NestedForm do
-    @moduledoc false
+    @moduledoc "A nested form of a resolved view, built from a relationship."
     defstruct [
       :name,
       :label,
@@ -145,7 +145,10 @@ defmodule AshSDUI.View do
   end
 
   defmodule State do
-    @moduledoc false
+    @moduledoc """
+    The runtime state of a view: query, params, selection, loading, pending and
+    optimistic updates, offline mode, errors, refresh metadata and workflow.
+    """
     defstruct [
       :query,
       params: %{},

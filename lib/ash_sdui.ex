@@ -8,12 +8,12 @@ defmodule AshSDUI do
   ## Key modules
 
   - `AshSDUI.Component` — macro for declaring and registering SDUI components
-  - `AshSDUI.Registry` — ETS-backed registry of all discovered components
+  - AshSDUI.Registry (internal) — ETS-backed registry of all discovered components
   - `AshSDUI.Layout` — unified API for registered and stored layout trees
   - `AshSDUI.UINode` — built-in ETS resource for persisted layout nodes
   - `AshSDUI.Renderer` — builds a `TreeNode` tree from a layout name or `UINode` records
   - `AshSDUI.Cache` — ETS-backed cache with automatic invalidation on `UINode` changes
-  - `AshSDUI.Notifier` — Ash notifier that evicts cache entries on resource changes
+  - AshSDUI.Notifier (internal) — Ash notifier that evicts cache entries on resource changes
   - `AshSDUI.Calculations.ResolveSubject` — resolves `{subject_resource, subject_id}` to a live record
   - `AshSDUI.Components.SDUIRoot` — Phoenix component that recursively renders a tree
   - `AshSDUI.View` — resolves Ash resources and SDUI metadata into generic view specs

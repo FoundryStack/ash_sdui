@@ -4,7 +4,7 @@ defmodule AshSDUI.Components.RuntimeBanner do
   optimistic updates, offline mode, and the last error. Error reasons that
   are not strings show as a plain message, never as raw terms.
 
-  Extracted from `AshSDUI.LiveResource.Render` so that the tree path renders it
+  Extracted from the `AshSDUI.LiveResource` renderer so that the tree path renders it
   too, and so hosts can override or skip it like any other node.
   """
 
