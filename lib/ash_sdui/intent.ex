@@ -28,7 +28,10 @@ defmodule AshSDUI.Intent do
     :refreshes,
     :available_when,
     :unavailable,
+    :forbidden,
     :unavailable_reason,
+    :resource,
+    :ui,
     :source
   ]
 
@@ -48,7 +51,10 @@ defmodule AshSDUI.Intent do
           refreshes: [atom] | nil,
           available_when: term,
           unavailable: :disable | :hide | nil,
+          forbidden: :disable | :hide | nil,
           unavailable_reason: String.t() | nil,
+          resource: module | nil,
+          ui: module | nil,
           source: term
         }
 
@@ -75,13 +81,17 @@ defmodule AshSDUI.Intent do
       refreshes: source.refreshes || [],
       available_when: source.available_when,
       unavailable: source.unavailable,
+      forbidden: source.forbidden,
       unavailable_reason: source.unavailable_reason,
       source: source
     }
+    |> with_ui(ui_module(backend_or_context))
   end
 
-  def resolve(source, _backend_or_context) when is_map(source) do
-    struct(__MODULE__, source)
+  def resolve(source, backend_or_context) when is_map(source) do
+    __MODULE__
+    |> struct(source)
+    |> with_ui(ui_module(backend_or_context))
   end
 
   @doc """
@@ -184,6 +194,7 @@ defmodule AshSDUI.Intent do
 
   def presentation(%__MODULE__{} = intent, subject, opts) do
     opts = normalize_payload(opts)
+    intent = with_ui(intent, ui_module(Map.get(opts, :ui)))
     override = normalize_payload(Map.get(opts, :override, %{}))
     state = Map.get(opts, :state)
     bindings = normalize_payload(Map.get(opts, :bindings, %{}))
@@ -203,11 +214,19 @@ defmodule AshSDUI.Intent do
   end
 
   @doc """
-  Checks whether an intent can run on a record: its `available_when` rule
-  first, then, for an `{:ash_action, action}` target on an Ash record with a
-  context, the actor's policies (`AshSDUI.Availability.policy/3`). Returns
-  `:ok`, `{:disabled, reason}`, or `:hidden` when the intent declares
-  `unavailable: :hide`. Without a record neither check applies.
+  Checks whether an intent can run: its `available_when` rule first, then, for
+  an `{:ash_action, action}` target with a context, the actor's policies
+  (`AshSDUI.Availability.policy/3`) on the record, or on `{resource, action}`
+  when there is no record.
+
+  Without a record (`nil`, or the resource module itself), function and MFA
+  rules get `nil` as the record, keyword rules are skipped, and the resource
+  is the given module or the intent's `resource` (set when the intent is
+  resolved from a UI module).
+
+  Returns `:ok`, `{:disabled, reason}` or `:hidden`. A rule denial follows
+  `unavailable:`; a policy denial follows `forbidden:`, then
+  `config :ash_sdui, :forbidden`, then `unavailable:`.
   """
   @spec availability(t | struct | map, struct | map | nil, term) ::
           :ok | :hidden | {:disabled, String.t()}
@@ -216,21 +235,31 @@ defmodule AshSDUI.Intent do
   def availability(intent, record, context) when not is_struct(intent, __MODULE__),
     do: availability(resolve(intent), record, context)
 
-  def availability(%__MODULE__{}, record, _context) when not is_map(record),
-    do: :ok
+  def availability(%__MODULE__{} = intent, resource, context)
+      when is_atom(resource) and not is_nil(resource),
+      do: availability(%{intent | resource: resource}, nil, context)
 
   def availability(%__MODULE__{} = intent, record, context) do
     case rule(intent, record, context) do
-      :ok -> policy(intent.target, record, context)
-      unavailable -> unavailable
+      :ok -> intent.target |> policy(subject(intent, record), context) |> hide(forbidden(intent))
+      unavailable -> hide(unavailable, intent.unavailable)
     end
-    |> hide(intent)
   end
 
-  defp hide({:disabled, _reason}, %__MODULE__{unavailable: :hide}), do: :hidden
-  defp hide(availability, _intent), do: availability
+  defp hide({:disabled, _reason}, :hide), do: :hidden
+  defp hide(availability, _mode), do: availability
+
+  defp forbidden(intent),
+    do: intent.forbidden || Application.get_env(:ash_sdui, :forbidden) || intent.unavailable
+
+  defp subject(_intent, %resource{} = record), do: {resource, record}
+  defp subject(%__MODULE__{resource: resource}, nil) when is_atom(resource), do: {resource, nil}
+  defp subject(_intent, _record), do: nil
 
   defp rule(%__MODULE__{available_when: nil}, _record, _context), do: :ok
+
+  defp rule(%__MODULE__{available_when: [_ | _]}, record, _context) when not is_map(record),
+    do: :ok
 
   defp rule(intent, record, context) do
     case available(intent.available_when, record, context) do
@@ -240,11 +269,15 @@ defmodule AshSDUI.Intent do
     end
   end
 
-  defp policy({:ash_action, action}, %resource{} = record, context)
-       when is_atom(action) and is_map(context) do
+  defp policy({:ash_action, action}, {resource, record}, context)
+       when is_atom(action) and is_atom(resource) and not is_nil(resource) and is_map(context) do
     if Ash.Resource.Info.resource?(resource),
       do:
-        Availability.policy({record, action}, Map.get(context, :actor), Map.get(context, :tenant)),
+        Availability.policy(
+          {record || resource, action},
+          Map.get(context, :actor),
+          Map.get(context, :tenant)
+        ),
       else: :ok
   end
 
@@ -264,6 +297,22 @@ defmodule AshSDUI.Intent do
 
   defp unavailable_reason({:disabled, reason}), do: reason
   defp unavailable_reason(_availability), do: nil
+
+  defp with_ui(intent, nil), do: intent
+
+  defp with_ui(intent, ui) do
+    %{intent | ui: intent.ui || ui, resource: intent.resource || Info.for_resource(ui)}
+  end
+
+  defp ui_module(%Context{} = context), do: ui_module(context.assigns[:ui])
+
+  defp ui_module(module) when is_atom(module) and not is_nil(module) do
+    if AshSDUI.Resource in Spark.extensions(module), do: module
+  rescue
+    _ -> nil
+  end
+
+  defp ui_module(_other), do: nil
 
   defp label_backend(_source, %Context{} = context), do: context.assigns[:ui]
   defp label_backend(_source, backend_or_module), do: backend_or_module

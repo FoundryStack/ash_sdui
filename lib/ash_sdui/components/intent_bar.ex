@@ -49,6 +49,7 @@ defmodule AshSDUI.Components.IntentBar do
       <%= for intent <- @intents do %>
         <.intent
           intent={intent}
+          ui={@ui}
           subject={@subject}
           state={@state}
           bindings={@bindings}
@@ -61,6 +62,7 @@ defmodule AshSDUI.Components.IntentBar do
   end
 
   attr(:intent, :any, required: true)
+  attr(:ui, :atom, default: nil)
   attr(:subject, :any, default: nil)
   attr(:state, :any, default: nil)
   attr(:bindings, :map, default: %{})
@@ -80,7 +82,8 @@ defmodule AshSDUI.Components.IntentBar do
           override: assigns.override,
           bindings: assigns.bindings,
           state: assigns.state,
-          context: assigns.context
+          context: assigns.context,
+          ui: assigns.ui
         )
       )
       |> assign(:label, label)

@@ -121,6 +121,11 @@ defmodule AshSDUI.Resource do
         default: :disable,
         doc: "How an intent whose `available_when` fails is shown"
       ],
+      forbidden: [
+        type: {:one_of, [:disable, :hide]},
+        doc:
+          "How an intent the actor's policies forbid is shown; defaults to `config :ash_sdui, :forbidden`, else to `unavailable`"
+      ],
       unavailable_reason: [
         type: :string,
         doc: "Reason shown when `available_when` fails without giving one"

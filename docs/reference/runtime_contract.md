@@ -169,6 +169,18 @@ Intent metadata:
 - `enabled_when`
 - `loading_when`
 - `refreshes`
+- `available_when`
+- `unavailable`
+- `unavailable_reason`
+- `forbidden`
+
+`AshSDUI.Intent.availability/3` answers `:ok`, `{:disabled, reason}` or
+`:hidden`. It runs `available_when` first (with a `nil` record for intents
+without one; keyword rules then do not apply), then, for an
+`{:ash_action, action}` target, the actor's policies on the record or on
+`{resource, action}`. A rule denial is shown as `unavailable:` says, a policy
+denial as `forbidden:` says, then `config :ash_sdui, :forbidden`, then
+`unavailable:`. Both default to a disabled control with the reason.
 
 Target families:
 

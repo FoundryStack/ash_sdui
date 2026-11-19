@@ -166,6 +166,10 @@ Supported behavioral metadata:
 - `enabled_when`
 - `loading_when`
 - `refreshes`
+- `available_when`, `unavailable`, `unavailable_reason`: a rule, and how its
+  denial is shown (`:disable` with the reason, or `:hide`)
+- `forbidden`: how a denial by the actor's policies is shown (`:disable` or
+  `:hide`); default `config :ash_sdui, :forbidden`, then `unavailable`
 
 ## Runtime contract fields
 

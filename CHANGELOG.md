@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- An intent without a record (a toolbar or collection intent, or one given the
+  resource module) is no longer always available. Its `available_when`
+  function or MFA runs with `nil` as the record, and an `{:ash_action, action}`
+  target is checked against the actor's policies on `{resource, action}` with
+  the context's actor and tenant. Keyword rules still need a record and are
+  skipped. Rules that read the record must accept `nil`.
+
+### Added
+
+- `ui_intent ... forbidden: :hide | :disable` sets how a policy denial is
+  shown, separately from `unavailable:`, which stays the answer to
+  `available_when`. `config :ash_sdui, :forbidden` sets the default; without
+  either, a policy denial follows `unavailable:` as before.
+- `AshSDUI.Intent` carries the `resource` and `ui` it was resolved from, so
+  `AshSDUI.Intent.availability(intent, nil, context)` knows which resource to
+  ask.
+
 ## 0.4.0
 
 ### Breaking changes
