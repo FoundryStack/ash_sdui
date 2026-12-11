@@ -82,8 +82,11 @@ URLs as stacks of relationship-bound layers with reuse, presentations, derived
 menu/breadcrumbs/path helpers/docs/screen tests, based-on and state machine
 flows, declared `AshSDUI.Flow` wizards, and registered component layers.
 Benchmark: `test/ash_sdui/shell_benchmark_test.exs` prints patch?, loaded,
-reused, depth, and rendered bytes per step. Results: not yet recorded. The
-first run needs an ash_sdui gate seat.
+reused, depth, and rendered bytes per step. Measured 2026-12-12 on a gate seat
+(fixture shop, script orders -> order -> lines -> line -> product -> back ->
+back): every step stayed in the shell LiveView (patch, no remount). Loaded per
+step was 1,1,1,1,0,0, reused 0,1,1,2,2,1, and rendered bytes
+5021,7206,6998,8335,6998,5021. The wire diff is not measured yet (FR-DS-D7).
 
 ## Deferred or Partial
 
