@@ -51,6 +51,8 @@ defmodule AshSDUI.ShellBenchmarkTest do
 
     [first | rest] = script
     {live_view, socket} = ScreenTest.visit(ShopRouter, first)
+    # The first mount navigates too; drain its event so rows line up with steps.
+    assert_received {:navigate, %{loaded: 1, reused: 0, depth: 1}}
 
     {rows, _socket} =
       Enum.map_reduce(rest, socket, fn path, socket ->
