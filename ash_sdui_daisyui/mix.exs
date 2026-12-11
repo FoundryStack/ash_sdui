@@ -10,7 +10,8 @@ defmodule AshSduiDaisyui.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       aliases: [test: "test --no-start"],
-      description: "daisyUI 5 renderer kit for AshSDUI: every daisyUI component as a Phoenix function component and an SDUI node.",
+      description:
+        "daisyUI 5 renderer kit for AshSDUI: every daisyUI component as a Phoenix function component and an SDUI node.",
       package: [licenses: ["Apache-2.0"]],
       docs: [main: "readme", extras: ["README.md", "docs/draft.md"]]
     ]

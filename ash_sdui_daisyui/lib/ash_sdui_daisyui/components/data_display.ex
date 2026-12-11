@@ -115,8 +115,9 @@ defmodule AshSDUIDaisyUI.Components.DataDisplay do
 
     assigns =
       assign(assigns,
-        classes: ["chat" | Catalog.modifier_classes(:chat, Map.take(assigns, [:placement]))] ++
-          List.wrap(Map.get(assigns, :class)),
+        classes:
+          ["chat" | Catalog.modifier_classes(:chat, Map.take(assigns, [:placement]))] ++
+            List.wrap(Map.get(assigns, :class)),
         bubble: ["chat-bubble", Catalog.modifier_class(:chat, :color, Map.get(assigns, :color))],
         image: Map.get(assigns, :image),
         header: part(assigns, :header),
@@ -158,7 +159,11 @@ defmodule AshSDUIDaisyUI.Components.DataDisplay do
     assigns = prepare(assigns, :countdown)
 
     assigns =
-      assign(assigns, :values, assigns |> Map.get(:values, Map.get(assigns, :value)) |> List.wrap())
+      assign(
+        assigns,
+        :values,
+        assigns |> Map.get(:values, Map.get(assigns, :value)) |> List.wrap()
+      )
 
     ~H"""
     <span class={["font-mono text-2xl" | @classes]} {@rest}>
@@ -225,8 +230,13 @@ defmodule AshSDUIDaisyUI.Components.DataDisplay do
 
     items =
       case items(assigns) do
-        [] -> if Map.has_key?(assigns, :value), do: [item(Map.take(assigns, [:title, :value, :desc, :figure]))], else: []
-        items -> items
+        [] ->
+          if Map.has_key?(assigns, :value),
+            do: [item(Map.take(assigns, [:title, :value, :desc, :figure]))],
+            else: []
+
+        items ->
+          items
       end
 
     assigns = assign(assigns, :items, items)
@@ -259,7 +269,7 @@ defmodule AshSDUIDaisyUI.Components.DataDisplay do
   body slot with your own `<thead>`/`<tbody>`.
   """
   def table(assigns) do
-    assigns = prepare(assigns, :table)
+    assigns = prepare(assigns, :table, [:rows])
 
     assigns =
       assign(assigns,

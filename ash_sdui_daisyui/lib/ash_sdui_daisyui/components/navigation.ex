@@ -136,8 +136,9 @@ defmodule AshSDUIDaisyUI.Components.Navigation do
 
     assigns =
       assign(assigns,
-        classes: ["steps" | Catalog.modifier_classes(:steps, Map.take(assigns, [:direction]))] ++
-          List.wrap(Map.get(assigns, :class)),
+        classes:
+          ["steps" | Catalog.modifier_classes(:steps, Map.take(assigns, [:direction]))] ++
+            List.wrap(Map.get(assigns, :class)),
         items: items(assigns),
         current: Map.get(assigns, :current, 0),
         step_class:

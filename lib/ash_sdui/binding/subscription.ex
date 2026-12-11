@@ -31,8 +31,11 @@ defmodule AshSDUI.Binding.Subscription do
   @spec subscription_match?(Binding.t(), term) :: boolean
   def subscription_match?(%Binding{subscription: nil}, _message), do: false
 
-  def subscription_match?(%Binding{name: name, subscription: %{kind: :poll}}, {:ash_sdui_poll, name}),
-    do: true
+  def subscription_match?(
+        %Binding{name: name, subscription: %{kind: :poll}},
+        {:ash_sdui_poll, name}
+      ),
+      do: true
 
   def subscription_match?(%Binding{subscription: %{kind: :poll}}, _message), do: false
 

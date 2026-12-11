@@ -46,7 +46,9 @@ defmodule AshSDUIDaisyUI.SemanticTest do
 
   test "metric grid renders daisyUI stats" do
     output =
-      html(Semantic.MetricGrid.render(%{metrics: [%{label: "Posts", value: 12, hint: "this week"}]}))
+      html(
+        Semantic.MetricGrid.render(%{metrics: [%{label: "Posts", value: 12, hint: "this week"}]})
+      )
 
     assert output =~ ~s(class="stat")
     assert output =~ "Posts"
@@ -59,7 +61,10 @@ defmodule AshSDUIDaisyUI.SemanticTest do
       html(
         Semantic.RecordDetail.render(%{
           subject: %Article{id: "1", title: "Hello", status: "draft"},
-          fields: [%{name: :title, label: "Title"}, %{name: :status, label: "Status", badge?: true}]
+          fields: [
+            %{name: :title, label: "Title"},
+            %{name: :status, label: "Status", badge?: true}
+          ]
         })
       )
 
@@ -138,7 +143,13 @@ defmodule AshSDUIDaisyUI.SemanticTest do
           fields: [
             %{name: :title, label: "Title", required: true},
             %{name: :body, label: "Body", required: false, widget: :textarea},
-            %{name: :kind, label: "Kind", required: false, widget: :select, options: [{"A", "a"}, {"B", "b"}]}
+            %{
+              name: :kind,
+              label: "Kind",
+              required: false,
+              widget: :select,
+              options: [{"A", "a"}, {"B", "b"}]
+            }
           ]
         })
       )

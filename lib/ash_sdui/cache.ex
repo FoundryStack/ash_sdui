@@ -37,10 +37,6 @@ defmodule AshSDUI.Cache do
     evict(name)
   end
 
-  def evict_for_node(%{parent_id: nil, name: name}) when is_binary(name) do
-    evict(name)
-  end
-
   def evict_for_node(_node) do
     # Evict all when we can't determine the root
     ensure_table!()

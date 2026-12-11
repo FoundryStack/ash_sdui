@@ -102,7 +102,6 @@ defmodule AshSDUI.Binding.Update do
 
   defp normalize_items(%{items: items}) when is_list(items), do: items
   defp normalize_items(%{item: item}), do: [item]
-  defp normalize_items(items) when is_list(items), do: items
   defp normalize_items(item), do: [item]
 
   defp normalize_collection(nil), do: []

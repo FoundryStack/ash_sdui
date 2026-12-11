@@ -44,7 +44,8 @@ defmodule AshSDUIDaisyUI.Components.DataInput do
 
     assigns =
       assign(assigns,
-        checked: Map.get(assigns, :checked, Map.get(assigns, :value) in [true, "true", "on", 1, "1"]),
+        checked:
+          Map.get(assigns, :checked, Map.get(assigns, :value) in [true, "true", "on", 1, "1"]),
         label: part(assigns, :label)
       )
 

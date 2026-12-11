@@ -6,7 +6,8 @@ defmodule AshSDUIDaisyUI.Semantic.ActivityFeed do
   alias AshSDUIDaisyUI.Components.DataDisplay
 
   def render(assigns) do
-    assigns = defaults(assigns, items: nil, bound_value: nil, empty_title: "No activity yet", class: nil)
+    assigns =
+      defaults(assigns, items: nil, bound_value: nil, empty_title: "No activity yet", class: nil)
 
     items =
       Enum.map(assigns.items || List.wrap(assigns.bound_value), fn item ->

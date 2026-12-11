@@ -424,26 +424,21 @@ defmodule AshSDUI.LiveResource.Runtime do
     current_params = socket.assigns[:ash_sdui_params] || %{}
     merged_params = Map.merge(current_params, params)
 
-    case refresh(owner, ui, mode, opts, merged_params, session, socket) do
-      {:ok, refreshed} ->
-        refreshed
-        |> maybe_put_flash(:info, refresh_message(params))
-        |> update_runtime_state(fn state ->
-          state
-          |> RuntimeState.mark_online()
-          |> RuntimeState.clear_errors()
-          |> then(fn state ->
-            %{
-              state
-              | refresh: Map.put(state.refresh || %{}, :last_refreshed_at, DateTime.utc_now())
-            }
-          end)
-        end)
+    {:ok, refreshed} = refresh(owner, ui, mode, opts, merged_params, session, socket)
 
-      {:error, _reason} ->
-        socket
-        |> maybe_put_flash(:error, "Could not refresh view.")
-    end
+    refreshed
+    |> maybe_put_flash(:info, refresh_message(params))
+    |> update_runtime_state(fn state ->
+      state
+      |> RuntimeState.mark_online()
+      |> RuntimeState.clear_errors()
+      |> then(fn state ->
+        %{
+          state
+          | refresh: Map.put(state.refresh || %{}, :last_refreshed_at, DateTime.utc_now())
+        }
+      end)
+    end)
   end
 
   defp update_runtime_state(socket, fun) when is_function(fun, 1) do

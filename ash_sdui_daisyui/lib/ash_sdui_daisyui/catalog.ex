@@ -119,9 +119,12 @@ defmodule AshSDUIDaisyUI.Catalog do
 
     # Data display
     {:data_display, :accordion, "collapse", [icon: ~w(collapse-arrow collapse-plus)],
-     %{name: "catalog-accordion", items: [%{title: "First", body: "One"}, %{title: "Second", body: "Two"}]}},
-    {:data_display, :avatar, "avatar", [mode: ~w(avatar-online avatar-offline avatar-placeholder)],
-     %{placeholder: "AS"}},
+     %{
+       name: "catalog-accordion",
+       items: [%{title: "First", body: "One"}, %{title: "Second", body: "Two"}]
+     }},
+    {:data_display, :avatar, "avatar",
+     [mode: ~w(avatar-online avatar-offline avatar-placeholder)], %{placeholder: "AS"}},
     {:data_display, :badge, "badge",
      [
        color:
@@ -319,7 +322,8 @@ defmodule AshSDUIDaisyUI.Catalog do
     {:layout, :footer, "footer",
      [direction: ~w(footer-horizontal footer-vertical), placement: ~w(footer-center)],
      %{text: "Copyright 2026"}},
-    {:layout, :hero, "hero", [], %{title: "Hello there", text: "Provident cupiditate voluptatem."}},
+    {:layout, :hero, "hero", [],
+     %{title: "Hello there", text: "Provident cupiditate voluptatem."}},
     {:layout, :indicator, "indicator",
      [
        horizontal: ~w(indicator-start indicator-center indicator-end),
@@ -337,7 +341,8 @@ defmodule AshSDUIDaisyUI.Catalog do
      %{items: ["A", "B", "C"]}},
 
     # Mockups
-    {:mockup, :mockup_browser, "mockup-browser", [], %{url: "https://daisyui.com", text: "Hello!"}},
+    {:mockup, :mockup_browser, "mockup-browser", [],
+     %{url: "https://daisyui.com", text: "Hello!"}},
     {:mockup, :mockup_code, "mockup-code", [], %{lines: ["npm i daisyui", "installing..."]}},
     {:mockup, :mockup_phone, "mockup-phone", [], %{text: "Hi."}},
     {:mockup, :mockup_window, "mockup-window", [], %{text: "Hello!"}}
