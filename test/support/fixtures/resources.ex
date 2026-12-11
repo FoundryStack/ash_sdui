@@ -54,9 +54,12 @@ end
 defmodule AshSDUI.TestFixtures.MockPlayerResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -67,9 +70,12 @@ end
 defmodule AshSDUI.TestFixtures.MockResourceWithoutComponent do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -231,9 +237,12 @@ end
 defmodule AshSDUI.TestFixtures.TestLayoutResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -355,9 +364,12 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.Basic do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -368,9 +380,12 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.WithDefault do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -381,9 +396,12 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.NoDefault do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -457,9 +475,12 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.WithAttrs do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -472,9 +493,12 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.AttrDefaults do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -485,9 +509,12 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.AttrWidget do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -518,9 +545,12 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.AttrLabelKey do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -532,9 +562,12 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.GettextResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
@@ -546,9 +579,12 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.DefaultDomainResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # An action keeps Ash from generating an always-failing input/2.
+  # A generic action keeps Ash 3.24 from generating an always-failing input/2
+  # and, unlike a read, needs no primary key.
   actions do
-    defaults([:read])
+    action :noop do
+      run(fn _input, _context -> :ok end)
+    end
   end
 
   sdui do
