@@ -256,18 +256,18 @@ defmodule AshSDUI.Shell do
     params = Map.merge(socket.assigns.ash_sdui_params || %{}, query)
 
     if socket.assigns.ash_sdui_ui && is_nil(socket.assigns.ash_sdui_error) do
-      case Runtime.refresh(
-             owner,
-             socket.assigns.ash_sdui_ui,
-             socket.assigns.ash_sdui_mode,
-             socket.assigns.ash_sdui_opts,
-             params,
-             socket.assigns.ash_sdui_session,
-             socket
-           ) do
-        {:ok, refreshed} -> refreshed
-        {:error, reason} -> assign(socket, :ash_sdui_error, reason)
-      end
+      {:ok, refreshed} =
+        Runtime.refresh(
+          owner,
+          socket.assigns.ash_sdui_ui,
+          socket.assigns.ash_sdui_mode,
+          socket.assigns.ash_sdui_opts,
+          params,
+          socket.assigns.ash_sdui_session,
+          socket
+        )
+
+      refreshed
     else
       socket
     end

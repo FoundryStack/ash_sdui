@@ -3,7 +3,6 @@ defmodule AshSDUI.Resource.Info do
   Introspection API for `AshSDUI.Resource` DSL entities.
   """
 
-  require Spark.Dsl.Extension
 
   @doc "Reads the `:default_component` option from the sdui block, or nil."
   def default_component(resource) do

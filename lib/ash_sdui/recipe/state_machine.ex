@@ -19,7 +19,6 @@ defmodule AshSDUI.Recipe.StateMachine do
   alias AshSDUI.Declaration
   alias AshSDUI.Declaration.Derive
 
-  require Spark.Dsl.Extension
 
   @impl true
   def match?(resource), do: transitions(resource) != []
