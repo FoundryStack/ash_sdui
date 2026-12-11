@@ -1,5 +1,15 @@
 defmodule AshSDUI.Registry do
-  @moduledoc false
+  @moduledoc """
+  Component registry: maps an SDUI component name (`"AshSDUI.RecordList@v1"`)
+  to the module that renders it.
+
+  A name can be claimed by more than one module, for example the core
+  semantic renderer and a renderer kit such as `ash_sdui_daisyui`. The entry
+  with the higher `precedence` (module function `__ash_sdui_precedence__/0`,
+  default `0`) owns the name, whatever the load order; on a tie the latest
+  registration wins. Removing the kit dependency removes its entries, so core
+  rendering comes back without a flag.
+  """
 
   @table :ash_sdui_registry_ets
   @key {__MODULE__, :components}
@@ -48,24 +58,52 @@ defmodule AshSDUI.Registry do
   end
 
   def register(name, module, meta) do
-    entry = Map.merge(meta, %{module: module, name: name})
+    entry =
+      meta
+      |> Map.put_new(:precedence, 0)
+      |> Map.merge(%{module: module, name: name})
 
     # Register in persistent_term (always available, even at compile-time)
     :global.set_lock({@key, self()})
 
-    try do
-      current = all_map()
-      updated = Map.put(current, name, entry)
-      :persistent_term.put(@key, updated)
-    after
-      :global.del_lock({@key, self()})
-    end
+    winner =
+      try do
+        current = all_map()
+        winner = winning_entry(Map.get(current, name), entry)
+        :persistent_term.put(@key, Map.put(current, name, winner))
+        winner
+      after
+        :global.del_lock({@key, self()})
+      end
 
     # Try to also add to ETS if table exists
-    _ = safe_ets_insert(@table, {name, entry})
+    _ = safe_ets_insert(@table, {name, winner})
 
     :ok
   end
+
+  @doc """
+  Returns the module registered under `name`, or `default` when no module
+  claims it.
+
+  Callers that render a semantic node directly (instead of through
+  `AshSDUI.Components.SDUIRoot`) use this so a renderer kit can own the node.
+  """
+  def module_for(name, default) do
+    case lookup(name) do
+      {:ok, %{module: module}} -> module
+      _ -> default
+    end
+  end
+
+  defp winning_entry(
+         %{module: module, precedence: precedence} = existing,
+         %{module: new_module, precedence: new_precedence}
+       )
+       when module != new_module and precedence > new_precedence,
+       do: existing
+
+  defp winning_entry(_existing, entry), do: entry
 
   defp safe_ets_insert(table, entry) do
     try do
@@ -175,6 +213,12 @@ defmodule AshSDUI.Registry do
     end
   end
 
+  defp precedence(module) do
+    if function_exported?(module, :__ash_sdui_precedence__, 0),
+      do: module.__ash_sdui_precedence__(),
+      else: 0
+  end
+
   defp discover_component_module(module) do
     with {:module, module} <- Code.ensure_loaded(module),
          true <- function_exported?(module, :__ash_sdui_component_name__, 0),
@@ -185,7 +229,8 @@ defmodule AshSDUI.Registry do
         module,
         %{
           fragment: module.__ash_sdui_fragment__(),
-          subject_types: module.__ash_sdui_subject_types__()
+          subject_types: module.__ash_sdui_subject_types__(),
+          precedence: precedence(module)
         }
       )
     else

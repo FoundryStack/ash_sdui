@@ -29,23 +29,7 @@ defmodule AshSDUI.Components.IntentBar do
   attr(:class, :string, default: nil)
 
   def render(assigns) do
-    intents =
-      assigns.intents ||
-        assigns.ui
-        |> Info.ui_intents()
-        |> Enum.map(fn intent ->
-          Map.put(intent, :resolved_label, Info.resolve_label(intent, assigns.ui))
-        end)
-
-    intents =
-      if assigns.placement do
-        Enum.filter(intents, &(&1.placement in [nil, assigns.placement]))
-      else
-        intents
-      end
-      |> Enum.filter(&visible?(&1, assigns))
-
-    assigns = assign(assigns, :intents, intents)
+    assigns = assign(assigns, :intents, resolve_intents(assigns))
 
     ~H"""
     <div class={["flex flex-wrap justify-end gap-2", @class]} data-testid="intent-bar">
@@ -62,6 +46,29 @@ defmodule AshSDUI.Components.IntentBar do
     """
   end
 
+  @doc """
+  The intents the bar shows: explicit `intents` or the UI module's `ui_intent`
+  metadata with resolved labels, narrowed to `placement` and `visible_when`.
+  Renderer kits reuse it so intent visibility has one definition.
+  """
+  def resolve_intents(assigns) do
+    intents =
+      assigns[:intents] ||
+        assigns.ui
+        |> Info.ui_intents()
+        |> Enum.map(fn intent ->
+          Map.put(intent, :resolved_label, Info.resolve_label(intent, assigns.ui))
+        end)
+
+    placed =
+      case assigns[:placement] do
+        nil -> intents
+        placement -> Enum.filter(intents, &(&1.placement in [nil, placement]))
+      end
+
+    Enum.filter(placed, &visible?(&1, assigns))
+  end
+
   attr(:intent, :any, required: true)
   attr(:subject, :any, default: nil)
   attr(:state, :any, default: nil)
@@ -69,9 +76,7 @@ defmodule AshSDUI.Components.IntentBar do
   attr(:override, :map, default: %{})
 
   def intent(assigns) do
-    label =
-      Map.get(assigns.intent, :resolved_label) || Map.get(assigns.intent, :label) ||
-        to_string(assigns.intent.name)
+    label = label(assigns.intent)
 
     assigns =
       assigns
@@ -173,7 +178,9 @@ defmodule AshSDUI.Components.IntentBar do
     ]
   end
 
-  defp visible?(intent, %{bindings: bindings}) do
+  defp visible?(intent, assigns) do
+    bindings = assigns[:bindings] || %{}
+
     case Map.get(intent, :visible_when) do
       nil -> true
       binding when is_atom(binding) -> not is_nil(Map.get(bindings, binding))
@@ -181,11 +188,17 @@ defmodule AshSDUI.Components.IntentBar do
     end
   end
 
-  defp loading_text(%{style: :destructive}, _label), do: "Deleting..."
-  defp loading_text(%{target: {:ash_action, _}}, _label), do: "Saving..."
-  defp loading_text(%{target: {:event, _}}, label), do: "#{label}..."
-  defp loading_text(%{target: {:refresh, _}}, _label), do: "Refreshing..."
-  defp loading_text(%{target: {:select, _}}, _label), do: "Updating..."
-  defp loading_text(%{target: {:workflow, _}}, _label), do: "Updating..."
-  defp loading_text(_intent, label), do: "#{label}..."
+  @doc "The `phx-disable-with` text for an intent button."
+  def loading_text(%{style: :destructive}, _label), do: "Deleting..."
+  def loading_text(%{target: {:ash_action, _}}, _label), do: "Saving..."
+  def loading_text(%{target: {:event, _}}, label), do: "#{label}..."
+  def loading_text(%{target: {:refresh, _}}, _label), do: "Refreshing..."
+  def loading_text(%{target: {:select, _}}, _label), do: "Updating..."
+  def loading_text(%{target: {:workflow, _}}, _label), do: "Updating..."
+  def loading_text(_intent, label), do: "#{label}..."
+
+  @doc "The label an intent shows: resolved label, declared label, or its name."
+  def label(intent) do
+    Map.get(intent, :resolved_label) || Map.get(intent, :label) || to_string(intent.name)
+  end
 end

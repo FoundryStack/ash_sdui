@@ -38,7 +38,9 @@ defmodule AshSDUI.LiveResource.Render do
     ~H"""
     <div class="space-y-6">
       {runtime_banner(assigns)}
-      <AshSDUI.Components.RecordForm.render
+      <.semantic_node
+        name="AshSDUI.RecordForm@v1"
+        default={AshSDUI.Components.RecordForm}
         form={@form}
         ui={@ash_sdui_ui}
         view={@ash_sdui_view}
@@ -57,7 +59,7 @@ defmodule AshSDUI.LiveResource.Render do
             </button>
           </div>
         </:footer>
-      </AshSDUI.Components.RecordForm.render>
+      </.semantic_node>
     </div>
     """
   end
@@ -72,7 +74,9 @@ defmodule AshSDUI.LiveResource.Render do
     ~H"""
     <div class="space-y-6">
       {runtime_banner(assigns)}
-      <AshSDUI.Components.IntentBar.render
+      <.semantic_node
+        name="AshSDUI.IntentBar@v1"
+        default={AshSDUI.Components.IntentBar}
         :if={!@toolbar_hidden?}
         ui={@ash_sdui_ui}
         view={@ash_sdui_view}
@@ -84,7 +88,9 @@ defmodule AshSDUI.LiveResource.Render do
         placement={:toolbar}
         class={@toolbar_class}
       />
-      <AshSDUI.Components.RecordDetail.render
+      <.semantic_node
+        name="AshSDUI.RecordDetail@v1"
+        default={AshSDUI.Components.RecordDetail}
         subject={@subject}
         fields={@ash_sdui_view.fields}
         bindings={@ash_sdui_bindings}
@@ -104,7 +110,9 @@ defmodule AshSDUI.LiveResource.Render do
     ~H"""
     <div class="space-y-6">
       {runtime_banner(assigns)}
-      <AshSDUI.Components.IntentBar.render
+      <.semantic_node
+        name="AshSDUI.IntentBar@v1"
+        default={AshSDUI.Components.IntentBar}
         :if={!@toolbar_hidden?}
         ui={@ash_sdui_ui}
         view={@ash_sdui_view}
@@ -115,7 +123,9 @@ defmodule AshSDUI.LiveResource.Render do
         placement={:toolbar}
         class={@toolbar_class}
       />
-      <AshSDUI.Components.RecordList.render
+      <.semantic_node
+        name="AshSDUI.RecordList@v1"
+        default={AshSDUI.Components.RecordList}
         records={@records}
         fields={@ash_sdui_view.fields}
         intents={@ash_sdui_view.intents}
@@ -130,6 +140,14 @@ defmodule AshSDUI.LiveResource.Render do
       />
     </div>
     """
+  end
+
+  # Generated screens render semantic nodes through the registry, so a renderer
+  # kit (for example ash_sdui_daisyui) that claims the node name renders it;
+  # without a kit the core module renders it.
+  defp semantic_node(assigns) do
+    module = AshSDUI.Registry.module_for(assigns.name, assigns.default)
+    module.render(Map.drop(assigns, [:name, :default]))
   end
 
   defp runtime_banner(assigns) do

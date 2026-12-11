@@ -70,6 +70,14 @@ The built-in `AshSDUI.UINode` uses ETS storage and is suitable for tests, demos,
 and local prototypes. Production applications that need database-backed layouts
 should provide a compatible Ash resource and pass it as `node_resource:`.
 
+### daisyUI renderer kit
+
+`ash_sdui_daisyui` (directory `ash_sdui_daisyui/` in this repo) renders every
+daisyUI 5 component as a Phoenix function component and as an SDUI node
+(`"DaisyUI.<Name>@v1"`), and gives the semantic nodes (`RecordList`,
+`RecordForm`, `IntentBar`, ...) their default daisyUI rendering. Core works
+without it. See `ash_sdui_daisyui/README.md`.
+
 ## Quickstart
 
 The easiest end-to-end path is:
