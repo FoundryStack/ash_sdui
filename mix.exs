@@ -68,7 +68,7 @@ defmodule AshSdui.MixProject do
         "compile --warnings-as-errors",
         "format --check-formatted",
         "test --warnings-as-errors",
-        "cmd --cd ash_sdui_daisyui env MIX_ENV=test MIX_DEPS_PATH=../deps mix test --warnings-as-errors"
+        "cmd --cd ash_sdui_daisyui env MIX_ENV=test MIX_DEPS_PATH=#{Path.expand("deps", __DIR__)} mix test --warnings-as-errors"
       ]
     ]
   end

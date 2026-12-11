@@ -12,7 +12,7 @@ defmodule AshSDUI.StorybookTest do
   end
 
   setup do
-    Ash.DataLayer.Ets.stop(Post)
+    AshSDUI.TestHelper.reset_ets(Post)
     :ok
   end
 
