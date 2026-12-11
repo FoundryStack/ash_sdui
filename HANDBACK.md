@@ -8,6 +8,6 @@ Benchmark (gate seat): every step a patch in one LiveView; loaded per step 1,1,1
 Gates (lagrange-lane-run ash_sdui ... --wait 7000):
 - precommit -> exit 1: the seat compiled the package, then "The task precommit could not be found" (ash_sdui has no precommit alias). Lane warnings from that compile are fixed in 5a3a678.
 - mix:test -> exit 2 ("the spec names no HEAD"); files:test -> exit 2 (directories not accepted). The full run is therefore 9 files: batches over all 25 test files.
-- full run at 579845d: 8 batches exit 0; layout_persistence+layout+live_resource exit 2 (1 timeout at 60 s in a render, host CPU pressure over its bound). Reruns: live_resource_test alone exit 0 (11 passed); the same batch exit 0 (29 passed).
+- full run at 579845d: 8 batches exit 0; layout_persistence+layout+live_resource exit 2 (1 test timed out at 60 s in a render; cause unconfirmed, the gate host was at its CPU-pressure bound that hour). Reruns: live_resource_test alone exit 0 (11 passed); the same batch exit 0 (29 passed).
 - totals: 219 tests, all green on the last run of each batch.
 Risk: the state machine recipe was tested against a stand-in DSL only; forms (new/edit, picker pick) are not exercised because ash_phoenix is not a dependency of the package.
