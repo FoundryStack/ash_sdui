@@ -25,7 +25,7 @@ defmodule AshSDUI.ShellTest do
 
     Ash.create!(ShopLine, %{quantity: 9, order_id: other_order.id}, domain: ShopDomain)
 
-    %{order: order, product: product, line: line}
+    %{order: order, product: product, order_line: line}
   end
 
   defp intent(socket, name),
@@ -49,7 +49,7 @@ defmodule AshSDUI.ShellTest do
     assert intent(socket, :show).target == {:patch, "/shop/shop_orders/:id"}
   end
 
-  test "a child layer is scoped by its relationship", %{order: order, line: line} do
+  test "a child layer is scoped by its relationship", %{order: order, order_line: line} do
     {_live_view, socket} = ScreenTest.visit(ShopRouter, "/shop/shop_orders/#{order.id}/lines")
 
     assert [%{resource: ShopOrder}] = socket.assigns.ash_sdui_layers
@@ -57,7 +57,7 @@ defmodule AshSDUI.ShellTest do
     assert intent(socket, :show).target == {:patch, "/shop/shop_orders/#{order.id}/lines/:id"}
   end
 
-  test "a child record of another parent is not found", %{line: line} do
+  test "a child record of another parent is not found", %{order_line: line} do
     other = Ash.create!(ShopOrder, %{number: "C-3"}, domain: ShopDomain)
 
     {_live_view, socket} =
@@ -66,7 +66,11 @@ defmodule AshSDUI.ShellTest do
     assert socket.assigns.ash_sdui_error == :not_found
   end
 
-  test "a to-one layer shows the related record", %{order: order, line: line, product: product} do
+  test "a to-one layer shows the related record", %{
+    order: order,
+    order_line: line,
+    product: product
+  } do
     {_live_view, socket} =
       ScreenTest.visit(ShopRouter, "/shop/shop_orders/#{order.id}/lines/#{line.id}/product")
 
@@ -76,7 +80,7 @@ defmodule AshSDUI.ShellTest do
 
   test "pushing a layer reuses the unchanged ones and back loads nothing", %{
     order: order,
-    line: line
+    order_line: line
   } do
     {_live_view, socket} = ScreenTest.visit(ShopRouter, "/shop/shop_orders/#{order.id}")
     [order_layer_snapshot] = [socket.assigns.ash_sdui_top]
@@ -148,7 +152,7 @@ defmodule AshSDUI.ShellTest do
     end
   end
 
-  test "the shell renders the stack, menu, and breadcrumbs", %{order: order, line: line} do
+  test "the shell renders the stack, menu, and breadcrumbs", %{order: order, order_line: line} do
     {live_view, socket} =
       ScreenTest.visit(ShopRouter, "/shop/shop_orders/#{order.id}/lines/#{line.id}")
 

@@ -53,16 +53,20 @@ defmodule AshSDUI.Paths do
     |> Enum.flat_map(fn route ->
       case route.metadata do
         %{phoenix_live_view: {live_view, _action, _opts, _extra}} ->
-          if Code.ensure_loaded?(live_view) and
-               function_exported?(live_view, :__ash_sdui_routes__, 0),
-             do: [live_view.__ash_sdui_routes__()],
-             else: []
+          if shell?(live_view), do: [live_view.__ash_sdui_routes__()], else: []
 
         _ ->
           []
       end
     end)
     |> Enum.uniq()
+  end
+
+  # `Code.ensure_compiled/1`, not `ensure_loaded?/1`: this also runs at compile
+  # time, when the router's shell module may not be loaded yet.
+  defp shell?(live_view) do
+    match?({:module, _}, Code.ensure_compiled(live_view)) and
+      function_exported?(live_view, :__ash_sdui_routes__, 0)
   end
 
   @doc false
