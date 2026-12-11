@@ -19,7 +19,10 @@ defmodule AshSDUI.LiveResource.Runtime do
     :intent_overrides,
     :recipe_overrides,
     :assigns,
-    :base_path
+    :base_path,
+    :screen_paths,
+    :screen_target,
+    :scope
   ]
 
   def mount(owner, ui, mode, opts, params, session, socket) do
@@ -326,7 +329,10 @@ defmodule AshSDUI.LiveResource.Runtime do
     assign(socket, :__sdui_tree__, nil)
   end
 
-  defp build_form(%View{mode: :new} = view, _bindings, opts, _params) do
+  defp build_form(%View{mode: :new} = view, _bindings, opts, params) do
+    preset = Map.new(Keyword.get(opts, :form_preset, %{}), fn {k, v} -> {to_string(k), v} end)
+    initial = view |> prefill(params) |> Map.merge(preset)
+
     form =
       ash_phoenix_form!().for_create(
         view.resource,
@@ -335,8 +341,11 @@ defmodule AshSDUI.LiveResource.Runtime do
           [
             as: form_name(view.resource),
             forms: generated_nested_forms_opts(view),
+            params: initial,
             prepare_params: fn params, _phase ->
-              AshSDUI.Form.prepare_params(params, view.fields)
+              (params || %{})
+              |> Map.merge(preset)
+              |> AshSDUI.Form.prepare_params(view.fields)
             end
           ]
       )
@@ -369,6 +378,27 @@ defmodule AshSDUI.LiveResource.Runtime do
     end
   rescue
     error -> {:error, error}
+  end
+
+  # FR-DS-24: query params that name an accepted attribute or argument of the
+  # create action prefill a new form (`/payments/new?order_id=...`).
+  defp prefill(%View{} = view, params) do
+    action = view.action && Ash.Resource.Info.action(view.resource, view.action)
+
+    names =
+      case action do
+        nil ->
+          []
+
+        action ->
+          (Map.get(action, :accept) || []) ++ Enum.map(Map.get(action, :arguments) || [], & &1.name)
+      end
+      |> Enum.map(&to_string/1)
+
+    params
+    |> Kernel.||(%{})
+    |> Enum.filter(fn {key, value} -> is_binary(key) and key in names and is_binary(value) end)
+    |> Map.new()
   end
 
   defp resolve_edit_subject(view, bindings, opts, id) do

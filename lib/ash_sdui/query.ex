@@ -22,7 +22,8 @@ defmodule AshSDUI.Query do
     sort: [],
     limit: nil,
     offset: nil,
-    source: nil
+    source: nil,
+    scope: []
   ]
 
   @type sort_direction :: :asc | :desc
@@ -41,7 +42,8 @@ defmodule AshSDUI.Query do
           sort: [sort_entry],
           limit: pos_integer | nil,
           offset: non_neg_integer | nil,
-          source: term
+          source: term,
+          scope: keyword
         }
 
   @doc "Builds a runtime query from params and a declared schema."
@@ -80,7 +82,7 @@ defmodule AshSDUI.Query do
   def update(nil, _event, _params), do: nil
 
   def update(%__MODULE__{} = query, :reset, _params) do
-    from_params(%{}, query_schema(query))
+    keep_scope(from_params(%{}, query_schema(query)), query)
   end
 
   def update(%__MODULE__{} = query, event, params)
@@ -90,8 +92,17 @@ defmodule AshSDUI.Query do
       |> Map.merge(Normalize.mapify(params))
       |> maybe_reset_offset(event)
 
-    from_params(merged, query_schema(query))
+    keep_scope(from_params(merged, query_schema(query)), query)
   end
+
+  @doc "Returns `query` with a fixed scope filter, building a bare query when there is none."
+  @spec put_scope(t | nil, keyword) :: t | nil
+  def put_scope(query, scope) when scope in [nil, []], do: query
+  def put_scope(nil, scope), do: %__MODULE__{scope: scope}
+  def put_scope(%__MODULE__{} = query, scope), do: %{query | scope: scope}
+
+  defp keep_scope(%__MODULE__{} = updated, %__MODULE__{scope: scope}), do: %{updated | scope: scope}
+  defp keep_scope(updated, _query), do: updated
 
   @doc "Converts query state into Ash read options."
   @spec to_ash_opts(t | nil, keyword) :: keyword
@@ -152,10 +163,14 @@ defmodule AshSDUI.Query do
     }
   end
 
-  defp ash_filter(%__MODULE__{search: nil, filters: filters}) when map_size(filters) == 0, do: nil
+  defp ash_filter(%__MODULE__{search: nil, filters: filters, scope: scope})
+       when map_size(filters) == 0 and scope in [nil, []],
+       do: nil
 
+  # `scope` is a fixed filter set by the caller (for example a parent layer's
+  # relationship keys). It is not user input and is never dropped.
   defp ash_filter(%__MODULE__{} = query) do
-    []
+    (query.scope || [])
     |> maybe_add_search(query.search, query.search_fields)
     |> Enum.concat(
       Enum.flat_map(query.filters, fn {field, value} ->

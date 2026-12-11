@@ -173,13 +173,19 @@ defmodule AshSDUI.Components.IntentBar do
     ]
   end
 
-  defp visible?(intent, %{bindings: bindings}) do
+  defp visible?(intent, %{bindings: bindings} = assigns) do
     case Map.get(intent, :visible_when) do
       nil -> true
+      {:record, field, values} -> record_in?(assigns[:subject], field, values)
       binding when is_atom(binding) -> not is_nil(Map.get(bindings, binding))
       _ -> true
     end
   end
+
+  # `{:record, field, values}`: visible when the subject record's field is one
+  # of `values` (for example state machine transitions by `from` state).
+  defp record_in?(nil, _field, _values), do: false
+  defp record_in?(record, field, values), do: Map.get(record, field) in List.wrap(values)
 
   defp loading_text(%{style: :destructive}, _label), do: "Deleting..."
   defp loading_text(%{target: {:ash_action, _}}, _label), do: "Saving..."

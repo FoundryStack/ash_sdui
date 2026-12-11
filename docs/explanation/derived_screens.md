@@ -134,7 +134,7 @@ over its parent.
    has a to-many relationship to B, the intent opens the child layer
    `…/a/ID/bs/new`. Otherwise it opens `/bs/new?X_id=ID`. Query params that
    name accepted attributes prefill any `:new` form.
-2. **Derived transitions.** The built-in recipe `AshSDUI.Recipes.StateMachine`
+2. **Derived transitions.** The built-in recipe `AshSDUI.Recipe.StateMachine`
    matches resources with a `state_machine` DSL section (AshStateMachine or any
    extension with the same section shape). It marks the state attribute as a
    badge filter and gives each transition action a row intent visible only when
@@ -185,7 +185,7 @@ Resources: `Order` (AshStateMachine `pending -> paid -> shipped -> invoiced`,
 
 - Derived: the four screen sets, child layers, the "New payment/shipment/
   invoice" based-on intents on Order show, `order_id` presets, and menu items.
-- Recipe (once per app): `AshSDUI.Recipes.StateMachine` gives state badges and
+- Recipe (once per app): `AshSDUI.Recipe.StateMachine` gives state badges and
   transition intents by `from` state.
 - Declared: nothing. Optional: a `Checkout` flow
   `[order: {Order, :new}, payment: {Payment, :new, carry: [order_id: {:step, :order, :id}]}]`
@@ -319,7 +319,7 @@ merged entity records its provenance in `source` (`:derived`,
 | FR-DS-22 | `AshSDUI.Shell.Docs.markdown/1` renders a screen table per domain from the config. |
 | FR-DS-23 | `use AshSDUI.ScreenTest, router:` generates one mount test per served resource and derived mode. |
 | FR-DS-24 | Based-on flows: create actions accepting a belongs_to key to A yield "New b" intents on A's show screen, opening the child layer or `/bs/new?key=ID`. Query params prefill `:new` forms. |
-| FR-DS-25 | `AshSDUI.Recipes.StateMachine`: state badge plus transition intents visible by `from` state (`visible_when: {:record, field, values}`). |
+| FR-DS-25 | `AshSDUI.Recipe.StateMachine`: state badge plus transition intents visible by `from` state (`visible_when: {:record, field, values}`). |
 | FR-DS-26 | Declared flows: `AshSDUI.Flow` with steps as data, path `/_flow/<name>/<step>`. Saving a step patches to the next step with carried values. |
 | FR-DS-27 | Registered components: `components: [{Resource, mode, {Mod, :fun}}]` or `[{:name, {Mod, :fun}}]` renders a function component as a layer inside the shell (`/_name`). |
 | FR-DS-28 | Benchmark test reports processes, mounts, layers loaded and reused, and rendered bytes per navigation step. |
@@ -328,7 +328,7 @@ Deferred, recorded so they are not mistaken for done:
 
 - FR-DS-D1 bulk intents (selection-scoped update/destroy)
 - FR-DS-D2 AshArchival recipe (needs the package in the test matrix).
-  `Recipes.StateMachine` is tested against a stand-in extension with the same
+  `Recipe.StateMachine` is tested against a stand-in extension with the same
   section shape. It still needs a run against the real AshStateMachine.
 - FR-DS-D3 has_many summaries inline on show screens. Child layers cover
   navigation, but not an inline table on the parent.

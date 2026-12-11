@@ -5,8 +5,9 @@ defmodule AshSDUI.Declaration do
   A declaration is built in three layers, lowest precedence first:
 
   1. **derived** from Ash introspection (`AshSDUI.Declaration.Derive`)
-  2. **recipes** registered with `config :ash_sdui, recipes: [...]` that match
-     the resource (`AshSDUI.Recipe`)
+  2. **recipes**: built-in ones (`AshSDUI.Recipe.StateMachine`), then those
+     registered with `config :ash_sdui, recipes: [...]` that match the resource
+     (`AshSDUI.Recipe`)
   3. **declared** entities from the inline `sdui` section or a standalone UI
      module
 
@@ -54,6 +55,10 @@ defmodule AshSDUI.Declaration do
         }
 
   @collections [:fields, :intents, :views, :nested_forms, :queries, :bindings]
+
+  # Recipes for ecosystem extensions whose DSL already says what the UI needs.
+  # They match on DSL data, not on the package, and run before app recipes.
+  @builtin_recipes [AshSDUI.Recipe.StateMachine]
 
   @field_defaults %{hidden: false, order: 0, filter?: false, sortable?: false, badge?: false}
   @intent_defaults %{style: :secondary, requires_actor?: false, hidden: false}
@@ -107,7 +112,7 @@ defmodule AshSDUI.Declaration do
       AshSDUI.Declaration.Derive.derive(resource, gettext_backend: gettext_backend),
       :derived
     )
-    |> apply_recipes(resource, recipes)
+    |> apply_recipes(resource, @builtin_recipes ++ recipes)
     |> merge_layer(declared(module), :declared)
     |> fill_defaults()
   end

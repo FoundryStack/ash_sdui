@@ -39,12 +39,16 @@ defmodule SduiDemoWeb.Router do
     live_storybook("/storybook", backend_module: SduiDemoWeb.Storybook)
   end
 
-  # Derived screens: every SduiDemo.Blog resource gets index/new/show/edit with no
-  # UI module and no LiveView. The Post screens merge SduiDemo.UI.Resources.PostUI over the
-  # derived declaration.
+  # Derived screens: every SduiDemo.Blog resource is served by one shell LiveView
+  # behind this one route, with no UI module and no LiveView per screen. Paths are
+  # layer stacks (/derived/posts/ID/comments). The Post screens merge
+  # SduiDemo.UI.Resources.PostUI over the derived declaration.
   scope "/derived" do
     pipe_through(:browser)
 
-    ash_sdui_routes(SduiDemo.Blog, ui: %{SduiDemo.Blog.Post => SduiDemo.UI.Resources.PostUI})
+    ash_sdui_routes(SduiDemo.Blog,
+      ui: %{SduiDemo.Blog.Post => SduiDemo.UI.Resources.PostUI},
+      presentation: :miller
+    )
   end
 end

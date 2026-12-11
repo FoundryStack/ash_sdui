@@ -223,7 +223,7 @@ defmodule AshSDUI.View do
       |> RecipeOverrides.merge_override_maps(Keyword.get(opts, :intent_overrides, %{}))
 
     query_schema = resolve_query_schema(ui, view_meta, opts)
-    query = Query.from_params(params, query_schema)
+    query = params |> Query.from_params(query_schema) |> Query.put_scope(Keyword.get(opts, :scope))
     bindings = bindings(ui, resource, mode, query, context)
 
     view = %__MODULE__{
@@ -371,7 +371,8 @@ defmodule AshSDUI.View do
   end
 
   defp intents(ui, resource, mode, context, opts) do
-    base_path = Keyword.get(opts, :base_path) || AshSDUI.Routes.base_path(resource)
+    paths = screen_paths(resource, opts)
+    kind = Keyword.get(opts, :screen_target, :navigate)
     policies? = policy_authorized?(resource)
 
     ui
@@ -380,14 +381,69 @@ defmodule AshSDUI.View do
     |> Enum.reject(&(&1.requires_actor? && is_nil(context.actor)))
     |> Enum.reject(&(&1.target == {:screen, mode}))
     |> Enum.filter(&(not policies? or can_run?(&1, resource, context)))
-    |> Enum.map(&resolve_screen_target(&1, base_path))
+    |> Enum.flat_map(&resolve_screen_target(&1, resource, mode, paths, kind))
     |> Enum.map(&Intent.resolve(&1, ui))
   end
 
-  defp resolve_screen_target(%{target: {:screen, screen}} = intent, base_path),
-    do: %{intent | target: {:navigate, AshSDUI.Routes.screen_path(base_path, screen)}}
+  # `{:screen, mode}` targets resolve against the screen paths of the current
+  # layer (FR-DS-10). `:screen_paths` overrides the defaults derived from
+  # `:base_path`; a screen without a path drops its intent.
+  defp screen_paths(resource, opts) do
+    base = Keyword.get(opts, :base_path) || AshSDUI.Routes.base_path(resource)
 
-  defp resolve_screen_target(intent, _base_path), do: intent
+    %{
+      index: base,
+      new: AshSDUI.Routes.screen_path(base, :new),
+      show: AshSDUI.Routes.screen_path(base, :show),
+      edit: AshSDUI.Routes.screen_path(base, :edit),
+      root: "",
+      served: nil
+    }
+    |> Map.merge(Map.new(Keyword.get(opts, :screen_paths, %{})))
+  end
+
+  defp resolve_screen_target(
+         %{target: {:screen, {:based_on, other, key}}} = intent,
+         resource,
+         mode,
+         paths,
+         kind
+       ) do
+    if mode == :show and served?(paths, other) and paths.show do
+      [%{intent | target: {kind, based_on_path(resource, other, key, paths)}}]
+    else
+      []
+    end
+  end
+
+  defp resolve_screen_target(%{target: {:screen, screen}} = intent, _resource, _mode, paths, kind) do
+    case Map.get(paths, screen) do
+      nil -> []
+      path -> [%{intent | target: {kind, path}}]
+    end
+  end
+
+  defp resolve_screen_target(intent, _resource, _mode, _paths, _kind), do: [intent]
+
+  defp served?(%{served: nil}, _resource), do: true
+  defp served?(%{served: served}, resource), do: resource in served
+
+  # FR-DS-24: open the child layer when the record has a to-many relationship
+  # to the other resource on the same key; otherwise open the other resource's
+  # create form with the key as a query param.
+  defp based_on_path(resource, other, key, paths) do
+    child =
+      resource
+      |> Ash.Resource.Info.public_relationships()
+      |> Enum.find(
+        &(&1.type == :has_many and &1.destination == other and &1.destination_attribute == key)
+      )
+
+    case child do
+      nil -> paths.root <> "/" <> AshSDUI.Routes.slug(other) <> "/new?#{key}=:id"
+      relationship -> paths.show <> "/#{relationship.name}/new"
+    end
+  end
 
   defp policy_authorized?(resource) do
     Ash.Policy.Authorizer in Ash.Resource.Info.authorizers(resource)

@@ -182,9 +182,10 @@ defmodule AshSDUI.LiveResource.Events do
 
   # A deleted detail record has nothing left to show; go back to its index.
   defp reload_index(%{assigns: %{ash_sdui_mode: :show, ash_sdui_opts: opts}} = socket) do
-    case Keyword.get(opts, :base_path) do
-      nil -> socket
-      base_path -> push_navigate(socket, to: base_path)
+    case {Keyword.get(opts, :base_path), Keyword.get(opts, :screen_target)} do
+      {nil, _} -> socket
+      {base_path, :patch} -> push_patch(socket, to: base_path)
+      {base_path, _} -> push_navigate(socket, to: base_path)
     end
   end
 

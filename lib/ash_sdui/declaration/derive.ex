@@ -300,8 +300,52 @@ defmodule AshSDUI.Declaration.Derive do
         }
       end)
 
-    screens ++ others
+    screens ++ others ++ based_on_intents(resource)
   end
+
+  # FR-DS-24: a create of another resource in the same domain that accepts the
+  # key of a `belongs_to` to this resource is a "create based on" flow. The
+  # intent resolves on show screens only (`AshSDUI.View`).
+  defp based_on_intents(resource) do
+    resource
+    |> domain_resources()
+    |> Enum.reject(&(&1 == resource))
+    |> Enum.flat_map(fn other ->
+      accepted = accepted(action_of_type(other, :create))
+
+      other
+      |> Ash.Resource.Info.relationships()
+      |> Enum.filter(
+        &(&1.type == :belongs_to and &1.destination == resource and
+            &1.source_attribute in accepted)
+      )
+      |> Enum.take(1)
+      |> Enum.map(fn relationship ->
+        %UiIntent{
+          name: :"new_#{singular(other)}",
+          label: "New " <> String.downcase(resource_name(other)),
+          placement: :toolbar,
+          target: {:screen, {:based_on, other, relationship.source_attribute}}
+        }
+      end)
+    end)
+  end
+
+  defp accepted(nil), do: []
+  defp accepted(action), do: Map.get(action, :accept) || []
+
+  defp domain_resources(resource) do
+    case Ash.Resource.Info.domain(resource) do
+      nil -> []
+      domain -> Ash.Domain.Info.resources(domain)
+    end
+  rescue
+    _ -> []
+  end
+
+  @doc "Returns the singular snake name of a resource: `MyApp.BlogPost` -> `\"blog_post\"`."
+  @spec singular(module) :: String.t()
+  def singular(resource), do: resource |> Module.split() |> List.last() |> Macro.underscore()
 
   defp requires_input?(action) do
     Enum.any?(Map.get(action, :arguments) || [], fn argument ->

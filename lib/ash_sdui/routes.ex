@@ -1,6 +1,6 @@
 defmodule AshSDUI.Routes do
   @moduledoc """
-  Route conventions and the `ash_sdui_routes/2` router macro for derived screens.
+  The `ash_sdui_routes/2` router macro and route conventions for derived screens.
 
       defmodule MyAppWeb.Router do
         use Phoenix.Router
@@ -8,40 +8,40 @@ defmodule AshSDUI.Routes do
         import AshSDUI.Routes
 
         scope "/admin" do
-          pipe_through :browser
+          pipe_through [:browser, :require_user]
 
-          ash_sdui_routes MyApp.Blog,
-            except: [MyApp.Blog.AuditLog],
-            ui: %{MyApp.Blog.Post => MyApp.UI.PostUI},
-            live: [{MyApp.Blog.Post, :index, MyAppWeb.PostsBoardLive}]
+          ash_sdui_routes MyApp.Shop,
+            except: [MyApp.Shop.AuditLog],
+            ui: %{MyApp.Shop.Order => MyApp.UI.OrderUI},
+            presentation: :miller
         end
       end
 
-  Every resource of the domain (or of a resource list) gets:
-
-  | Path | Mode |
-  | --- | --- |
-  | `/<slug>` | `:index` |
-  | `/<slug>/new` | `:new` |
-  | `/<slug>/:id` | `:show` |
-  | `/<slug>/:id/edit` | `:edit` |
-
-  The slug is the pluralized, underscored last segment of the resource module
-  (`MyApp.Blog.BlogPost` -> `blog_posts`).
+  The macro emits one route, `live "/*ash_sdui_path"`, served by one shell
+  LiveView (`AshSDUI.Shell`). The shell resolves every path below the scope
+  into a stack of layers (`AshSDUI.Shell.Path`), and navigation inside it is
+  `push_patch`, so a tab mounts once. The router takes no compile-time
+  dependency on resources.
 
   Options:
 
-    * `:except` - resources that get no screens
+    * `:except` - resources that get no screens, also not as child layers
     * `:ui` - map of resource to UI module whose declared metadata overrides
       the derived declaration
-    * `:live` - `{resource, mode, live_view}` tuples for unique screens; they
-      are mounted before the generic routes
+    * `:presentation` - how the layer stack renders: `:stack` (default),
+      `:panes`, `:drawer`, `:miller`, or `:panorama`
+    * `:presentations` - map of resource to presentation, chosen by the top layer
+    * `:components` - registered function components: `{name, {Mod, :fun}}`
+      for a layer at `/_name`, or `{resource, mode, {Mod, :fun}}` to render one
+      resource screen with a component (the layer is still loaded)
+    * `:flows` - `AshSDUI.Flow` modules, served at `/_flow/NAME/STEP`
+    * `:live` - `{resource, mode, live_view}` tuples for unique screens that are
+      full LiveViews. They are mounted before the shell route and leave the shell.
     * anything else (`:domain`, `:pubsub_server`, ...) is passed through as
       `AshSDUI.LiveResource` options
 
-  The routes are four catch-alls per call, resolved against the domain when a
-  screen mounts, so the router takes no compile-time dependency on resources.
-  Put the call last in its scope, or in a scope of its own.
+  Put the call last in its scope, or in a scope of its own: the shell route
+  matches every path below the scope.
   """
 
   alias AshSDUI.Declaration.Derive
@@ -89,7 +89,7 @@ defmodule AshSDUI.Routes do
   def resolve(_config, _slug), do: :error
 
   @doc """
-  Mounts index/show/new/edit screens for every resource of a domain or list.
+  Mounts the shell for every resource of a domain or list behind one route.
 
   See the module documentation for options.
   """
@@ -100,23 +100,11 @@ defmodule AshSDUI.Routes do
     quote bind_quoted: [sources: sources, opts: opts] do
       require Phoenix.LiveView.Router
 
-      {screens, opts} = Keyword.pop(opts, :live, [])
-      {except, opts} = Keyword.pop(opts, :except, [])
-      {ui, opts} = Keyword.pop(opts, :ui, %{})
-      base = Phoenix.Router.scoped_path(__MODULE__, "")
-
-      config = %{
-        sources: List.wrap(sources),
-        except: List.wrap(except),
-        ui: Map.new(ui),
-        base: base,
-        opts: opts
-      }
-
+      config = AshSDUI.Routes.__config__(sources, opts, Phoenix.Router.scoped_path(__MODULE__, ""))
       {relative, helper} = AshSDUI.Routes.__live_module__(config)
       AshSDUI.Routes.__define_live__(Phoenix.Router.scoped_alias(__MODULE__, relative), config)
 
-      for {resource, mode, live_view} <- screens do
+      for {resource, mode, live_view} <- Keyword.get(opts, :live, []) do
         Phoenix.LiveView.Router.live(
           AshSDUI.Routes.screen_path("/" <> AshSDUI.Routes.slug(resource), mode),
           live_view,
@@ -124,11 +112,25 @@ defmodule AshSDUI.Routes do
         )
       end
 
-      Phoenix.LiveView.Router.live("/:ash_sdui_resource", relative, :index, as: helper)
-      Phoenix.LiveView.Router.live("/:ash_sdui_resource/new", relative, :new, as: helper)
-      Phoenix.LiveView.Router.live("/:ash_sdui_resource/:id", relative, :show, as: helper)
-      Phoenix.LiveView.Router.live("/:ash_sdui_resource/:id/edit", relative, :edit, as: helper)
+      Phoenix.LiveView.Router.live("/*ash_sdui_path", relative, :shell, as: helper)
     end
+  end
+
+  @shell_keys [:live, :except, :ui, :components, :flows, :presentation, :presentations]
+
+  @doc false
+  def __config__(sources, opts, base) do
+    %{
+      sources: List.wrap(sources),
+      except: List.wrap(Keyword.get(opts, :except, [])),
+      ui: Map.new(Keyword.get(opts, :ui, %{})),
+      components: Keyword.get(opts, :components, []),
+      flows: Keyword.get(opts, :flows, []),
+      presentation: Keyword.get(opts, :presentation, :stack),
+      presentations: Map.new(Keyword.get(opts, :presentations, %{})),
+      base: base,
+      opts: Keyword.drop(opts, @shell_keys)
+    }
   end
 
   @doc false
@@ -144,7 +146,7 @@ defmodule AshSDUI.Routes do
       Module.create(
         module,
         quote do
-          use AshSDUI.ResourceLive, config: unquote(Macro.escape(config))
+          use AshSDUI.Shell, config: unquote(Macro.escape(config))
         end,
         Macro.Env.location(__ENV__)
       )

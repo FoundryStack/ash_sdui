@@ -35,7 +35,15 @@ Compatibility-only path:
 | Module | Purpose |
 | --- | --- |
 | `AshSDUI.Routes` | `ash_sdui_routes/2` router macro, route slugs and paths for derived screens |
-| `AshSDUI.ResourceLive` | Generic LiveView behind `ash_sdui_routes/2` (index/show/new/edit for any resource) |
+| `AshSDUI.Shell` | The one shell LiveView behind `ash_sdui_routes/2`: URL as a stack of layers, `push_patch` navigation |
+| `AshSDUI.Shell.Path` | Pure parser of shell paths into `AshSDUI.Shell.Layer`s (`parse/2`, `back_path/1`, `children/2`, `pickers/2`) |
+| `AshSDUI.Shell.Navigation` | Derived menu (`menu/2`, `sections/2`) and `breadcrumbs/1` |
+| `AshSDUI.Shell.Docs` | `markdown/1`: screen tables rendered from a routes config |
+| `AshSDUI.Components.LayerStack` | Renders a layer stack as `:stack`, `:panes`, `:drawer`, `:miller`, or `:panorama` |
+| `AshSDUI.Paths` | `use AshSDUI.Paths, router:` compile-checked path helpers for served screens; `configs/1` |
+| `AshSDUI.ScreenTest` | `use AshSDUI.ScreenTest, router:` derived mount tests; `visit/3`, `patch/3`, `render/2`, `live_view_for/2` |
+| `AshSDUI.Flow` | Declared flows (wizards) as data: `use AshSDUI.Flow, name:, steps:` |
+| `AshSDUI.Recipe.StateMachine` | Built-in recipe: state badge and transition intents for `state_machine` resources |
 | `AshSDUI.Declaration` | Effective UI declaration: derived, then recipes, then declared metadata |
 | `AshSDUI.Declaration.Derive` | Derivation rules from Ash introspection |
 | `AshSDUI.Recipe` | Behaviour for declaration recipes matched by Ash extension or predicate |
@@ -77,7 +85,7 @@ Compatibility-only path:
 
 | Function | Purpose |
 | --- | --- |
-| `ash_sdui_routes/2` | Mount derived index/new/show/edit screens for a domain or resource list (`except:`, `ui:`, `live:`) |
+| `ash_sdui_routes/2` | Mount the shell for a domain or resource list behind one catch-all route (`except:`, `ui:`, `presentation:`, `presentations:`, `components:`, `flows:`, `live:`) |
 | `slug/1` | Route slug of a resource (`MyApp.Blog.BlogPost` -> `"blog_posts"`) |
 | `base_path/1` | Default screen base path (`"/blog_posts"`) |
 | `screen_path/2` | Path pattern of a screen mode under a base path |

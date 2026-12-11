@@ -74,7 +74,16 @@ for the current coverage matrix.
 Design: `docs/explanation/derived_screens.md`. Shipped as FR-DS-1..FR-DS-13:
 derivation from Ash introspection, merge of recipes and declared metadata over
 it, `AshSDUI.Recipe`, `{:screen, mode}` targets, policy-aware intents,
-`ash_sdui_routes/2` with `AshSDUI.ResourceLive`, and in-place no-input actions.
+`ash_sdui_routes/2`, and in-place no-input actions.
+
+Second revision (same day, FR-DS-14..FR-DS-28): `AshSDUI.Shell` behind one
+catch-all route (replaces `AshSDUI.ResourceLive` and the per-resource routes),
+URLs as stacks of relationship-bound layers with reuse, presentations, derived
+menu/breadcrumbs/path helpers/docs/screen tests, based-on and state machine
+flows, declared `AshSDUI.Flow` wizards, and registered component layers.
+Benchmark: `test/ash_sdui/shell_benchmark_test.exs` prints patch?, loaded,
+reused, depth, and rendered bytes per step. Results: not yet recorded. The
+first run needs an ash_sdui gate seat.
 
 ## Deferred or Partial
 
@@ -88,6 +97,8 @@ These areas are intentionally not described as complete:
 - FR-DS-D3 has_many lists on detail screens
 - FR-DS-D4 action-input forms for intents whose action needs arguments
 - FR-DS-D5 tree list recipe
+- FR-DS-D6 many_to_many child layers
+- FR-DS-D7 wire-diff payload measurement through a running endpoint
 
 ### Query extensions
 

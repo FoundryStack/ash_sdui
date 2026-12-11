@@ -13,9 +13,24 @@
 - `AshSDUI.Recipe` and `config :ash_sdui, recipes: [...]`: patterns matched by Ash
   extension or predicate that add, change, or remove declaration entities
   (FR-DS-9).
-- `AshSDUI.Routes.ash_sdui_routes/2` and the generic `AshSDUI.ResourceLive`: one
-  router line mounts index/new/show/edit for a domain, with `except:`, `ui:`, and
-  `live:` (FR-DS-11, FR-DS-12).
+- `AshSDUI.Routes.ash_sdui_routes/2`: one router line mounts one catch-all route
+  served by `AshSDUI.Shell`, with `except:`, `ui:`, `presentation:`,
+  `presentations:`, `components:`, `flows:`, and `live:` (FR-DS-11, FR-DS-12).
+- `AshSDUI.Shell`: one LiveView per tab. The URL is a stack of layers bound
+  through Ash relationships (child collections, to-one records, picker layers).
+  Navigation is `push_patch`, and unchanged layers are reused, including unsaved
+  form state. Emits `[:ash_sdui, :shell, :navigate]` (FR-DS-14..FR-DS-19).
+- `AshSDUI.Components.LayerStack` presentations: `:stack`, `:panes`, `:drawer`,
+  `:miller`, `:panorama` (FR-DS-17).
+- Derived navigation: `AshSDUI.Shell.Navigation` menu and breadcrumbs,
+  `AshSDUI.Paths` compile-checked path helpers, `AshSDUI.Shell.Docs` screen
+  tables, and `AshSDUI.ScreenTest` generated mount tests (FR-DS-20..FR-DS-23).
+- Flows as data: derived "create based on" intents with query-param prefill,
+  the built-in `AshSDUI.Recipe.StateMachine`, declared `AshSDUI.Flow` wizards,
+  and registered component layers (FR-DS-24..FR-DS-27).
+- `ui_intent` `visible_when: {:record, field, values}`.
+- `AshSDUI.Query` `scope` (a fixed filter that survives query updates) and the
+  `:scope`, `:screen_paths`, and `:screen_target` view options.
 - `{:screen, mode}` intent targets and the `:base_path` view option (FR-DS-10).
 - Policy-aware intents: on resources with `Ash.Policy.Authorizer`, intents whose
   action the actor cannot run are left out of the resolved view (FR-DS-8).

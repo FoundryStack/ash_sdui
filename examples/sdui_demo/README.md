@@ -22,7 +22,7 @@ This demo is a public API tour for `ash_sdui`. Each promoted feature should have
 
 | Feature | Demo route | Storybook | Regression proof | Public API |
 | --- | --- | --- | --- | --- |
-| Derived screens (no UI module, no LiveView) | `/derived/posts`, `/derived/comments`, `/derived/posts/new`, `/derived/posts/:id`, `/derived/posts/:id/edit` | n/a | `AshSDUI.RoutesTest`, `AshSDUI.DerivedViewTest`, `AshSDUI.DeclarationTest` | `ash_sdui_routes/2`, `AshSDUI.ResourceLive`, `AshSDUI.Declaration`, recipes |
+| Derived screens in one shell (no UI module, no LiveView, one route) | `/derived`, `/derived/posts`, `/derived/posts/new`, `/derived/posts/:id`, `/derived/posts/:id/edit`, `/derived/posts/:id/comments` (child layer, Miller columns) | n/a | `AshSDUI.RoutesTest`, `AshSDUI.ShellTest`, `AshSDUI.ShellPathTest`, `AshSDUI.ShellBenchmarkTest`, `AshSDUI.DerivedViewTest`, `AshSDUI.DeclarationTest` | `ash_sdui_routes/2`, `AshSDUI.Shell`, `AshSDUI.Declaration`, recipes |
 | Generated collection view | `/posts/generated` | `/storybook/components/post_ui` | `SduiDemoWeb.Live.BlogLiveTest` | `AshSDUI.LiveResource`, `view`, `ui_field`, `ui_intent`, `ui_query`, `ui_binding` |
 | Generated detail view | `/posts/generated/:id` | `/storybook/components/post_ui_show` | `SduiDemoWeb.Live.BlogLiveTest` | `AshSDUI.LiveResource`, built-in detail recipe |
 | Generated create form | `/posts/new` | `/storybook/components/post_ui_new` | `SduiDemoWeb.Live.BlogLiveTest` | `AshSDUI.LiveResource`, `AshSDUI.Form.fields/2` |

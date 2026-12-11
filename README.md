@@ -90,8 +90,12 @@ defmodule MyAppWeb.Router do
 end
 ```
 
-This gives you `/admin/posts`, `/admin/posts/new`, `/admin/posts/:id`, and
-`/admin/posts/:id/edit` for every resource of `MyApp.Blog`:
+The macro adds one route, served by one shell LiveView (`AshSDUI.Shell`). A tab
+mounts once; every link inside it is a `push_patch`. The URL is a stack of
+layers bound through Ash relationships: `/admin/posts`, `/admin/posts/new`,
+`/admin/posts/ID`, `/admin/posts/ID/edit`, `/admin/posts/ID/comments`,
+`/admin/posts/ID/comments/CID/author`, and `/admin/posts/ID/edit/author` (a
+picker). For every resource of `MyApp.Blog`:
 
 - public attributes become fields, with labels from attribute descriptions or
   gettext, and widgets from types
@@ -101,6 +105,12 @@ This gives you `/admin/posts`, `/admin/posts/new`, `/admin/posts/:id`, and
 - `belongs_to` keys and managed relationship arguments become pickers and
   nested forms
 - intents the actor cannot run under Ash policies are left out
+- relationships become child layers. A create whose action accepts the key of
+  a `belongs_to` becomes a "New ..." intent on the parent record
+- AshStateMachine transitions become row intents visible by state (built-in
+  recipe)
+- the menu (domain = section, resource = item) and breadcrumbs are derived.
+  Resources the actor cannot read are hidden
 
 Declare only what differs. A UI module merges over the derived declaration:
 
@@ -119,7 +129,24 @@ end
 ash_sdui_routes MyApp.Blog,
   ui: %{MyApp.Blog.Post => MyApp.UI.PostUI},
   except: [MyApp.Blog.AuditLog],
+  presentation: :miller,
+  flows: [MyApp.Flows.Publish],
+  components: [{:dashboard, {MyAppWeb.Dashboard, :render}}],
   live: [{MyApp.Blog.Post, :index, MyAppWeb.PostsBoardLive}]
+```
+
+Compile-checked links, generated docs tables, and per-screen tests come from
+the same router line:
+
+```elixir
+defmodule MyAppWeb.Screens do
+  use AshSDUI.Paths, router: MyAppWeb.Router   # Screens.post_path(post), Screens.post_comments_path(post)
+end
+
+defmodule MyAppWeb.ScreensTest do
+  use ExUnit.Case
+  use AshSDUI.ScreenTest, router: MyAppWeb.Router  # one mount test per served screen
+end
 ```
 
 Write repeated patterns once as recipes (`AshSDUI.Recipe`) and register them
@@ -128,7 +155,7 @@ ladder below: `layout: :sdui` recipes, `recipe_overrides`, or your own
 `AshSDUI.LiveResource` mounted through `live:`.
 
 See [Derived Screens](docs/explanation/derived_screens.md) for the derivation
-rules and the merge order.
+rules, the merge order, the layer grammar, flows, and five worked examples.
 
 ### A hand-mounted generated screen
 

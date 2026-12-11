@@ -92,7 +92,11 @@ defmodule AshSDUI.Resource do
         type: :boolean,
         doc: "Removes a derived or recipe intent from resolved views (default false)"
       ],
-      visible_when: [type: :atom, doc: "Named application predicate used by variant resolvers"],
+      visible_when: [
+        type: :any,
+        doc:
+          "A binding name that must be present, or `{:record, field, values}`: visible when the record's field is in `values`"
+      ],
       enabled_when: [
         type: :any,
         doc: "Predicate hint for whether the intent should be enabled in the current runtime"

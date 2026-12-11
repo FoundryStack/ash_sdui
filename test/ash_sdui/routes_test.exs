@@ -1,9 +1,11 @@
 defmodule AshSDUI.RoutesTest do
-  # FR-DS-11..FR-DS-13: generic LiveView, router macro, and no-input actions.
+  # FR-DS-11..FR-DS-13 (revised): one shell route per call, unique LiveViews
+  # before it, UI modules merged over derivation, and no-input actions in place.
   use ExUnit.Case, async: false
 
-  alias AshSDUI.ResourceLive
   alias AshSDUI.Routes
+  alias AshSDUI.ScreenTest
+  alias AshSDUI.Shell
   alias AshSDUI.TestFixtures.DerivedDomain
   alias AshSDUI.TestFixtures.DerivedGuarded
   alias AshSDUI.TestFixtures.DerivedNote
@@ -34,87 +36,69 @@ defmodule AshSDUI.RoutesTest do
     :ok
   end
 
-  defp live_route(path) do
-    %{phoenix_live_view: {live_view, action, _opts, _session}, path_params: params} =
-      Phoenix.Router.route_info(Router, "GET", path, "localhost")
-
-    {live_view, action, params}
-  end
-
-  defp socket(action),
-    do: %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}, live_action: action}}
-
-  defp mount(path) do
-    {live_view, action, params} = live_route(path)
-    {:ok, socket} = live_view.mount(params, %{}, socket(action))
-    {live_view, socket}
-  end
-
   test "slugs and paths follow the resource name" do
     assert Routes.slug(DerivedNote) == "derived_notes"
     assert Routes.base_path(DerivedNote) == "/derived_notes"
     assert Routes.screen_path("/admin/derived_notes", :edit) == "/admin/derived_notes/:id/edit"
   end
 
-  test "every served resource gets index, new, show, and edit routes" do
-    assert {live_view, :index, %{"ash_sdui_resource" => "derived_notes"}} =
-             live_route("/admin/derived_notes")
+  test "every served path is answered by the same shell LiveView" do
+    shell = ScreenTest.live_view_for(Router, "/admin/derived_notes")
 
-    assert {^live_view, :new, _} = live_route("/admin/derived_notes/new")
-    assert {^live_view, :show, %{"id" => "abc"}} = live_route("/admin/derived_notes/abc")
-    assert {^live_view, :edit, %{"id" => "abc"}} = live_route("/admin/derived_notes/abc/edit")
+    for path <- [
+          "/admin/derived_notes/new",
+          "/admin/derived_notes/abc",
+          "/admin/derived_notes/abc/edit"
+        ] do
+      assert ScreenTest.live_view_for(Router, path) == shell
+    end
 
-    assert live_view.__ash_sdui_routes__().base == "/admin"
+    assert shell.__ash_sdui_routes__().base == "/admin"
   end
 
-  test "a unique screen is mounted before the generic routes" do
-    assert {CustomTopicsLive, :index, _} = live_route("/admin/derived_topics")
-    assert {live_view, :new, _} = live_route("/admin/derived_topics/new")
-    refute live_view == CustomTopicsLive
+  test "a unique LiveView is mounted before the shell route" do
+    assert ScreenTest.live_view_for(Router, "/admin/derived_topics") == CustomTopicsLive
+    refute ScreenTest.live_view_for(Router, "/admin/derived_topics/new") == CustomTopicsLive
   end
 
-  test "the generic LiveView mounts a derived index with scoped intent paths" do
-    {_live_view, socket} = mount("/admin/derived_authors")
+  test "the shell mounts a derived index with scoped patch intents" do
+    {_live_view, socket} = ScreenTest.visit(Router, "/admin/derived_authors")
 
     assert socket.assigns.ash_sdui_resource == AshSDUI.TestFixtures.DerivedAuthor
     assert socket.assigns.ash_sdui_view.mode == :index
     assert socket.assigns.page_title == "Derived authors"
 
     create = Enum.find(socket.assigns.ash_sdui_view.intents, &(&1.name == :create))
-    assert create.target == {:navigate, "/admin/derived_authors/new"}
+    assert create.target == {:patch, "/admin/derived_authors/new"}
   end
 
   test "the ui: option merges a UI module over the derived declaration" do
-    {_live_view, socket} = mount("/admin/derived_notes")
+    {_live_view, socket} = ScreenTest.visit(Router, "/admin/derived_notes")
 
     assert socket.assigns.ash_sdui_ui == DerivedNoteUI
     refute Enum.any?(socket.assigns.ash_sdui_view.fields, &(&1.name == :pinned))
   end
 
-  test "the generic LiveView mounts show for a record" do
+  test "the shell shows a record" do
     note = Ash.create!(DerivedNote, %{title: "Hello"}, domain: DerivedDomain)
-    {_live_view, socket} = mount("/admin/derived_notes/#{note.id}")
+    {_live_view, socket} = ScreenTest.visit(Router, "/admin/derived_notes/#{note.id}")
 
     assert socket.assigns.ash_sdui_view.mode == :show
     assert socket.assigns.subject.id == note.id
   end
 
   test "excluded and unknown resources raise a 404 error" do
-    {live_view, action, params} = live_route("/admin/derived_guardeds")
-    assert_raise ResourceLive.NotFoundError, fn ->
-      live_view.mount(params, %{}, socket(action))
+    assert_raise Shell.NotFoundError, fn ->
+      ScreenTest.visit(Router, "/admin/derived_guardeds")
     end
 
-    assert_raise ResourceLive.NotFoundError, fn ->
-      live_view.mount(%{"ash_sdui_resource" => "nope"}, %{}, socket(:index))
-    end
-
+    assert_raise Shell.NotFoundError, fn -> ScreenTest.visit(Router, "/admin/nope") end
     assert DerivedGuarded in Ash.Domain.Info.resources(DerivedDomain)
   end
 
   test "a row action intent runs on its record (FR-DS-13)" do
     note = Ash.create!(DerivedNote, %{title: "Pin me"}, domain: DerivedDomain)
-    {live_view, socket} = mount("/admin/derived_notes")
+    {live_view, socket} = ScreenTest.visit(Router, "/admin/derived_notes")
 
     assert {:noreply, _socket} =
              live_view.handle_event("intent", %{"intent" => "pin", "id" => note.id}, socket)
