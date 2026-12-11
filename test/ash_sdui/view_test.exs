@@ -26,7 +26,9 @@ defmodule AshSDUI.ViewTest do
     assert view.assigns.title == "Knowledge Base"
 
     assert Enum.map(view.fields, & &1.name) == [:title]
-    assert Enum.map(view.intents, & &1.name) == [:create]
+    # Declared intents merge over the ones derived from ScreenArticle's actions;
+    # :update needs an actor and drops out.
+    assert Enum.map(view.intents, & &1.name) == [:create, :show, :destroy]
     assert Enum.map(view.bindings, & &1.name) == [:collection, :record]
 
     assert [%Query{} = query] = view.queries
@@ -48,15 +50,17 @@ defmodule AshSDUI.ViewTest do
   end
 
   test "resource info exposes the V2 DSL entities" do
-    assert Enum.map(Info.views(ViewArticleUI), & &1.name) == [:index, :show, :new]
+    assert Enum.map(Info.views(ViewArticleUI), & &1.name) == [:index, :show, :new, :edit]
     assert Enum.map(Info.ui_fields(ViewArticleUI), & &1.name) == [:title, :body]
-    assert Enum.map(Info.ui_intents(ViewArticleUI), & &1.name) == [:create, :update]
+
+    assert Enum.map(Info.ui_intents(ViewArticleUI), & &1.name) ==
+             [:create, :show, :update, :destroy]
     assert Enum.map(Info.ui_queries(ViewArticleUI), & &1.name) == [:default]
     assert Enum.map(Info.ui_bindings(ViewArticleUI), & &1.name) == [:collection, :record]
   end
 
   test "intent execute normalizes navigation and ash action targets" do
-    [create, update] = Info.ui_intents(ViewArticleUI)
+    [create, _show, update, _destroy] = Info.ui_intents(ViewArticleUI)
 
     assert {:ok, {:navigate, "/articles/new"}} =
              create

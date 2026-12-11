@@ -25,7 +25,7 @@ defmodule AshSDUI.Components.IntentBar do
   attr(:state, :any, default: nil)
   attr(:context, :any, default: nil)
   attr(:overrides, :map, default: %{})
-  attr(:placement, :atom, default: nil)
+  attr(:placement, :any, default: nil, doc: "placement or list of placements to render")
   attr(:class, :string, default: nil)
 
   def render(assigns) do
@@ -39,7 +39,7 @@ defmodule AshSDUI.Components.IntentBar do
 
     intents =
       if assigns.placement do
-        Enum.filter(intents, &(&1.placement in [nil, assigns.placement]))
+        Enum.filter(intents, &(&1.placement in [nil | List.wrap(assigns.placement)]))
       else
         intents
       end

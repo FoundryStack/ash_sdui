@@ -18,7 +18,8 @@ defmodule AshSDUI.LiveResource.Runtime do
     :field_overrides,
     :intent_overrides,
     :recipe_overrides,
-    :assigns
+    :assigns,
+    :base_path
   ]
 
   def mount(owner, ui, mode, opts, params, session, socket) do

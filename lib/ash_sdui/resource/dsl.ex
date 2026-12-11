@@ -15,6 +15,9 @@ defmodule AshSDUI.Resource.UiIntent do
     :enabled_when,
     :loading_when,
     :refreshes,
+    :action,
+    :hidden,
+    :source,
     :__spark_metadata__
   ]
 
@@ -33,6 +36,9 @@ defmodule AshSDUI.Resource.UiIntent do
           enabled_when: term,
           loading_when: term,
           refreshes: [atom] | nil,
+          action: atom | nil,
+          hidden: boolean | nil,
+          source: AshSDUI.Declaration.source() | nil,
           __spark_metadata__: any
         }
 end
@@ -50,6 +56,7 @@ defmodule AshSDUI.Resource.View do
     :query,
     :refresh,
     :workflow,
+    :source,
     :__spark_metadata__
   ]
 
@@ -64,6 +71,7 @@ defmodule AshSDUI.Resource.View do
           query: atom | nil,
           refresh: term,
           workflow: term,
+          source: AshSDUI.Declaration.source() | nil,
           __spark_metadata__: any
         }
 end
@@ -95,6 +103,7 @@ defmodule AshSDUI.Resource.UiField do
     :empty_state,
     :badge?,
     :binding,
+    :source,
     :__spark_metadata__
   ]
 
@@ -131,6 +140,7 @@ defmodule AshSDUI.Resource.UiField do
           empty_state: String.t() | nil,
           badge?: boolean,
           binding: atom | nil,
+          source: AshSDUI.Declaration.source() | nil,
           __spark_metadata__: any
         }
 end
@@ -148,6 +158,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
     :collapsed_by_default?,
     :interaction_mode,
     :order,
+    :source,
     :__spark_metadata__
   ]
 
@@ -169,6 +180,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
             | :many_to_many_with_join
             | nil,
           order: non_neg_integer,
+          source: AshSDUI.Declaration.source() | nil,
           __spark_metadata__: any
         }
 end
@@ -207,6 +219,7 @@ defmodule AshSDUI.Resource.UiQuery do
     :filters,
     :default_sort,
     :default_limit,
+    :source,
     :__spark_metadata__
   ]
 
@@ -217,6 +230,7 @@ defmodule AshSDUI.Resource.UiQuery do
           filters: [atom] | nil,
           default_sort: atom | [atom | {atom, atom}] | nil,
           default_limit: pos_integer | nil,
+          source: AshSDUI.Declaration.source() | nil,
           __spark_metadata__: any
         }
 end

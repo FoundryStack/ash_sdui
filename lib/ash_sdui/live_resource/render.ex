@@ -81,7 +81,7 @@ defmodule AshSDUI.LiveResource.Render do
         bindings={@ash_sdui_bindings}
         state={@ash_sdui_state}
         context={@ash_sdui_context}
-        placement={:toolbar}
+        placement={[:toolbar, :row]}
         class={@toolbar_class}
       />
       <AshSDUI.Components.RecordDetail.render

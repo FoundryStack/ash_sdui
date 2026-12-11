@@ -44,6 +44,7 @@ grounded comparison with demo-backed LOC ranges and adoption guidance.
 
 ## Features
 
+- Zero-code screens derived from Ash resources through `ash_sdui_routes/2`, with recipes for repeated patterns
 - Metadata-driven generated screens through `AshSDUI.LiveResource`
 - A shared runtime contract for generated views and SDUI layouts: `view`, `bindings`, `state`, and `context`
 - Built-in UX runtime behavior for pending actions, optimistic feedback, stale-data fallback, and inline runtime errors
@@ -72,11 +73,36 @@ should provide a compatible Ash resource and pass it as `node_resource:`.
 
 ## Quickstart
 
-The easiest end-to-end path is:
+Ordinary screens need no code. Mount a domain in the router and every resource
+gets index, show, new, and edit screens derived from Ash introspection:
 
-1. define UI metadata for an Ash resource
-2. mount it with `AshSDUI.LiveResource`
-3. expose the generated screens from your router
+```elixir
+defmodule MyAppWeb.Router do
+  use Phoenix.Router
+  import Phoenix.LiveView.Router
+  import AshSDUI.Routes
+
+  scope "/admin" do
+    pipe_through :browser
+
+    ash_sdui_routes MyApp.Blog
+  end
+end
+```
+
+This gives you `/admin/posts`, `/admin/posts/new`, `/admin/posts/:id`, and
+`/admin/posts/:id/edit` for every resource of `MyApp.Blog`:
+
+- public attributes become fields, with labels from attribute descriptions or
+  gettext, and widgets from types
+- string attributes and identities become search, sort, and filter fields
+- the primary read, create, update, and destroy become screens and toolbar/row
+  intents; other no-input actions become intents that run in place
+- `belongs_to` keys and managed relationship arguments become pickers and
+  nested forms
+- intents the actor cannot run under Ash policies are left out
+
+Declare only what differs. A UI module merges over the derived declaration:
 
 ```elixir
 defmodule MyApp.UI.PostUI do
@@ -84,55 +110,40 @@ defmodule MyApp.UI.PostUI do
 
   sdui do
     for_resource MyApp.Blog.Post
-    view :index, recipe: :collection, read_action: :read
-    view :new, recipe: :form, action: :create
-
-    ui_field :title, label: "Headline", widget: :text_input, order: 0
-    ui_field :body, label: "Body", widget: :textarea, order: 1
-    ui_field :author_id, label: "Author", order: 2
-
-    ui_intent :create,
-      label: "Write post",
-      target: {:navigate, "/posts/new"}
+    ui_field :body, widget: :textarea
+    ui_field :internal_note, hidden: true
+    ui_intent :publish, style: :primary
   end
 end
 
+ash_sdui_routes MyApp.Blog,
+  ui: %{MyApp.Blog.Post => MyApp.UI.PostUI},
+  except: [MyApp.Blog.AuditLog],
+  live: [{MyApp.Blog.Post, :index, MyAppWeb.PostsBoardLive}]
+```
+
+Write repeated patterns once as recipes (`AshSDUI.Recipe`) and register them
+with `config :ash_sdui, recipes: [...]`. Unique screens keep the authoring
+ladder below: `layout: :sdui` recipes, `recipe_overrides`, or your own
+`AshSDUI.LiveResource` mounted through `live:`.
+
+See [Derived Screens](docs/explanation/derived_screens.md) for the derivation
+rules and the merge order.
+
+### A hand-mounted generated screen
+
+`AshSDUI.LiveResource` is still the host when a screen needs hooks:
+
+```elixir
 defmodule MyAppWeb.PostsLive do
   use AshSDUI.LiveResource,
     ui: MyApp.UI.PostUI,
     view: :index,
     domain: MyApp.Blog
-end
 
-defmodule MyAppWeb.PostNewLive do
-  use AshSDUI.LiveResource,
-    ui: MyApp.UI.PostUI,
-    view: :new,
-    domain: MyApp.Blog
+  def ash_sdui_context(_params, _session, _socket), do: %{audience: :staff}
 end
 ```
-
-```elixir
-scope "/", MyAppWeb do
-  pipe_through :browser
-
-  live "/posts", PostsLive
-  live "/posts/new", PostNewLive
-end
-```
-
-This gives you:
-
-- a generated collection screen at `/posts`
-- a generated form screen at `/posts/new`
-- form widgets driven by `ui_field` metadata
-- action labels and targets driven by `ui_intent` metadata
-- built-in pending-state feedback for form submits and intent dispatch
-- room to add relationship-aware widgets such as generated selects without
-  replacing the generated host
-
-Prefer this path before stepping up to custom recipes or hand-authored
-LiveViews.
 
 ## Runtime UX defaults
 

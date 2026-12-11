@@ -6,6 +6,7 @@ This document lists the public package surface for `ash_sdui`.
 
 Prefer these layers in order:
 
+0. no code: `ash_sdui_routes/2` over derived declarations, plus app recipes
 1. `AshSDUI.LiveResource`
 2. `view/2`, `ui_field/2`, `ui_nested_form/2`, `ui_intent/2`, `ui_query/2`, and `ui_binding/2`
 3. `ash_sdui_view_opts/4`
@@ -33,6 +34,11 @@ Compatibility-only path:
 
 | Module | Purpose |
 | --- | --- |
+| `AshSDUI.Routes` | `ash_sdui_routes/2` router macro, route slugs and paths for derived screens |
+| `AshSDUI.ResourceLive` | Generic LiveView behind `ash_sdui_routes/2` (index/show/new/edit for any resource) |
+| `AshSDUI.Declaration` | Effective UI declaration: derived, then recipes, then declared metadata |
+| `AshSDUI.Declaration.Derive` | Derivation rules from Ash introspection |
+| `AshSDUI.Recipe` | Behaviour for declaration recipes matched by Ash extension or predicate |
 | `AshSDUI.LiveResource` | Generated and semi-generated runtime host |
 | `AshSDUI.View` | Resolved screen metadata and normalized UI model |
 | `AshSDUI.Binding` | Binding planning, loading, subscriptions, and live updates |
@@ -66,6 +72,42 @@ Compatibility-only path:
 | `node/2` | Build a generic layout node |
 | `register/2` | Register a built layout and return the layout name |
 | `to_tree/1` | Convert a layout definition node into a renderable tree node |
+
+### `AshSDUI.Routes`
+
+| Function | Purpose |
+| --- | --- |
+| `ash_sdui_routes/2` | Mount derived index/new/show/edit screens for a domain or resource list (`except:`, `ui:`, `live:`) |
+| `slug/1` | Route slug of a resource (`MyApp.Blog.BlogPost` -> `"blog_posts"`) |
+| `base_path/1` | Default screen base path (`"/blog_posts"`) |
+| `screen_path/2` | Path pattern of a screen mode under a base path |
+| `served_resources/1` | Resources a route config serves |
+| `resolve/2` | Resource for a slug in a route config |
+
+### `AshSDUI.Declaration`
+
+| Function | Purpose |
+| --- | --- |
+| `for_module/1` | Cached effective declaration of a resource or UI module |
+| `build/2` | Uncached build with explicit `recipes:` and `gettext_backend:` |
+| `configured_recipes/0` | Recipes from `config :ash_sdui, recipes: [...]` |
+| `put_field/3`, `put_intent/3`, `put_view/3`, `put_query/3`, `put_nested_form/3` | Recipe helpers that add or merge entities |
+| `drop_field/2`, `drop_intent/2`, `drop_view/2` | Recipe helpers that remove entities |
+| `get/3` | Named entity lookup |
+
+### `AshSDUI.Recipe`
+
+| Callback | Purpose |
+| --- | --- |
+| `match?/1` | Whether the recipe applies to a resource (default: `extensions:` given to `use`) |
+| `contribute/2` | Return the declaration with the recipe's changes |
+
+### `AshSDUI.Resource.Info`
+
+`views/1`, `view/2`, `ui_fields/1`, `ui_field/2`, `ui_intents/1`,
+`ui_nested_forms/1`, `ui_nested_form/2`, `ui_bindings/1`, and `ui_queries/1`
+return the effective declaration, not only the declared `sdui` entities.
+`declaration/1` returns the whole `AshSDUI.Declaration`.
 
 ### `AshSDUI.LiveScreen`
 
@@ -149,6 +191,7 @@ Supported normalized update strategies:
 
 Supported `ui_intent` target families:
 
+- `{:screen, mode}` (resolved by `AshSDUI.View.resolve/3` into `{:navigate, path}` from `:base_path`)
 - `{:navigate, path}`
 - `{:patch, path}`
 - `{:event, event}`
@@ -160,6 +203,8 @@ Supported `ui_intent` target families:
 
 Supported behavioral metadata:
 
+- `hidden` (removes a derived or recipe intent)
+- `action` (backing Ash action; used for policy-based availability)
 - `visible_when`
 - `enabled_when`
 - `loading_when`

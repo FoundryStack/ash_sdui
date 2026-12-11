@@ -123,13 +123,10 @@ defmodule AshSDUI.LiveResource.Events do
         RuntimeState.begin_operation(state, :delete, %{kind: :resource, target: resource, payload: %{id: id}})
       end)
 
-    with {:ok, record} <-
-           Ash.get(
-             resource,
-             id,
-             Runtime.ash_opts(resource, view.context, socket.assigns.ash_sdui_opts)
-           ),
-         :ok <- Ash.destroy(record) do
+    ash_opts = Runtime.ash_opts(resource, view.context, socket.assigns.ash_sdui_opts)
+
+    with {:ok, record} <- Ash.get(resource, id, ash_opts),
+         :ok <- Ash.destroy(record, ash_opts) do
       socket =
         socket
         |> put_flash(:info, "Deleted.")
@@ -180,6 +177,14 @@ defmodule AshSDUI.LiveResource.Events do
 
       {:error, _reason} ->
         socket
+    end
+  end
+
+  # A deleted detail record has nothing left to show; go back to its index.
+  defp reload_index(%{assigns: %{ash_sdui_mode: :show, ash_sdui_opts: opts}} = socket) do
+    case Keyword.get(opts, :base_path) do
+      nil -> socket
+      base_path -> push_navigate(socket, to: base_path)
     end
   end
 

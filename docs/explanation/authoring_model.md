@@ -6,7 +6,13 @@ mandatory abstraction.
 
 ## The preferred ladder
 
-The first stop is usually `AshSDUI.LiveResource` with resource metadata:
+The rung below the ladder is no code at all. `ash_sdui_routes/2` mounts
+screens whose declaration is derived from the Ash resource, and app recipes
+(`AshSDUI.Recipe`) apply repeated patterns to every matching resource. A UI
+module only states what differs from that derived declaration. See
+[Derived Screens](derived_screens.md).
+
+When a screen needs hooks, the first stop is usually `AshSDUI.LiveResource` with resource metadata:
 `view`, `ui_field`, `ui_intent`, `ui_query`, and `ui_binding`. That path keeps
 the screen close to Ash metadata and lets generated forms and actions use one
 source of truth.

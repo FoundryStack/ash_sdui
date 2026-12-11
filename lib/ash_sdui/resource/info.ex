@@ -30,11 +30,11 @@ defmodule AshSDUI.Resource.Info do
     Spark.Dsl.Extension.get_opt(module, [:sdui], :gettext_domain, "sdui")
   end
 
-  @doc "Reads all `view` entities from the sdui block, or []."
-  def views(resource) do
-    (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])
-    |> Enum.filter(&is_struct(&1, AshSDUI.Resource.View))
-  end
+  @doc """
+  Returns the effective `view` entities: derived from the resource, changed by
+  matching recipes, and overridden by declared `sdui` metadata.
+  """
+  def views(module), do: AshSDUI.Declaration.for_module(module).views
 
   @doc "Reads a named view entity from the sdui block."
   def view(resource, name) do
@@ -43,17 +43,11 @@ defmodule AshSDUI.Resource.Info do
     |> Enum.find(&(&1.name == name))
   end
 
-  @doc "Reads all `ui_intent` entities from the sdui block, or []."
-  def ui_intents(resource) do
-    (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])
-    |> Enum.filter(&is_struct(&1, AshSDUI.Resource.UiIntent))
-  end
+  @doc "Returns the effective `ui_intent` entities (derived, recipes, then declared)."
+  def ui_intents(module), do: AshSDUI.Declaration.for_module(module).intents
 
-  @doc "Reads all `ui_field` entities from the sdui block, or []."
-  def ui_fields(resource) do
-    (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])
-    |> Enum.filter(&is_struct(&1, AshSDUI.Resource.UiField))
-  end
+  @doc "Returns the effective `ui_field` entities (derived, recipes, then declared)."
+  def ui_fields(module), do: AshSDUI.Declaration.for_module(module).fields
 
   @doc "Reads a named `ui_field` entity from the sdui block."
   def ui_field(resource, name) do
@@ -62,11 +56,8 @@ defmodule AshSDUI.Resource.Info do
     |> Enum.find(&(&1.name == name))
   end
 
-  @doc "Reads all `ui_nested_form` entities from the sdui block, or []."
-  def ui_nested_forms(resource) do
-    (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])
-    |> Enum.filter(&is_struct(&1, AshSDUI.Resource.UiNestedForm))
-  end
+  @doc "Returns the effective `ui_nested_form` entities (derived, recipes, then declared)."
+  def ui_nested_forms(module), do: AshSDUI.Declaration.for_module(module).nested_forms
 
   @doc "Reads a named `ui_nested_form` entity from the sdui block."
   def ui_nested_form(resource, relationship) do
@@ -75,17 +66,14 @@ defmodule AshSDUI.Resource.Info do
     |> Enum.find(&(&1.relationship == relationship))
   end
 
-  @doc "Reads all `ui_binding` entities from the sdui block, or []."
-  def ui_bindings(resource) do
-    (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])
-    |> Enum.filter(&is_struct(&1, AshSDUI.Resource.UiBinding))
-  end
+  @doc "Returns the effective `ui_binding` entities (derived, recipes, then declared)."
+  def ui_bindings(module), do: AshSDUI.Declaration.for_module(module).bindings
 
-  @doc "Reads all `ui_query` entities from the sdui block, or []."
-  def ui_queries(resource) do
-    (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])
-    |> Enum.filter(&is_struct(&1, AshSDUI.Resource.UiQuery))
-  end
+  @doc "Returns the effective `ui_query` entities (derived, recipes, then declared)."
+  def ui_queries(module), do: AshSDUI.Declaration.for_module(module).queries
+
+  @doc "Returns the effective `AshSDUI.Declaration` of a resource or UI module."
+  def declaration(module), do: AshSDUI.Declaration.for_module(module)
 
   @doc """
   Resolves the display label for a DSL entity.
@@ -99,8 +87,9 @@ defmodule AshSDUI.Resource.Info do
 
   def resolve_label(%{label: label}, _backend_or_module, _domain) when is_binary(label), do: label
 
-  def resolve_label(%{label_key: key, name: name}, backend_or_module, domain)
+  def resolve_label(%{label_key: key} = entity, backend_or_module, domain)
       when is_binary(key) do
+    name = Map.get(entity, :name) || Map.get(entity, :relationship)
     {backend, resolved_domain} = resolve_gettext_config(backend_or_module, domain)
     gettext_mod = Module.concat(["Gettext"])
 
@@ -112,9 +101,12 @@ defmodule AshSDUI.Resource.Info do
     end
   end
 
-  def resolve_label(%{name: name}, _backend_or_module, _domain) do
+  def resolve_label(%{name: name}, _backend_or_module, _domain) when not is_nil(name) do
     name |> to_string() |> String.replace("_", " ") |> :string.titlecase() |> to_string()
   end
+
+  def resolve_label(%{relationship: relationship}, backend_or_module, domain),
+    do: resolve_label(%{name: relationship}, backend_or_module, domain)
 
   defp resolve_gettext_config(backend_or_module, override_domain) do
     configured_backend =
@@ -124,7 +116,8 @@ defmodule AshSDUI.Resource.Info do
         _ -> nil
       end
 
-    backend = configured_backend || backend_or_module
+    backend =
+      configured_backend || Application.get_env(:ash_sdui, :gettext_backend) || backend_or_module
 
     domain =
       override_domain ||

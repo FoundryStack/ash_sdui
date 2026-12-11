@@ -226,9 +226,13 @@ defmodule AshSDUI.Form do
           []
 
         managed ->
-          case build_nested_form(resource_or_ui, resource, nested_form, managed, seen) do
-            nil -> []
-            built -> [built]
+          if derived_without_map_input?(nested_form, managed) do
+            []
+          else
+            case build_nested_form(resource_or_ui, resource, nested_form, managed, seen) do
+              nil -> []
+              built -> [built]
+            end
           end
       end
     end)
@@ -251,10 +255,11 @@ defmodule AshSDUI.Form do
     join_action = join_action(sanitized_opts, relationship)
 
     fields =
-      resolve_nested_fields(
-        relationship.destination,
+      relationship.destination
+      |> resolve_nested_fields(
         Enum.uniq(Enum.reject([create_action, update_action, lookup_update_action], &is_nil/1))
       )
+      |> Enum.reject(&parent_key?(&1, relationship))
 
     child_seen =
       MapSet.put(seen, {resource, action_name(managed.action), nested_form.relationship})
@@ -310,6 +315,20 @@ defmodule AshSDUI.Form do
       }
     end
   end
+
+  # Derived nested forms only edit map-typed managed arguments; id-typed ones are
+  # derived as relationship pickers instead.
+  defp derived_without_map_input?(%{source: :derived}, managed),
+    do: not map_argument?(managed.argument && managed.argument.type)
+
+  defp derived_without_map_input?(_nested_form, _managed), do: false
+
+  # The parent's key is set by manage_relationship, so the child form never shows it.
+  defp parent_key?(field, %{type: type, destination_attribute: attribute})
+       when type in [:has_many, :has_one],
+       do: field.name == attribute
+
+  defp parent_key?(_field, _relationship), do: false
 
   defp maybe_join_nested_form(
          %{type: :many_to_many, through: through},
@@ -385,6 +404,10 @@ defmodule AshSDUI.Form do
   defp relationship_selector?(field) do
     Map.get(field, :relationship) || Map.get(field, :widget) in [:select, :multiselect]
   end
+
+  # A derived field belongs to the actions that accept it or declare it as an argument.
+  defp include_field?(%{source: :derived} = field, accepted, arguments, _resource, _managed),
+    do: MapSet.member?(accepted, field.name) || MapSet.member?(arguments, field.name)
 
   defp include_field?(field, accepted, arguments, resource, managed_relationships) do
     MapSet.member?(accepted, field.name) ||

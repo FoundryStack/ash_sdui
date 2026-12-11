@@ -241,7 +241,7 @@ defmodule AshSDUI.View do
       nested_forms: nested_forms(ui, mode, action),
       intents:
         ui
-        |> intents(context)
+        |> intents(resource, mode, context, opts)
         |> apply_overrides(intent_overrides),
       bindings: bindings,
       queries: Enum.reject([query], &is_nil/1),
@@ -370,11 +370,45 @@ defmodule AshSDUI.View do
     end)
   end
 
-  defp intents(ui, context) do
+  defp intents(ui, resource, mode, context, opts) do
+    base_path = Keyword.get(opts, :base_path) || AshSDUI.Routes.base_path(resource)
+    policies? = policy_authorized?(resource)
+
     ui
     |> Info.ui_intents()
+    |> Enum.reject(& &1.hidden)
     |> Enum.reject(&(&1.requires_actor? && is_nil(context.actor)))
+    |> Enum.reject(&(&1.target == {:screen, mode}))
+    |> Enum.filter(&(not policies? or can_run?(&1, resource, context)))
+    |> Enum.map(&resolve_screen_target(&1, base_path))
     |> Enum.map(&Intent.resolve(&1, ui))
+  end
+
+  defp resolve_screen_target(%{target: {:screen, screen}} = intent, base_path),
+    do: %{intent | target: {:navigate, AshSDUI.Routes.screen_path(base_path, screen)}}
+
+  defp resolve_screen_target(intent, _base_path), do: intent
+
+  defp policy_authorized?(resource) do
+    Ash.Policy.Authorizer in Ash.Resource.Info.authorizers(resource)
+  rescue
+    _ -> false
+  end
+
+  # Display-only availability check; Ash still authorizes the action when it runs.
+  defp can_run?(%{action: nil}, _resource, _context), do: true
+
+  defp can_run?(%{action: action}, resource, context) do
+    # Update/destroy checks need a record; a blank one answers "could this actor ever".
+    subject =
+      case Ash.Resource.Info.action(resource, action) do
+        %{type: type} when type in [:update, :destroy] -> {struct(resource), action}
+        _ -> {resource, action}
+      end
+
+    Ash.can?(subject, context.actor, tenant: context.tenant, maybe_is: true)
+  rescue
+    _ -> true
   end
 
   defp nested_forms(ui, mode, action) when mode in [:new, :edit] do

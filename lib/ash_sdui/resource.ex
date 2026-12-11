@@ -60,8 +60,7 @@ defmodule AshSDUI.Resource do
       name: [type: :atom, required: true, doc: "Intent name"],
       style: [
         type: :atom,
-        default: :secondary,
-        doc: "Visual style hint such as :primary or :destructive"
+        doc: "Visual style hint such as :primary or :destructive (default :secondary)"
       ],
       label: [type: :string, doc: "Display label for the intent"],
       label_key: [type: :string, doc: "Gettext message key for the intent label"],
@@ -82,8 +81,16 @@ defmodule AshSDUI.Resource do
       ],
       requires_actor?: [
         type: :boolean,
-        default: false,
-        doc: "Whether this intent should be hidden when no actor is present"
+        doc: "Whether this intent should be hidden when no actor is present (default false)"
+      ],
+      action: [
+        type: :atom,
+        doc:
+          "Ash action this intent runs or opens; on policy-authorized resources the intent is dropped when the actor cannot run it"
+      ],
+      hidden: [
+        type: :boolean,
+        doc: "Removes a derived or recipe intent from resolved views (default false)"
       ],
       visible_when: [type: :atom, doc: "Named application predicate used by variant resolvers"],
       enabled_when: [
@@ -112,7 +119,7 @@ defmodule AshSDUI.Resource do
       label: [type: :string, doc: "Display label (takes precedence over label_key)"],
       label_key: [type: :string, doc: "Gettext message key for the field label"],
       icon: [type: :string, doc: "Icon name or identifier"],
-      hidden: [type: :boolean, default: false, doc: "Whether to hide this field by default"],
+      hidden: [type: :boolean, doc: "Whether to hide this field by default (default false)"],
       widget: [
         type:
           {:one_of, [:text_input, :textarea, :email, :checkbox, :datetime, :select, :multiselect]},
@@ -155,23 +162,23 @@ defmodule AshSDUI.Resource do
       form?: [type: :boolean, doc: "Whether to show this field on form views"],
       filter?: [
         type: :boolean,
-        default: false,
-        doc: "Whether this field can be used as a generated filter"
+        doc: "Whether this field can be used as a generated filter (derived from the attribute)"
       ],
       sortable?: [
         type: :boolean,
-        default: false,
-        doc: "Whether this field can be used as a generated sort"
+        doc: "Whether this field can be used as a generated sort (derived from the attribute)"
       ],
       format: [type: :atom, doc: "Named formatter hint"],
       empty_state: [type: :string, doc: "Fallback text when this field is blank"],
       badge?: [
         type: :boolean,
-        default: false,
-        doc: "Whether this field prefers badge-style rendering"
+        doc: "Whether this field prefers badge-style rendering (derived for atom attributes)"
       ],
       binding: [type: :atom, doc: "Binding name this field reads from"],
-      order: [type: :non_neg_integer, default: 0, doc: "Display order (lower first)"]
+      order: [
+        type: :non_neg_integer,
+        doc: "Display order, lower first (derived from attribute order when unset)"
+      ]
     ]
   }
 
@@ -203,8 +210,7 @@ defmodule AshSDUI.Resource do
       ],
       collapsed_by_default?: [
         type: :boolean,
-        default: false,
-        doc: "Whether the nested form section prefers a collapsed presentation"
+        doc: "Whether the nested form section prefers a collapsed presentation (default false)"
       ],
       interaction_mode: [
         type:
@@ -219,7 +225,7 @@ defmodule AshSDUI.Resource do
            ]},
         doc: "Explicit nested relationship interaction mode override"
       ],
-      order: [type: :non_neg_integer, default: 0, doc: "Display order (lower first)"]
+      order: [type: :non_neg_integer, doc: "Display order, lower first"]
     ]
   }
 

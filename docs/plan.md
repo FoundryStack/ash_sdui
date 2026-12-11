@@ -64,13 +64,30 @@ The following routes and Storybook leaves are part of the accepted proof map:
 - `/live/workflow`
 - `/live/hybrid`
 - layout persistence and management demos
+- `/derived/*` derived screens (no UI module, no LiveView)
 
 See `/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/README.md`
 for the current coverage matrix.
 
+### Derived screens (2026-12-11, draft)
+
+Design: `docs/explanation/derived_screens.md`. Shipped as FR-DS-1..FR-DS-13:
+derivation from Ash introspection, merge of recipes and declared metadata over
+it, `AshSDUI.Recipe`, `{:screen, mode}` targets, policy-aware intents,
+`ash_sdui_routes/2` with `AshSDUI.ResourceLive`, and in-place no-input actions.
+
 ## Deferred or Partial
 
 These areas are intentionally not described as complete:
+
+### Derived screens follow-ups
+
+- FR-DS-D1 bulk intents (selection-scoped update/destroy)
+- FR-DS-D2 built-in AshStateMachine and AshArchival recipes, once those packages
+  are in the test matrix
+- FR-DS-D3 has_many lists on detail screens
+- FR-DS-D4 action-input forms for intents whose action needs arguments
+- FR-DS-D5 tree list recipe
 
 ### Query extensions
 
