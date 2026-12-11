@@ -163,7 +163,8 @@ defmodule AshSDUI.Routes do
   end
 
   defp domain?(module) do
-    Code.ensure_loaded?(module) and Spark.Dsl.is?(module, Ash.Domain)
+    # ensure_compiled, not ensure_loaded?: path helpers call this at compile time.
+    match?({:module, _}, Code.ensure_compiled(module)) and Spark.Dsl.is?(module, Ash.Domain)
   rescue
     _ -> false
   end
