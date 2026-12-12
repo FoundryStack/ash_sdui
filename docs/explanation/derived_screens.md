@@ -1,0 +1,363 @@
+# Derived Screens
+
+Status: draft design, 2026-12-11, second revision. Owner goal: an ordinary
+resource screen costs zero code, repeated patterns are written once as recipes,
+and unique screens stay declarative. This revision adds: one shell LiveView
+behind one route, URLs as stacks of layers, cross-screen flows as data, and
+navigation, docs, and UI tests derived from the same declarations.
+
+## Practices this design follows
+
+- **One source of truth.** The Ash resource already states attributes, types,
+  identities, actions, arguments, relationships, policies, and (with extensions)
+  state machines. AshSDUI reads them instead of asking for a second copy. The
+  effective UI declaration is computed in one place, `AshSDUI.Declaration`, and
+  the served screen set is computed in one place, the `ash_sdui_routes` config.
+  Menus, breadcrumbs, path helpers, docs tables, and screen tests all read that
+  config. There is no navigation registry and no hand-written screen docs.
+- **Derive over declare.** If a value can be computed from the resource, it is
+  computed: labels, order, widgets, search, views, intents, child layers,
+  pickers, "create based on" flows, menu sections. Declarations state only
+  differences.
+- **Remove over toggle.** Derivation is not behind a flag. The per-resource
+  route set and `AshSDUI.ResourceLive` from the first revision are removed, not
+  kept beside the shell. Opting out is `except:` or `hidden: true`.
+- **Data over code.** Layers, flows, presentations, and registered components are
+  plain data (structs, tuples, keyword lists). Each escape level is still data
+  that the shell interprets. Nothing generates a LiveView module per screen.
+- **Hermetic tests.** Derivation, path parsing, navigation, and flows are pure
+  functions of `(config, declarations, context)`. Tests pass recipes explicitly,
+  use fixture resources and fixture Spark extensions from `test/support`
+  (including a stand-in `state_machine` section), and never depend on optional
+  packages or on global app env set by other tests.
+- **Measure, don't claim.** Efficiency is a set of expectations checked by a
+  benchmark test (`test/ash_sdui/shell_benchmark_test.exs`). The test emits
+  numbers. This document records expectations, not results.
+
+## Escape levels
+
+All levels are data the shell reads. Use the lowest one that describes the
+screen.
+
+| Level | What you write | Where |
+| --- | --- | --- |
+| 0 derive | nothing | Ash resource |
+| 1 recipe | once per pattern: `AshSDUI.Recipe` | `config :ash_sdui, recipes:` |
+| 2 declare | only what differs: `sdui` DSL, `recipe_overrides` | UI module, `ui:` option |
+| 3 layout | a `layout: :sdui` recipe composing `AshSDUI.Layout.Node` trees (UI nodes are Ash data) | recipe module |
+| 4 component | a registered HEEx function component for one layer | `components:` option |
+| 5 LiveView | a full LiveView for a flow that is mostly bespoke events | `live:` option |
+
+Levels 0 to 4 run inside the shell without a remount. Level 5 is a separate
+route and leaves the shell.
+
+## Entry point: alternatives
+
+| Option | Router lines | Processes per tab | Navigation between screens | Compile deps | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| A. Routes per resource and mode (first revision) | 1 macro, 4 routes per call | 1 | `push_navigate`: new LiveView mount, new process, full render | none | removed |
+| B. One shell LiveView behind one catch-all route | 1 macro, 1 route | 1 | `push_patch`: `handle_params` in the same process, diff only | none (router); path helpers depend on resources | **chosen** |
+| C. No router: a Plug in the endpoint or `live_render` from a controller | 0 | 1 | not routable: `push_patch` needs a router route for the LiveView, so every navigation is a full HTTP request | none | rejected |
+| D. A generated LiveView module per resource | 1 macro | 1 | `push_navigate` | router depends on every resource | rejected |
+
+"Without a router" (C) was evaluated. Phoenix LiveView resolves `push_patch`
+and `live_redirect` targets through the router, and the app's auth pipeline
+(`pipe_through`) lives there too. Bypassing the router loses live navigation
+and puts auth in a second place. One line in the router scope is the minimum
+that keeps both. The router keeps its auth pipeline and that one line:
+
+```elixir
+scope "/admin" do
+  pipe_through [:browser, :require_user]
+  ash_sdui_routes MyApp.Shop
+end
+```
+
+## URL as a stack of layers
+
+The path after the scope is parsed into layers. Each layer is a view of one
+resource. Each layer after the first is bound to its parent through an Ash
+relationship. Parsing and formatting are pure (`AshSDUI.Shell.Path`).
+
+| Segments | Layer pushed | Mode |
+| --- | --- | --- |
+| `/orders` | collection of a served resource | `:index` |
+| `/orders/new` | create form | `:new` |
+| `/orders/ID` | record | `:show` |
+| `/orders/ID/edit` | update form | `:edit` |
+| `…/ID/lines` (to-many relationship) | related records, scoped by the relationship | `:index` |
+| `…/ID/lines/new` | create form, parent key preset and hidden | `:new` |
+| `…/ID/lines/LID` | related record | `:show` |
+| `…/ID/customer` (to-one relationship) | the related record | `:show` |
+| `…/ID/edit/product` (picker field of the form below) | destination collection to pick from | `:pick` |
+| `…/edit/product/PID` | drill into a candidate | `:show` |
+| `/_flow/checkout/STEP` | step of a declared flow | step's mode |
+
+Rules:
+
+- `new` and `edit` are reserved segments. A relationship named `new` or `edit`
+  is not addressable as a layer.
+- A relationship segment pushes a layer only if the destination resource is
+  served (`except:` removes it everywhere, including as a child).
+- has_many and has_one layers are scoped by `destination_attribute ==
+  parent.source_attribute`. belongs_to layers load the parent's related record.
+  many_to_many layers are deferred (FR-DS-D6).
+- Back pops one layer: the parent path is the path with the last layer's
+  segments removed. Breadcrumbs are the layer list.
+
+### Layer reuse
+
+The shell keeps the previous stack. On `handle_params` it compares layer keys
+(path prefix plus mode). Layers whose key did not change are reused as-is,
+including unsaved form state. Only new layers load. The top layer is the only
+interactive one (events, forms, row actions). Ancestors are rendered as context
+and navigate by links. A picker therefore sees its parent form snapshot. Picking
+a row pops the picker, restores the form snapshot, and sets the field. Nothing
+is reloaded.
+
+### Presentation
+
+How the stack renders is a layout choice: `presentation:` on the router call
+(`:stack` default, `:panes`, `:drawer`, `:miller`, `:panorama`).
+`presentations: %{Resource => :miller}` overrides it per top resource. The same
+layer data renders in every presentation. Only the wrapping component changes
+(`AshSDUI.Components.LayerStack`). A Metro-style panorama is a horizontal strip
+of all layers with the top layer in focus. Miller columns show the last three
+layers side by side. Panes show parent and top. A drawer shows the top layer
+over its parent.
+
+## Cross-screen flows as data
+
+1. **Derived "create based on".** For a served resource B whose primary create
+   accepts `X_id` of a `belongs_to :X, A` relationship, the show screen of A
+   gets an intent "New b" with target `{:screen, {:based_on, B, :X_id}}`. If A
+   has a to-many relationship to B, the intent opens the child layer
+   `…/a/ID/bs/new`. Otherwise it opens `/bs/new?X_id=ID`. Query params that
+   name accepted attributes prefill any `:new` form.
+2. **Derived transitions.** The built-in recipe `AshSDUI.Recipe.StateMachine`
+   matches resources with a `state_machine` DSL section (AshStateMachine or any
+   extension with the same section shape). It marks the state attribute as a
+   badge filter and gives each transition action a row intent visible only when
+   the record's state is in the transition's `from` list
+   (`visible_when: {:record, :state, [...]}`).
+3. **Declared flows.** For wizards: `AshSDUI.Flow` steps as data, registered
+   with `flows: [MyApp.Flows.Checkout]`. Each step names a resource, a mode, and
+   values carried from earlier steps (`carry: [order_id: {:step, :order, :id}]`).
+   The path `/_flow/checkout/STEP` with `?f[order]=ID` holds the progress.
+   Saving a step patches to the next one. The flow is a URL, so it survives
+   reloads and can be linked.
+
+## Navigation, docs, and tests derived from the same config
+
+- `AshSDUI.Shell.Navigation.menu(config, context)`: domain = section (title
+  from the domain's description or its humanized name), resource = item, in
+  domain order. Items whose read action the actor cannot run (`Ash.can?` on
+  resources with `Ash.Policy.Authorizer`) are hidden.
+- `AshSDUI.Shell.Navigation.breadcrumbs(layers)`: one crumb per layer.
+- `use AshSDUI.Paths, router: MyAppWeb.Router`: compile-time path helpers for
+  every served resource (`orders_path/0`, `order_path/1`, `new_order_path/0`,
+  `edit_order_path/1`, `order_lines_path/1`). A call to a helper of a resource
+  that is not served is an undefined-function compile warning. This replaces
+  `~p` per screen.
+- `AshSDUI.Shell.Docs.markdown(config)`: one table per domain (screen, path,
+  fields, intents, children). Generate it in CI. Don't commit it by hand.
+- `use AshSDUI.ScreenTest, router: MyAppWeb.Router`: one generated test per
+  served resource and derived mode that mounts the screen through the shell.
+
+## Worked examples
+
+Each example lists what is derived, what is a recipe, and what is declared.
+"Declared" is the whole per-screen cost.
+
+### 1. Customer order -> payment -> shipment -> invoice
+
+Resources: `Order` (AshStateMachine `pending -> paid -> shipped -> invoiced`,
+`has_many :payments`, `has_many :shipments`, `has_one :invoice`), `Payment`,
+`Shipment`, and `Invoice`, each with `belongs_to :order`.
+
+| URL | Layers |
+| --- | --- |
+| `/orders` | Order index |
+| `/orders/O1` | Order show: transition intents for `pending`, "New payment" |
+| `/orders/O1/payments/new` | Order show -> Payment new (`order_id` preset) |
+| `/orders/O1/shipments/S1` | Order show -> Shipment show |
+| `/orders/O1/invoice` | Order show -> Invoice show |
+
+- Derived: the four screen sets, child layers, the "New payment/shipment/
+  invoice" based-on intents on Order show, `order_id` presets, and menu items.
+- Recipe (once per app): `AshSDUI.Recipe.StateMachine` gives state badges and
+  transition intents by `from` state.
+- Declared: nothing. Optional: a `Checkout` flow
+  `[order: {Order, :new}, payment: {Payment, :new, carry: [order_id: {:step, :order, :id}]}]`
+  when the business wants a guided path instead of free navigation.
+
+### 2. Document with a line table and a product picker
+
+Resources: `Invoice has_many :lines`, `Line belongs_to :product` (accepted
+`product_id`), `Product`.
+
+| URL | Layers |
+| --- | --- |
+| `/invoices/I1/lines/L1/edit` | Invoice show -> Line edit |
+| `/invoices/I1/lines/L1/edit/product` | Invoice show -> Line edit -> Product pick |
+| `/invoices/I1/lines/L1/edit/product/P7` | … -> Product pick -> Product show (drill) |
+
+Back from P7 pops to the pick list. Picking a row pops to Line edit with
+`product_id` set and the unsaved line values intact from the snapshot.
+
+- Derived: line table as a child layer, product picker field (belongs_to
+  source attribute), pick layer, drill and back.
+- Recipe: none.
+- Declared: nothing. Optional: `presentation: :miller` for this domain.
+
+### 3. Folder tree with a side panel of files
+
+Resources: `Folder belongs_to :parent, Folder`, `has_many :children, Folder`,
+`has_many :files, File`.
+
+| URL | Layers |
+| --- | --- |
+| `/folders/F1/children/F2/children/F3/files` | Folder -> Folder -> Folder -> Files |
+
+- Derived: every level is a has_many child layer. Depth is just path length.
+- Recipe: `presentations: %{Folder => :miller}` or a tree recipe (FR-DS-D5)
+  that renders the self-referential `children` relationship as one tree layer
+  with files in a side pane.
+- Declared: nothing per folder screen.
+
+### 4. Register report with filters and drill-down
+
+Resources: `StockMove` (read-only register: primary read only, `belongs_to
+:document, Receipt`), `Receipt has_many :lines`.
+
+| URL | Layers |
+| --- | --- |
+| `/stock_moves?filters[warehouse]=W1&sort=-posted_at` | register index |
+| `/stock_moves/M9/document` | move show -> Receipt show |
+| `/stock_moves/M9/document/lines/L2` | … -> Receipt line show |
+
+- Derived: read-only means no form and no write intents. Filters come from
+  atom, boolean, and identity attributes. Drill-down layers come from
+  relationships.
+- Recipe: a read-only recipe (predicate: no create action) that switches the
+  index view to a `layout: :sdui` report recipe with totals.
+- Declared: an aggregate or calculation on the resource for totals, which is Ash
+  domain code rather than UI code.
+
+### 5. Dashboard of metrics with links into lists
+
+| URL | Layers |
+| --- | --- |
+| `/_dashboard` | dashboard (registered component) |
+| `/orders?filters[state]=pending` | Order index, filtered |
+
+- Derived: menu, list links (`orders_path/0` plus query params), and filter
+  query params.
+- Recipe: none.
+- Declared: the dashboard itself is unique: a `layout: :sdui` layout of metric
+  nodes with `ui_binding`s, or a registered component
+  (`components: [{:dashboard, {MyAppWeb.Dashboard, :render}}]`). Its links are
+  path helpers, not hand-written strings.
+
+## Efficiency expectations (to measure)
+
+`test/ash_sdui/shell_benchmark_test.exs` drives the shell through a scripted
+navigation (index -> show -> child index -> child show -> back -> back) and
+reports per step:
+
+| Metric | Expectation to check |
+| --- | --- |
+| LiveView processes | the same pid for every step, no new process |
+| `mount/3` calls | 1 for the whole script |
+| layers loaded per step | 1 for push, 0 for back |
+| layers reused per step | stack depth minus loaded |
+| rendered bytes per step | reported, no threshold yet |
+
+Layer loads are reported by the telemetry event `[:ash_sdui, :shell, :navigate]`
+(`%{loaded: n, reused: n, depth: n}`). The wire diff size needs a running
+endpoint and is measured in the demo app (FR-DS-D7). Results go into
+`docs/plan.md` after a run, not into this document.
+
+## Layers of the declaration, lowest precedence first
+
+1. **Derived**: `AshSDUI.Declaration.Derive` reads the resource.
+2. **Recipes**: app-registered `AshSDUI.Recipe` modules that match the resource
+   by Ash extension or by predicate, applied in config order.
+3. **Declared**: the inline `sdui` section or a standalone UI module.
+
+Merging is by entity key. A declared `nil` keeps the lower layer's value. Each
+merged entity records its provenance in `source` (`:derived`,
+`{:recipe, module}`, `:declared`). The DSL no longer defaults `order`,
+`hidden`, `filter?`, `sortable?`, `badge?`, `style`, `requires_actor?`, or
+`collapsed_by_default?`. The merge fills those defaults after layering.
+
+## Functional requirements
+
+| Id | Requirement |
+| --- | --- |
+| FR-DS-1 | With no UI module, `AshSDUI.View.resolve(Resource, mode)` works for every Ash resource and yields fields, views, intents, query, and nested forms derived from introspection. |
+| FR-DS-2 | A UI module or inline `sdui` section merges over the derived declaration per key and does not replace it. |
+| FR-DS-3 | Fields: public, non-primary-key, non-sensitive attributes in definition order. Labels: `label`, `label_key` via gettext, attribute description, humanized name. Widgets come from types. |
+| FR-DS-4 | Query: one `:default` `ui_query` with search, sort, and filters derived from attribute types and identities. |
+| FR-DS-5 | Views: `:index`/`:show` on the primary read, `:new` on the primary create, `:edit` on the primary update. Read-only resources get no form. |
+| FR-DS-6 | Intents from actions (create toolbar, show/update/destroy row, other no-input actions in place). |
+| FR-DS-7 | Relationships: belongs_to source attributes and id-typed managed arguments become pickers. Map-typed managed arguments become nested forms. |
+| FR-DS-8 | Policies hide intents the actor cannot run. Ash still enforces execution. |
+| FR-DS-9 | Recipes: `AshSDUI.Recipe` (`match?/1`, `contribute/2`), by extension or predicate, from `config :ash_sdui, recipes:`. |
+| FR-DS-10 | `{:screen, mode}` targets resolve against the layer's collection path. In the shell they become `{:patch, path}`. |
+| FR-DS-11 | (revised) `AshSDUI.ResourceLive` is removed. `AshSDUI.Shell` is the one generic LiveView. |
+| FR-DS-12 | (revised) `ash_sdui_routes sources, opts` emits exactly one `live "/*ash_sdui_path"` route plus any `live:` unique routes before it. Options: `except:`, `ui:`, `live:`, `components:`, `flows:`, `presentation:`, `presentations:`. |
+| FR-DS-13 | No-input row actions run in place on the record. |
+| FR-DS-14 | Shell navigation: every in-shell link and screen intent is a `push_patch`. The shell mounts once per tab and resolves each path in `handle_params`. |
+| FR-DS-15 | `AshSDUI.Shell.Path.parse/2` and `to_path/2` implement the grammar above as pure functions. Unknown or excluded segments return `{:error, :not_found}`. |
+| FR-DS-16 | Layer reuse: unchanged layers (same key) are not reloaded. The top layer snapshot keeps form state. `[:ash_sdui, :shell, :navigate]` reports `loaded`, `reused`, and `depth`. |
+| FR-DS-17 | Presentation is data: `:stack`, `:panes`, `:drawer`, `:miller`, `:panorama`, chosen by `presentation:`/`presentations:`, rendered by `AshSDUI.Components.LayerStack`. |
+| FR-DS-18 | Child layers: to-many relationships are scoped by the relationship's keys. `new` under a relationship presets and hides the parent key. To-one relationships show the related record. |
+| FR-DS-19 | Picker layers: `…/edit/<rel>` or `…/new/<rel>` lists destination records. Picking pops and sets the source attribute in the restored form. |
+| FR-DS-20 | `use AshSDUI.Paths, router:` defines compile-time path helpers for every served resource and to-many relationship. |
+| FR-DS-21 | `AshSDUI.Shell.Navigation.menu/2` and `breadcrumbs/1` are derived (domain = section, resource = item, read policy hides). The shell renders both. |
+| FR-DS-22 | `AshSDUI.Shell.Docs.markdown/1` renders a screen table per domain from the config. |
+| FR-DS-23 | `use AshSDUI.ScreenTest, router:` generates one mount test per served resource and derived mode. |
+| FR-DS-24 | Based-on flows: create actions accepting a belongs_to key to A yield "New b" intents on A's show screen, opening the child layer or `/bs/new?key=ID`. Query params prefill `:new` forms. |
+| FR-DS-25 | `AshSDUI.Recipe.StateMachine`: state badge plus transition intents visible by `from` state (`visible_when: {:record, field, values}`). |
+| FR-DS-26 | Declared flows: `AshSDUI.Flow` with steps as data, path `/_flow/<name>/<step>`. Saving a step patches to the next step with carried values. |
+| FR-DS-27 | Registered components: `components: [{Resource, mode, {Mod, :fun}}]` or `[{:name, {Mod, :fun}}]` renders a function component as a layer inside the shell (`/_name`). |
+| FR-DS-28 | Benchmark test reports processes, mounts, layers loaded and reused, and rendered bytes per navigation step. |
+
+Deferred, recorded so they are not mistaken for done:
+
+- FR-DS-D1 bulk intents (selection-scoped update/destroy)
+- FR-DS-D2 AshArchival recipe (needs the package in the test matrix).
+  `Recipe.StateMachine` is tested against a stand-in extension with the same
+  section shape. It still needs a run against the real AshStateMachine.
+- FR-DS-D3 has_many summaries inline on show screens. Child layers cover
+  navigation, but not an inline table on the parent.
+- FR-DS-D4 action-input forms for intents whose action needs arguments
+- FR-DS-D5 tree layer recipe for self-referential relationships
+- FR-DS-D6 many_to_many child layers
+- FR-DS-D7 wire-diff payload measurement through a running endpoint (demo app)
+
+## What a product writes now
+
+```elixir
+# router.ex: the auth pipeline and one line
+scope "/admin" do
+  pipe_through [:browser, :require_user]
+  ash_sdui_routes MyApp.Shop, presentation: :miller
+end
+
+# optional, for compile-checked links from hand-written code
+defmodule MyAppWeb.Screens do
+  use AshSDUI.Paths, router: MyAppWeb.Router
+end
+```
+
+Ordinary resources need nothing else. A UI module states only what differs.
+A recipe states a repeated pattern once. A flow is a list of steps.
+
+## Caching
+
+`AshSDUI.Declaration.for_module/1` caches the merged declaration in
+`:persistent_term` under the module, its BEAM md5, the configured recipe list,
+and the gettext backend. Runtime-dependent work (policies, gettext lookups,
+paths, scopes) stays in `View.resolve/3` and the shell and is never cached.

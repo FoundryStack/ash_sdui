@@ -8,6 +8,7 @@ contract, and the demo proof surface as the center of gravity.
 
 Prefer the smallest layer that can honestly describe the screen:
 
+0. nothing: `ash_sdui_routes/2` and derived declarations, with app recipes (`AshSDUI.Recipe`) for repeated patterns
 1. `AshSDUI.LiveResource`
 2. resource metadata: `view`, `ui_field`, `ui_nested_form`, `ui_intent`, `ui_query`, and `ui_binding`
 3. `ash_sdui_view_opts/4` and `recipe_overrides`
@@ -49,6 +50,7 @@ engine. Put each decision at the layer that owns it.
 ## Avoid
 
 - Do not duplicate field labels, action labels, button style, or intent targets when resource metadata already declares them.
+- Do not declare what derivation already gives (fields, search, views, CRUD intents); a UI module states only what differs. See `docs/explanation/derived_screens.md`.
 - Do not hand-assemble `subject_resource` strings when the UI module already knows `for_resource`.
 - Do not create one-off LiveView helpers for cache eviction and tree refresh when `AshSDUI.LiveScreen` can own it.
 - Do not call `AshSDUI.Layout.Persistence` in new code; it only exists for compatibility.

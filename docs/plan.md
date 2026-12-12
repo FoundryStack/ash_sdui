@@ -64,13 +64,44 @@ The following routes and Storybook leaves are part of the accepted proof map:
 - `/live/workflow`
 - `/live/hybrid`
 - layout persistence and management demos
+- `/derived/*` derived screens (no UI module, no LiveView)
 
 See `/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/README.md`
 for the current coverage matrix.
 
+### Derived screens (2026-12-11, draft)
+
+Design: `docs/explanation/derived_screens.md`. Shipped as FR-DS-1..FR-DS-13:
+derivation from Ash introspection, merge of recipes and declared metadata over
+it, `AshSDUI.Recipe`, `{:screen, mode}` targets, policy-aware intents,
+`ash_sdui_routes/2`, and in-place no-input actions.
+
+Second revision (same day, FR-DS-14..FR-DS-28): `AshSDUI.Shell` behind one
+catch-all route (replaces `AshSDUI.ResourceLive` and the per-resource routes),
+URLs as stacks of relationship-bound layers with reuse, presentations, derived
+menu/breadcrumbs/path helpers/docs/screen tests, based-on and state machine
+flows, declared `AshSDUI.Flow` wizards, and registered component layers.
+Benchmark: `test/ash_sdui/shell_benchmark_test.exs` prints patch?, loaded,
+reused, depth, and rendered bytes per step. Measured 2026-12-12 on a gate seat
+(fixture shop, script orders -> order -> lines -> line -> product -> back ->
+back): every step stayed in the shell LiveView (patch, no remount). Loaded per
+step was 1,1,1,1,0,0, reused 0,1,1,2,2,1, and rendered bytes
+5021,7206,6998,8335,6998,5021. The wire diff is not measured yet (FR-DS-D7).
+
 ## Deferred or Partial
 
 These areas are intentionally not described as complete:
+
+### Derived screens follow-ups
+
+- FR-DS-D1 bulk intents (selection-scoped update/destroy)
+- FR-DS-D2 built-in AshStateMachine and AshArchival recipes, once those packages
+  are in the test matrix
+- FR-DS-D3 has_many lists on detail screens
+- FR-DS-D4 action-input forms for intents whose action needs arguments
+- FR-DS-D5 tree list recipe
+- FR-DS-D6 many_to_many child layers
+- FR-DS-D7 wire-diff payload measurement through a running endpoint
 
 ### Query extensions
 

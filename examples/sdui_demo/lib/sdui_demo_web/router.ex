@@ -1,6 +1,7 @@
 defmodule SduiDemoWeb.Router do
   use SduiDemoWeb, :router
   import PhoenixStorybook.Router
+  import AshSDUI.Routes
 
   pipeline :browser do
     plug(:accepts, ["html"])
@@ -36,5 +37,18 @@ defmodule SduiDemoWeb.Router do
     live("/layouts/manage", Live.LayoutAdminLive)
 
     live_storybook("/storybook", backend_module: SduiDemoWeb.Storybook)
+  end
+
+  # Derived screens: every SduiDemo.Blog resource is served by one shell LiveView
+  # behind this one route, with no UI module and no LiveView per screen. Paths are
+  # layer stacks (/derived/posts/ID/comments). The Post screens merge
+  # SduiDemo.UI.Resources.PostUI over the derived declaration.
+  scope "/derived" do
+    pipe_through(:browser)
+
+    ash_sdui_routes(SduiDemo.Blog,
+      ui: %{SduiDemo.Blog.Post => SduiDemo.UI.Resources.PostUI},
+      presentation: :miller
+    )
   end
 end

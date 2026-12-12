@@ -1,0 +1,171 @@
+defmodule AshSDUI.Routes do
+  @moduledoc """
+  The `ash_sdui_routes/2` router macro and route conventions for derived screens.
+
+      defmodule MyAppWeb.Router do
+        use Phoenix.Router
+        import Phoenix.LiveView.Router
+        import AshSDUI.Routes
+
+        scope "/admin" do
+          pipe_through [:browser, :require_user]
+
+          ash_sdui_routes MyApp.Shop,
+            except: [MyApp.Shop.AuditLog],
+            ui: %{MyApp.Shop.Order => MyApp.UI.OrderUI},
+            presentation: :miller
+        end
+      end
+
+  The macro emits one route, `live "/*ash_sdui_path"`, served by one shell
+  LiveView (`AshSDUI.Shell`). The shell resolves every path below the scope
+  into a stack of layers (`AshSDUI.Shell.Path`), and navigation inside it is
+  `push_patch`, so a tab mounts once. The router takes no compile-time
+  dependency on resources.
+
+  Options:
+
+    * `:except` - resources that get no screens, also not as child layers
+    * `:ui` - map of resource to UI module whose declared metadata overrides
+      the derived declaration
+    * `:presentation` - how the layer stack renders: `:stack` (default),
+      `:panes`, `:drawer`, `:miller`, or `:panorama`
+    * `:presentations` - map of resource to presentation, chosen by the top layer
+    * `:components` - registered function components: `{name, {Mod, :fun}}`
+      for a layer at `/_name`, or `{resource, mode, {Mod, :fun}}` to render one
+      resource screen with a component (the layer is still loaded)
+    * `:flows` - `AshSDUI.Flow` modules, served at `/_flow/NAME/STEP`
+    * `:live` - `{resource, mode, live_view}` tuples for unique screens that are
+      full LiveViews. They are mounted before the shell route and leave the shell.
+    * anything else (`:domain`, `:pubsub_server`, ...) is passed through as
+      `AshSDUI.LiveResource` options
+
+  Put the call last in its scope, or in a scope of its own: the shell route
+  matches every path below the scope.
+  """
+
+  alias AshSDUI.Declaration.Derive
+
+  @doc "Returns the route slug of a resource: `MyApp.Blog.BlogPost` -> `\"blog_posts\"`."
+  @spec slug(module) :: String.t()
+  def slug(resource) do
+    resource |> Module.split() |> List.last() |> Macro.underscore() |> Derive.pluralize()
+  end
+
+  @doc "Returns the default base path of a resource's screens: `\"/blog_posts\"`."
+  @spec base_path(module) :: String.t()
+  def base_path(resource), do: "/" <> slug(resource)
+
+  @doc "Returns the path pattern of a screen mode under `base`."
+  @spec screen_path(String.t(), atom) :: String.t()
+  def screen_path(base, :index), do: base
+  def screen_path(base, :new), do: base <> "/new"
+  def screen_path(base, :show), do: base <> "/:id"
+  def screen_path(base, :edit), do: base <> "/:id/edit"
+
+  @doc false
+  def join(scope, slug), do: String.trim_trailing(scope, "/") <> "/" <> slug
+
+  @doc "Returns the resources a route config serves, without the excluded ones."
+  @spec served_resources(map) :: [module]
+  def served_resources(%{sources: sources, except: except}) do
+    sources
+    |> Enum.flat_map(fn source ->
+      if domain?(source), do: Ash.Domain.Info.resources(source), else: [source]
+    end)
+    |> Enum.reject(&(&1 in except))
+    |> Enum.uniq()
+  end
+
+  @doc "Finds the served resource whose slug is `slug`."
+  @spec resolve(map, String.t() | nil) :: {:ok, module} | :error
+  def resolve(config, slug) when is_binary(slug) do
+    case Enum.find(served_resources(config), &(slug(&1) == slug)) do
+      nil -> :error
+      resource -> {:ok, resource}
+    end
+  end
+
+  def resolve(_config, _slug), do: :error
+
+  @doc """
+  Mounts the shell for every resource of a domain or list behind one route.
+
+  See the module documentation for options.
+  """
+  defmacro ash_sdui_routes(sources, opts \\ []) do
+    sources = expand_aliases(sources, __CALLER__)
+    opts = expand_aliases(opts, __CALLER__)
+
+    quote bind_quoted: [sources: sources, opts: opts] do
+      require Phoenix.LiveView.Router
+
+      config = AshSDUI.Routes.__config__(sources, opts, Phoenix.Router.scoped_path(__MODULE__, ""))
+      {relative, helper} = AshSDUI.Routes.__live_module__(config)
+      AshSDUI.Routes.__define_live__(Phoenix.Router.scoped_alias(__MODULE__, relative), config)
+
+      for {resource, mode, live_view} <- Keyword.get(opts, :live, []) do
+        Phoenix.LiveView.Router.live(
+          AshSDUI.Routes.screen_path("/" <> AshSDUI.Routes.slug(resource), mode),
+          live_view,
+          mode
+        )
+      end
+
+      Phoenix.LiveView.Router.live("/*ash_sdui_path", relative, :shell, as: helper)
+    end
+  end
+
+  @shell_keys [:live, :except, :ui, :components, :flows, :presentation, :presentations]
+
+  @doc false
+  def __config__(sources, opts, base) do
+    %{
+      sources: List.wrap(sources),
+      except: List.wrap(Keyword.get(opts, :except, [])),
+      ui: Map.new(Keyword.get(opts, :ui, %{})),
+      components: Keyword.get(opts, :components, []),
+      flows: Keyword.get(opts, :flows, []),
+      presentation: Keyword.get(opts, :presentation, :stack),
+      presentations: Map.new(Keyword.get(opts, :presentations, %{})),
+      base: base,
+      opts: Keyword.drop(opts, @shell_keys)
+    }
+  end
+
+  @doc false
+  def __live_module__(config) do
+    hash = :erlang.phash2(config)
+    {Module.concat(["AshSDUIScreens#{hash}"]), :"ash_sdui_#{hash}"}
+  end
+
+  @doc false
+  def __define_live__(module, config) do
+    unless Code.ensure_loaded?(module) and function_exported?(module, :__ash_sdui_routes__, 0) and
+             module.__ash_sdui_routes__() == config do
+      Module.create(
+        module,
+        quote do
+          use AshSDUI.Shell, config: unquote(Macro.escape(config))
+        end,
+        Macro.Env.location(__ENV__)
+      )
+    end
+
+    module
+  end
+
+  defp expand_aliases(ast, env) do
+    Macro.prewalk(ast, fn
+      {:__aliases__, _, _} = alias_ast -> Macro.expand(alias_ast, env)
+      other -> other
+    end)
+  end
+
+  defp domain?(module) do
+    # ensure_compiled, not ensure_loaded?: path helpers call this at compile time.
+    match?({:module, _}, Code.ensure_compiled(module)) and Spark.Dsl.is?(module, Ash.Domain)
+  rescue
+    _ -> false
+  end
+end

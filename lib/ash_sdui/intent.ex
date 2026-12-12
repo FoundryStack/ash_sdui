@@ -37,7 +37,7 @@ defmodule AshSDUI.Intent do
           confirm: boolean | String.t() | nil,
           placement: atom | nil,
           requires_actor?: boolean,
-          visible_when: atom | nil,
+          visible_when: atom | {:record, atom, [term]} | nil,
           enabled_when: term,
           loading_when: term,
           refreshes: [atom] | nil,
