@@ -9,14 +9,18 @@ defmodule AshSDUI.TestHelper do
 
   @doc """
   Stops the ETS tables of `resources` and waits until each shared table's
-  manager is gone, so the next test never writes into a dying table.
-  `Ash.DataLayer.Ets.stop/1` alone only sends the manager a shutdown.
+  manager is gone and its table name is free, so the next test never writes
+  into a dying table. `Ash.DataLayer.Ets.stop/1` alone only sends the manager
+  a shutdown, and a named table can outlive its owner's `:DOWN` briefly; a
+  new manager then wraps the dying table and the next write fails with
+  `:table_not_found`.
   """
   def reset_ets(resources) do
     resources
     |> List.wrap()
     |> Enum.each(fn resource ->
-      manager = Process.whereis(Module.concat(resource, TableManager))
+      table = Ash.DataLayer.Ets.Info.table(resource)
+      manager = Process.whereis(Module.concat(table, TableManager))
       ref = manager && Process.monitor(manager)
       Ash.DataLayer.Ets.stop(resource)
 
@@ -25,6 +29,21 @@ defmodule AshSDUI.TestHelper do
           {:DOWN, ^ref, :process, _pid, _reason} -> :ok
         end
       end
+
+      await_table_gone(table, 500)
     end)
+  end
+
+  defp await_table_gone(table, tries) do
+    cond do
+      :ets.whereis(table) == :undefined -> :ok
+      tries == 0 -> raise "ETS table #{inspect(table)} outlived its manager"
+      true -> retry_table_gone(table, tries)
+    end
+  end
+
+  defp retry_table_gone(table, tries) do
+    Process.sleep(2)
+    await_table_gone(table, tries - 1)
   end
 end

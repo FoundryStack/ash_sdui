@@ -78,12 +78,29 @@ defmodule AshSDUIDaisyUI.ShellTest do
     %{order: order}
   end
 
-  # Waits for the table manager to stop, so no test writes into a dying table.
+  # Waits for the table manager to stop and the table name to be free, so no
+  # test writes into a dying table (same contract as core's reset_ets/1).
   defp reset_ets(resource) do
-    manager = Process.whereis(Module.concat(resource, TableManager))
+    table = Ash.DataLayer.Ets.Info.table(resource)
+    manager = Process.whereis(Module.concat(table, TableManager))
     ref = manager && Process.monitor(manager)
     Ash.DataLayer.Ets.stop(resource)
     if ref, do: assert_receive({:DOWN, ^ref, :process, _pid, _reason}, 5_000)
+    await_table_gone(table, 500)
+  end
+
+  defp await_table_gone(table, tries) do
+    cond do
+      :ets.whereis(table) == :undefined ->
+        :ok
+
+      tries == 0 ->
+        flunk("ETS table #{inspect(table)} outlived its manager")
+
+      true ->
+        Process.sleep(2)
+        await_table_gone(table, tries - 1)
+    end
   end
 
   test "the top layer of the shell renders through the kit" do
