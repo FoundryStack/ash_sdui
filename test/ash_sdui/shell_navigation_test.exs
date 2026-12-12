@@ -9,7 +9,6 @@ defmodule AshSDUI.ShellNavigationTest do
   alias AshSDUI.Shell.Docs
   alias AshSDUI.Shell.Navigation
   alias AshSDUI.TestFixtures.CheckoutFlow
-  alias AshSDUI.TestFixtures.ShopDomain
   alias AshSDUI.TestFixtures.ShopOrder
   alias AshSDUI.TestFixtures.ShopPaths
   alias AshSDUI.TestFixtures.ShopPayment
@@ -95,8 +94,7 @@ defmodule AshSDUI.ShopScreensTest do
   use ExUnit.Case, async: false
 
   setup do
-    for resource <- Ash.Domain.Info.resources(AshSDUI.TestFixtures.ShopDomain),
-        do: Ash.DataLayer.Ets.stop(resource)
+    AshSDUI.TestHelper.reset_ets(Ash.Domain.Info.resources(AshSDUI.TestFixtures.ShopDomain))
 
     :ok
   end

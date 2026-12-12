@@ -11,7 +11,7 @@ defmodule AshSDUI.ShellTest do
   alias AshSDUI.TestFixtures.ShopRouter
 
   setup do
-    for resource <- Ash.Domain.Info.resources(ShopDomain), do: Ash.DataLayer.Ets.stop(resource)
+    AshSDUI.TestHelper.reset_ets(Ash.Domain.Info.resources(ShopDomain))
 
     order = Ash.create!(ShopOrder, %{number: "A-1"}, domain: ShopDomain)
     product = Ash.create!(ShopProduct, %{name: "Bolt"}, domain: ShopDomain)

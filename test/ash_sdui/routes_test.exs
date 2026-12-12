@@ -17,7 +17,6 @@ defmodule AshSDUI.RoutesTest do
 
   defmodule Router do
     use Phoenix.Router
-    import Phoenix.LiveView.Router
     import AshSDUI.Routes
 
     scope "/admin" do
@@ -32,7 +31,7 @@ defmodule AshSDUI.RoutesTest do
   end
 
   setup do
-    for resource <- Ash.Domain.Info.resources(DerivedDomain), do: Ash.DataLayer.Ets.stop(resource)
+    AshSDUI.TestHelper.reset_ets(Ash.Domain.Info.resources(DerivedDomain))
     :ok
   end
 

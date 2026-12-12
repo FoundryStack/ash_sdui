@@ -12,7 +12,7 @@ defmodule AshSDUI.ShellBenchmarkTest do
   alias AshSDUI.TestFixtures.ShopRouter
 
   setup do
-    for resource <- Ash.Domain.Info.resources(ShopDomain), do: Ash.DataLayer.Ets.stop(resource)
+    AshSDUI.TestHelper.reset_ets(Ash.Domain.Info.resources(ShopDomain))
     :ok
   end
 
