@@ -55,6 +55,7 @@ defmodule AshSDUI.ViewTest do
 
     assert Enum.map(Info.ui_intents(ViewArticleUI), & &1.name) ==
              [:create, :show, :update, :destroy]
+
     assert Enum.map(Info.ui_queries(ViewArticleUI), & &1.name) == [:default]
     assert Enum.map(Info.ui_bindings(ViewArticleUI), & &1.name) == [:collection, :record]
   end

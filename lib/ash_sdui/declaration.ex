@@ -27,7 +27,6 @@ defmodule AshSDUI.Declaration do
   alias AshSDUI.Resource.UiQuery
   alias AshSDUI.Resource.View, as: ViewEntity
 
-
   defstruct [
     :module,
     :resource,

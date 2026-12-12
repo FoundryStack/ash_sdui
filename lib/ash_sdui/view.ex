@@ -223,7 +223,10 @@ defmodule AshSDUI.View do
       |> RecipeOverrides.merge_override_maps(Keyword.get(opts, :intent_overrides, %{}))
 
     query_schema = resolve_query_schema(ui, view_meta, opts)
-    query = params |> Query.from_params(query_schema) |> Query.put_scope(Keyword.get(opts, :scope))
+
+    query =
+      params |> Query.from_params(query_schema) |> Query.put_scope(Keyword.get(opts, :scope))
+
     bindings = bindings(ui, resource, mode, query, context)
 
     view = %__MODULE__{

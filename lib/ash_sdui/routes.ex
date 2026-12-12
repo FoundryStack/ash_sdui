@@ -100,7 +100,9 @@ defmodule AshSDUI.Routes do
     quote bind_quoted: [sources: sources, opts: opts] do
       require Phoenix.LiveView.Router
 
-      config = AshSDUI.Routes.__config__(sources, opts, Phoenix.Router.scoped_path(__MODULE__, ""))
+      config =
+        AshSDUI.Routes.__config__(sources, opts, Phoenix.Router.scoped_path(__MODULE__, ""))
+
       {relative, helper} = AshSDUI.Routes.__live_module__(config)
       AshSDUI.Routes.__define_live__(Phoenix.Router.scoped_alias(__MODULE__, relative), config)
 

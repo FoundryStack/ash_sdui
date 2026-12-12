@@ -12,7 +12,6 @@ defmodule AshSDUI.Shell.Navigation do
   alias AshSDUI.Routes
   alias AshSDUI.Shell.Layer
 
-
   @type item :: %{resource: module, label: String.t(), path: String.t()}
   @type section :: %{title: String.t(), domain: module | nil, items: [item]}
 

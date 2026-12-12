@@ -391,7 +391,8 @@ defmodule AshSDUI.LiveResource.Runtime do
           []
 
         action ->
-          (Map.get(action, :accept) || []) ++ Enum.map(Map.get(action, :arguments) || [], & &1.name)
+          (Map.get(action, :accept) || []) ++
+            Enum.map(Map.get(action, :arguments) || [], & &1.name)
       end
       |> Enum.map(&to_string/1)
 

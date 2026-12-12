@@ -101,7 +101,9 @@ defmodule AshSDUI.Query do
   def put_scope(nil, scope), do: %__MODULE__{scope: scope}
   def put_scope(%__MODULE__{} = query, scope), do: %{query | scope: scope}
 
-  defp keep_scope(%__MODULE__{} = updated, %__MODULE__{scope: scope}), do: %{updated | scope: scope}
+  defp keep_scope(%__MODULE__{} = updated, %__MODULE__{scope: scope}),
+    do: %{updated | scope: scope}
+
   defp keep_scope(updated, _query), do: updated
 
   @doc "Converts query state into Ash read options."
