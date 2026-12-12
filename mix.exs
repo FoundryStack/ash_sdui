@@ -19,6 +19,10 @@ defmodule AshSdui.MixProject do
     ]
   end
 
+  def cli do
+    [preferred_envs: [precommit: :test]]
+  end
+
   defp description() do
     "Server-Driven UI for Phoenix LiveView applications backed by Ash resources."
   end
@@ -57,7 +61,15 @@ defmodule AshSdui.MixProject do
 
   defp aliases do
     [
-      test: "test --no-start"
+      test: "test --no-start",
+      # The one local gate: warnings fail, format is checked, core and the
+      # daisyUI kit (its own mix project, sharing these deps) are tested.
+      precommit: [
+        "compile --warnings-as-errors",
+        "format --check-formatted",
+        "test --warnings-as-errors",
+        "cmd --cd ash_sdui_daisyui env MIX_ENV=test MIX_DEPS_PATH=#{Path.expand("deps", __DIR__)} mix test --warnings-as-errors"
+      ]
     ]
   end
 

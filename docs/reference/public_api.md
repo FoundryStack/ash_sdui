@@ -58,6 +58,7 @@ Compatibility-only path:
 | `AshSDUI.Components.NestedForm` | Recursive renderer for generated nested relationship forms |
 | `AshSDUI.Components.SDUIRoot` | Runtime bridge for layout-rendered components |
 | `AshSDUI.Storybook` | Storybook integration for generated views and SDUI trees |
+| `AshSDUI.Registry` | Component name to module lookup, with precedence for renderer kits |
 
 ## Main functions
 
@@ -122,6 +123,26 @@ return the effective declaration, not only the declared `sdui` entities.
 | Function | Purpose |
 | --- | --- |
 | `assign_layout/3` | Register, evict, render, and assign an ephemeral layout |
+
+### `AshSDUI.Registry`
+
+| Function | Purpose |
+| --- | --- |
+| `lookup/1` | Return the entry that owns a component name |
+| `module_for/2` | Return the owning module, or a default when no module claims the name |
+
+A module that exports `__ash_sdui_precedence__/0` claims its name over
+lower-precedence modules whatever the load order (core modules are `0`). The
+`ash_sdui_daisyui` kit claims the semantic node names (`AshSDUI.RecordList@v1`,
+`AshSDUI.RecordForm@v1`, ...) with precedence `10`; removing the dependency
+returns core rendering. Generated `AshSDUI.LiveResource` screens render their
+semantic nodes through `module_for/2`, so they follow the same rule as layouts.
+
+Semantic behavior shared by every renderer stays public on the core modules:
+`AshSDUI.Components.IntentBar.resolve_intents/1`, `label/1`, `loading_text/2`;
+`AshSDUI.Components.RecordList.list_state/1` and its sort/pagination helpers;
+`AshSDUI.Components.RecordForm.resolve_fields/1`;
+`AshSDUI.Components.StatusBadge.resolve/1`.
 
 ### `AshSDUI.Form`
 

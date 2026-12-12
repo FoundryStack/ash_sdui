@@ -70,7 +70,8 @@ defmodule AshSDUI.LiveResource.Subscriptions do
         :ignore
 
       binding ->
-        with {:ok, current} <- {:ok, Map.get(socket.assigns.ash_sdui_bindings || %{}, binding.name)},
+        with {:ok, current} <-
+               {:ok, Map.get(socket.assigns.ash_sdui_bindings || %{}, binding.name)},
              {:ok, next, _meta} <- Binding.apply_update(binding, current, message) do
           {:ok, Runtime.update_binding_runtime(socket, binding, next)}
         end

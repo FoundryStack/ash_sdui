@@ -81,7 +81,8 @@ defmodule AshSDUI.Runtime.State do
   def update(nil, fun) when is_function(fun, 1), do: fun.(%View.State{})
   def update(%View.State{} = state, fun) when is_function(fun, 1), do: fun.(state)
 
-  @spec begin_operation(View.State.t() | nil, atom | String.t(), map | keyword | nil) :: View.State.t()
+  @spec begin_operation(View.State.t() | nil, atom | String.t(), map | keyword | nil) ::
+          View.State.t()
   def begin_operation(state, name, attrs \\ %{}) do
     attrs = normalize(attrs)
 
@@ -272,6 +273,7 @@ defmodule AshSDUI.Runtime.State do
   end
 
   defp normalize_key(key), do: key
+
   defp build_operation(name, attrs, now, status) do
     %{
       name: name,

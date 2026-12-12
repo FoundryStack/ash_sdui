@@ -97,13 +97,8 @@ defmodule AshSDUI.LiveResource do
     opts = socket.assigns.ash_sdui_opts
     session = socket.assigns[:ash_sdui_session] || %{}
 
-    case Runtime.refresh(owner, ui, mode, opts, params, session, socket) do
-      {:ok, refreshed} ->
-        {:noreply, assign(refreshed, :ash_sdui_uri, uri)}
-
-      {:error, reason} ->
-        {:noreply, assign(socket, :ash_sdui_error, reason) |> assign(:ash_sdui_uri, uri)}
-    end
+    {:ok, refreshed} = Runtime.refresh(owner, ui, mode, opts, params, session, socket)
+    {:noreply, assign(refreshed, :ash_sdui_uri, uri)}
   end
 
   def handle_resource_params(_owner, _params, uri, socket) do

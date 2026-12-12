@@ -35,6 +35,7 @@ defmodule SduiDemoWeb.Router do
     live("/layouts/code", Live.CodeLayoutLive)
     live("/layouts/persisted", Live.PersistedLayoutLive)
     live("/layouts/manage", Live.LayoutAdminLive)
+    live("/daisyui", Live.DaisyUILive)
 
     live_storybook("/storybook", backend_module: SduiDemoWeb.Storybook)
   end

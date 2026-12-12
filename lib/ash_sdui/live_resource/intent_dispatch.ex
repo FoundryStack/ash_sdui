@@ -53,7 +53,11 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
     Runtime.refresh_socket(owner, socket, refresh_params(meta))
   end
 
-  defp apply_command(_owner, socket, %{type: :select, meta: %{operation: operation}, payload: payload}) do
+  defp apply_command(_owner, socket, %{
+         type: :select,
+         meta: %{operation: operation},
+         payload: payload
+       }) do
     selection_params =
       payload
       |> Map.take(["id", :id])
@@ -174,7 +178,10 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
 
   defp refresh_params(%{binding: nil}), do: %{}
   defp refresh_params(%{binding: :view}), do: %{}
-  defp refresh_params(%{binding: binding}) when is_atom(binding), do: %{"binding" => Atom.to_string(binding)}
+
+  defp refresh_params(%{binding: binding}) when is_atom(binding),
+    do: %{"binding" => Atom.to_string(binding)}
+
   defp refresh_params(_meta), do: %{}
 
   defp normalize_selection_operation({mode, _opts}) when is_atom(mode), do: Atom.to_string(mode)

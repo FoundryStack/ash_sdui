@@ -196,7 +196,8 @@ defmodule AshSDUI.RuntimeTest do
              Binding.apply_update(
                binding,
                %{id: "1", title: "First"},
-               {:ash_sdui_event, :feed_update, %{operation: :merge, item: %{id: "1", title: "Updated"}}}
+               {:ash_sdui_event, :feed_update,
+                %{operation: :merge, item: %{id: "1", title: "Updated"}}}
              )
 
     assert updated == [%{id: "1", title: "Updated"}]
@@ -224,7 +225,11 @@ defmodule AshSDUI.RuntimeTest do
     assert Binding.subscription_match?(poll, {:ash_sdui_poll, :metrics})
     refute Binding.subscription_match?(poll, {:ash_sdui_poll, :other})
 
-    assert Binding.subscription_match?(stream, {:ash_sdui_event, :feed_update, %{operation: :append}})
+    assert Binding.subscription_match?(
+             stream,
+             {:ash_sdui_event, :feed_update, %{operation: :append}}
+           )
+
     refute Binding.subscription_match?(stream, {:ash_sdui_event, :other, %{}})
 
     assert Binding.subscription_match?(pubsub, %{event: :activity_update, payload: %{}})

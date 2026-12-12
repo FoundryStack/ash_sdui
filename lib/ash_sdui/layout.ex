@@ -329,5 +329,4 @@ defmodule AshSDUI.Layout do
   defp node_resource(opts) do
     Keyword.get(opts, :node_resource) || Keyword.get(opts, :resource) || AshSDUI.UINode
   end
-
 end

@@ -13,9 +13,9 @@ defmodule AshSDUI.LayoutTest do
   end
 
   setup do
-    Ash.DataLayer.Ets.stop(UINode)
-    Ash.DataLayer.Ets.stop(UINode.Version)
-    Ash.DataLayer.Ets.stop(CustomNodeResource)
+    AshSDUI.TestHelper.reset_ets(UINode)
+    AshSDUI.TestHelper.reset_ets(UINode.Version)
+    AshSDUI.TestHelper.reset_ets(CustomNodeResource)
 
     :ok
   end

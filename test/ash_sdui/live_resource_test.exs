@@ -88,7 +88,7 @@ defmodule AshSDUI.LiveResourceTest do
 
   setup do
     Application.ensure_all_started(:phoenix_pubsub)
-    Ash.DataLayer.Ets.stop(Post)
+    AshSDUI.TestHelper.reset_ets(Post)
     start_supervised!({Phoenix.PubSub, name: AshSDUI.TestPubSub})
     :ok
   end

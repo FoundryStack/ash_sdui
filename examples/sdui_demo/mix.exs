@@ -27,7 +27,8 @@ defmodule SduiDemo.MixProject do
 
   defp deps do
     [
-      {:ash_sdui, path: "../../"},
+      {:ash_sdui, path: "../../", override: true},
+      {:ash_sdui_daisyui, path: "../../ash_sdui_daisyui"},
       {:ash, "~> 3.20"},
       {:ash_phoenix, "~> 2.0"},
       {:phoenix, "~> 1.8"},

@@ -39,4 +39,20 @@ defmodule AshSDUI.RegistryTest do
     assert {:ok, entry} = Registry.lookup("Comp.X@v1")
     assert entry.module == ModNew
   end
+
+  test "a higher-precedence entry keeps the name whatever the registration order" do
+    Registry.register("Comp.Kit@v1", KitModule, %{precedence: 10})
+    Registry.register("Comp.Kit@v1", CoreModule, %{})
+
+    assert {:ok, %{module: KitModule}} = Registry.lookup("Comp.Kit@v1")
+
+    Registry.register("Comp.Kit2@v1", CoreModule, %{})
+    Registry.register("Comp.Kit2@v1", KitModule, %{precedence: 10})
+
+    assert Registry.module_for("Comp.Kit2@v1", CoreModule) == KitModule
+  end
+
+  test "module_for falls back to the default when no module claims the name" do
+    assert Registry.module_for("Comp.Unclaimed@v1", CoreModule) == CoreModule
+  end
 end

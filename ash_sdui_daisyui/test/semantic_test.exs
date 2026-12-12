@@ -1,0 +1,164 @@
+defmodule AshSDUIDaisyUI.SemanticTest do
+  use ExUnit.Case, async: true
+
+  alias AshSDUIDaisyUI.Semantic
+
+  defmodule Article do
+    defstruct [:id, :title, :status]
+  end
+
+  defp html(rendered), do: rendered |> Phoenix.HTML.Safe.to_iodata() |> IO.iodata_to_binary()
+
+  test "kit renderers own the core semantic node names" do
+    for module <- Semantic.modules() do
+      name = module.__ash_sdui_component_name__()
+      assert {:ok, %{module: ^module}} = AshSDUI.Registry.lookup(name)
+    end
+  end
+
+  test "core names keep their spelling" do
+    names = Enum.map(Semantic.modules(), & &1.__ash_sdui_component_name__())
+
+    assert Enum.sort(names) ==
+             Enum.sort(~w(AshSDUI.ActivityFeed@v1 AshSDUI.EmptyState@v1 AshSDUI.IntentBar@v1
+                          AshSDUI.MetricGrid@v1 AshSDUI.RecordDetail@v1 AshSDUI.RecordForm@v1
+                          AshSDUI.RecordList@v1 AshSDUI.StatusBadge@v1))
+  end
+
+  test "a layout node naming a core semantic node renders through the kit" do
+    tree =
+      "AshSDUI.StatusBadge@v1"
+      |> AshSDUI.Layout.Builder.node(static_props: %{status: "approved"})
+      |> AshSDUI.Layout.Builder.to_tree()
+
+    output = html(AshSDUI.Components.SDUIRoot.render(%{tree: tree, __changed__: nil}))
+
+    assert output =~ "badge-success"
+    assert output =~ "tracking-widest"
+    assert output =~ "approved"
+  end
+
+  test "status badge reads status the core way" do
+    output = html(Semantic.StatusBadge.render(%{state_slice: %{state: "failed"}}))
+    assert output =~ "badge-error"
+    assert output =~ "failed"
+  end
+
+  test "metric grid renders daisyUI stats" do
+    output =
+      html(
+        Semantic.MetricGrid.render(%{metrics: [%{label: "Posts", value: 12, hint: "this week"}]})
+      )
+
+    assert output =~ ~s(class="stat")
+    assert output =~ "Posts"
+    assert output =~ "12"
+    assert output =~ "this week"
+  end
+
+  test "record detail renders fields in a card" do
+    output =
+      html(
+        Semantic.RecordDetail.render(%{
+          subject: %Article{id: "1", title: "Hello", status: "draft"},
+          fields: [
+            %{name: :title, label: "Title"},
+            %{name: :status, label: "Status", badge?: true}
+          ]
+        })
+      )
+
+    assert output =~ "card-body"
+    assert output =~ "Hello"
+    assert output =~ "badge"
+  end
+
+  test "record list renders a table with row intents" do
+    intents = [
+      %{
+        name: :update,
+        label: "Edit",
+        style: :secondary,
+        target: {:navigate, "/articles/:id/edit"},
+        placement: :row
+      }
+    ]
+
+    output =
+      html(
+        Semantic.RecordList.render(%{
+          records: [%Article{id: "1", title: "Hello"}],
+          fields: [%{name: :title, label: "Title"}],
+          intents: intents,
+          ui: Article
+        })
+      )
+
+    assert output =~ ~s(<table class="table")
+    assert output =~ "Hello"
+    assert output =~ "/articles/1/edit"
+    assert output =~ "btn-ghost"
+  end
+
+  test "an empty record list renders the kit empty state" do
+    output =
+      html(
+        Semantic.RecordList.render(%{
+          records: [],
+          fields: [%{name: :title, label: "Title"}],
+          empty_title: "Nothing yet"
+        })
+      )
+
+    assert output =~ "hero-content"
+    assert output =~ "Nothing yet"
+  end
+
+  test "intent bar renders event intents as daisyUI buttons" do
+    output =
+      html(
+        Semantic.IntentBar.render(%{
+          ui: Article,
+          intents: [
+            %{name: :publish, label: "Publish", style: :primary, target: {:event, "publish"}}
+          ],
+          subject: %Article{id: "7"}
+        })
+      )
+
+    assert output =~ "btn btn-primary btn-sm"
+    assert output =~ ~s(phx-click="publish")
+    assert output =~ ~s(phx-value-id="7")
+  end
+
+  test "record form renders fieldsets and widget inputs" do
+    form = Phoenix.Component.to_form(%{"title" => "Hi", "body" => "Long", "kind" => "b"})
+
+    output =
+      html(
+        Semantic.RecordForm.render(%{
+          form: form,
+          ui: Article,
+          action: :create,
+          fields: [
+            %{name: :title, label: "Title", required: true},
+            %{name: :body, label: "Body", required: false, widget: :textarea},
+            %{
+              name: :kind,
+              label: "Kind",
+              required: false,
+              widget: :select,
+              options: [{"A", "a"}, {"B", "b"}]
+            }
+          ]
+        })
+      )
+
+    assert output =~ ~s(class="fieldset")
+    assert output =~ "Title *"
+    assert output =~ ~s(name="title")
+    assert output =~ ~s(value="Hi")
+    assert output =~ ~r/<textarea[^>]*class="textarea/
+    assert output =~ ~r/<option[^>]*selected[^>]*value="b"|<option[^>]*value="b"[^>]*selected/
+  end
+end

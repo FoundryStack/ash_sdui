@@ -40,6 +40,7 @@ This demo is a public API tour for `ash_sdui`. Each promoted feature should have
 | Registered code layout | `/layouts/code` | `/storybook/layouts/two_column_layout` | `SduiDemoWeb.Live.LayoutShowcaseTest` | `AshSDUI.Layout.Builder`, `AshSDUI.Layout.register/2`, `use AshSDUI` |
 | Persisted layout | `/layouts/persisted` | `/storybook/layouts/persisted_layout_showcase` | `SduiDemoWeb.Live.LayoutShowcaseTest` | `AshSDUI.Layout.save/3`, `fetch/2`, `publish/2`, `AshSDUI.UINode` |
 | Layout management tour | `/layouts/manage` | n/a | `SduiDemoWeb.Live.LayoutShowcaseTest` | `AshSDUI.Layout` public API |
+| daisyUI renderer kit | `/daisyui` | `/storybook/components/daisyui_catalog` | `SduiDemoWeb.Live.DaisyUILiveTest`, `ash_sdui_daisyui` catalog tests | `AshSDUIDaisyUI.Components`, `"DaisyUI.<Name>@v1"` SDUI nodes, `AshSDUI.Registry` precedence |
 | Homepage feature map | `/` | n/a | `SduiDemoWeb.Live.DemoLiveTest` | preferred vocabulary and route discovery |
 
 When new public features are added to the library, update this matrix and add the matching route/story/test before calling the demo complete.

@@ -34,7 +34,6 @@ defmodule AshSDUI.Components.FieldValue do
   defp subject_for_field(subject, _field, _bindings), do: subject
   defp value(nil, _name), do: nil
   defp value(subject, name) when is_map(subject), do: Map.get(subject, name)
-  defp value(subject, name), do: Map.get(subject, name)
 
   defp format_value(nil, field), do: Map.get(field, :empty_state) || "-"
   defp format_value("", field), do: Map.get(field, :empty_state) || "-"

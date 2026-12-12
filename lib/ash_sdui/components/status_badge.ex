@@ -21,10 +21,7 @@ defmodule AshSDUI.Components.StatusBadge do
   attr(:class, :string, default: nil)
 
   def render(assigns) do
-    status =
-      assigns.status || extract_status(assigns.state_slice) || extract_status(assigns.bound_value)
-
-    variant = assigns.variant || infer_variant(status)
+    {status, variant} = resolve(assigns)
 
     assigns =
       assigns
@@ -36,6 +33,19 @@ defmodule AshSDUI.Components.StatusBadge do
       {@status}
     </span>
     """
+  end
+
+  @doc """
+  Resolves `{status, variant}` from `status`, `state_slice`, or `bound_value`,
+  inferring the semantic variant from the status when none is given. Renderer
+  kits reuse it so every badge reads status the same way.
+  """
+  def resolve(assigns) do
+    status =
+      assigns[:status] || extract_status(assigns[:state_slice]) ||
+        extract_status(assigns[:bound_value])
+
+    {status, assigns[:variant] || infer_variant(status)}
   end
 
   defp variant_class(:success), do: "badge-success"

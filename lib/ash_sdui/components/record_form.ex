@@ -31,11 +31,7 @@ defmodule AshSDUI.Components.RecordForm do
   slot(:footer)
 
   def render(assigns) do
-    fields =
-      (assigns.fields || AshSDUI.Form.fields(assigns.ui, assigns.action))
-      |> Enum.map(&apply_override(&1, Map.get(assigns.field_overrides, &1.name, %{})))
-
-    assigns = assign(assigns, :fields, fields)
+    assigns = assign(assigns, :fields, resolve_fields(assigns))
 
     ~H"""
     <form phx-change={@change_event} phx-submit={@submit_event} class={["space-y-5", @class]}>
@@ -62,6 +58,17 @@ defmodule AshSDUI.Components.RecordForm do
       <% end %>
     </form>
     """
+  end
+
+  @doc """
+  The form's fields: explicit `fields` or `AshSDUI.Form.fields/2` for the UI
+  module and action, with `field_overrides` applied. Renderer kits reuse it.
+  """
+  def resolve_fields(assigns) do
+    overrides = assigns[:field_overrides] || %{}
+
+    (assigns[:fields] || AshSDUI.Form.fields(assigns.ui, assigns.action))
+    |> Enum.map(&apply_override(&1, Map.get(overrides, &1.name, %{})))
   end
 
   def translate_error({msg, opts}) do

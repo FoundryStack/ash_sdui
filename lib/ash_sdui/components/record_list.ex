@@ -28,16 +28,7 @@ defmodule AshSDUI.Components.RecordList do
   attr(:class, :string, default: nil)
 
   def render(assigns) do
-    query = assigns[:state] && assigns.state.query
-    filter_fields = filter_fields(assigns.fields, query)
-
-    assigns = assign(assigns, :query, query)
-    assigns =
-      assigns
-      |> assign(:loading?, State.pending_count(assigns.state) > 0)
-      |> assign(:offline?, State.offline?(assigns.state))
-      |> assign(:column_count, length(assigns.fields) + if(assigns.intents != [], do: 1, else: 0))
-      |> assign(:filter_fields, filter_fields)
+    assigns = assign(assigns, list_state(assigns))
 
     ~H"""
     <div class={["space-y-4", @class]}>
@@ -224,27 +215,53 @@ defmodule AshSDUI.Components.RecordList do
     """
   end
 
-  defp sortable?(field, nil), do: Map.get(field, :sortable?, false)
+  @doc """
+  Derived list state shared by every RecordList renderer: `query`,
+  `loading?`, `offline?`, `column_count`, and `filter_fields`.
+  """
+  def list_state(assigns) do
+    state = assigns[:state]
+    query = state && state.query
+    fields = assigns[:fields] || []
+    intents = assigns[:intents] || []
 
-  defp sortable?(field, query) do
+    %{
+      query: query,
+      loading?: State.pending_count(state) > 0,
+      offline?: State.offline?(state),
+      column_count: length(fields) + if(intents != [], do: 1, else: 0),
+      filter_fields: filter_fields(fields, query)
+    }
+  end
+
+  @doc "Offsets for the previous and next page buttons."
+  def page_offsets(query) do
+    offset = query.offset || 0
+    limit = query.limit || 0
+    {max(offset - limit, 0), offset + limit}
+  end
+
+  def sortable?(field, nil), do: Map.get(field, :sortable?, false)
+
+  def sortable?(field, query) do
     Map.get(field, :sortable?, false) or Map.get(field, :name) in (query.sort_fields || [])
   end
 
-  defp datetime_filter?(field) do
+  def datetime_filter?(field) do
     Map.get(field, :type) in [:utc_datetime, :date, Ash.Type.UtcDatetime] or
       Map.get(field, :widget) == :datetime
   end
 
-  defp sort_indicator(nil, _field), do: ""
-  defp sort_indicator(%{sort: [{field, :desc} | _]}, field), do: "DESC"
-  defp sort_indicator(%{sort: [{field, _} | _]}, field), do: "ASC"
-  defp sort_indicator(_, _field), do: ""
+  def sort_indicator(nil, _field), do: ""
+  def sort_indicator(%{sort: [{field, :desc} | _]}, field), do: "DESC"
+  def sort_indicator(%{sort: [{field, _} | _]}, field), do: "ASC"
+  def sort_indicator(_, _field), do: ""
 
-  defp show_pagination?(nil, _records), do: false
-  defp show_pagination?(%{limit: nil, default_limit: nil}, _records), do: false
-  defp show_pagination?(_, _records), do: true
+  def show_pagination?(nil, _records), do: false
+  def show_pagination?(%{limit: nil, default_limit: nil}, _records), do: false
+  def show_pagination?(_, _records), do: true
 
-  defp pagination_range(query, record_count) do
+  def pagination_range(query, record_count) do
     offset = query.offset || 0
 
     case record_count do
@@ -253,7 +270,7 @@ defmodule AshSDUI.Components.RecordList do
     end
   end
 
-  defp labelize(field) do
+  def labelize(field) do
     field
     |> Atom.to_string()
     |> String.replace("_", " ")

@@ -6,6 +6,7 @@
 @source "../../lib/**/*_web/**/*.{ex,heex}";
 @source "../../priv/storybook/**/*.{ex,exs,heex}";
 @source "../../../../lib/**/*.{ex,heex}";
+@source "../../../../ash_sdui_daisyui/lib/**/*.ex";
 
 @plugin "daisyui" {
   themes: light --default;
