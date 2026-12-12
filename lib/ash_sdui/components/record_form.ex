@@ -4,11 +4,7 @@ defmodule AshSDUI.Components.RecordForm do
   """
 
   use Phoenix.Component
-
-  AshSDUI.Registry.register("AshSDUI.RecordForm@v1", __MODULE__, %{
-    fragment: "",
-    subject_types: []
-  })
+  alias AshSDUI.I18n
 
   def __ash_sdui_component_name__, do: "AshSDUI.RecordForm@v1"
   def __ash_sdui_fragment__, do: ""
@@ -27,55 +23,124 @@ defmodule AshSDUI.Components.RecordForm do
   attr(:submit_event, :string, default: "save")
   attr(:field_overrides, :map, default: %{})
   attr(:class, :string, default: nil)
-  slot(:extra_fields)
+  # LiveView needs a form id to perform form recovery after a disconnect, and
+  # hosts need one to target the form from tests.
+  attr(:id, :string, default: nil)
+  attr(:show_default_footer, :boolean, default: true)
+  attr(:submit_label, :string, default: nil)
+  attr(:translate_error, :any, default: &__MODULE__.translate_error/1)
+  attr(:form_errors, :list, default: nil)
+  attr(:line_items_state, :map, default: %{})
   slot(:footer)
 
   def render(assigns) do
-    assigns = assign(assigns, :fields, resolve_fields(assigns))
+    fields = resolve_fields(assigns)
+
+    assigns =
+      assigns
+      |> assign(:fields, fields)
+      |> assign(
+        :form_errors,
+        assigns.form_errors || form_errors(assigns.form, fields, assigns.translate_error)
+      )
 
     ~H"""
-    <form phx-change={@change_event} phx-submit={@submit_event} class={["space-y-5", @class]}>
+    <form
+      id={@id}
+      phx-change={@change_event}
+      phx-submit={@submit_event}
+      class={["space-y-5", @class]}
+    >
+      <div
+        :for={message <- @form_errors}
+        role="alert"
+        class="alert alert-error"
+        data-testid="form-error"
+      >
+        {message}
+      </div>
       <%= for field <- @fields do %>
         <fieldset class="fieldset">
           <legend class="fieldset-legend">
             {field.label}{if field.required, do: " *"}
           </legend>
+          <input
+            :if={Map.get(field, :options_truncated?) || Map.get(field, :option_search)}
+            type="search"
+            name={"ash_sdui_option_search[#{field.name}]"}
+            value={Map.get(field, :option_search)}
+            placeholder={I18n.t("Search %{label}", label: field.label)}
+            autocomplete="off"
+            phx-debounce="300"
+            class="input input-bordered input-sm w-full"
+            data-testid="option-search"
+          />
           <AshSDUI.Components.FieldInput.render form={@form} field={field} />
+          <p
+            :if={Map.get(field, :options_error)}
+            class="label text-error text-xs"
+            data-testid="options-error"
+          >
+            {field.options_error}
+          </p>
           <%= for error <- @form[field.name].errors do %>
-            <p class="label text-error text-xs">{translate_error(error)}</p>
+            <p class="label text-error text-xs">{@translate_error.(error)}</p>
           <% end %>
         </fieldset>
       <% end %>
 
-      <AshSDUI.Components.NestedForm.render :for={nested_form <- @nested_forms} form={@form} nested_form={nested_form} />
-
-      <%= for field <- @extra_fields do %>
-        {render_slot(field)}
-      <% end %>
+      <AshSDUI.Components.NestedForm.render
+        :for={nested_form <- @nested_forms}
+        form={@form}
+        nested_form={nested_form}
+        context={@context}
+        line_items_state={@line_items_state}
+      />
 
       <%= for item <- @footer do %>
         {render_slot(item)}
       <% end %>
+
+      <div :if={@footer == [] and @show_default_footer} class="flex justify-end">
+        <button type="submit" class="btn btn-primary" phx-disable-with={I18n.t("Saving...")}>
+          {@submit_label || I18n.t("Save")}
+        </button>
+      </div>
     </form>
     """
   end
 
   @doc """
   The form's fields: explicit `fields` or `AshSDUI.Form.fields/2` for the UI
-  module and action, with `field_overrides` applied. Renderer kits reuse it.
+  module and action, with `field_overrides` and the `visible_when`,
+  `editable_when` and `required_when` field rules applied. Renderer kits reuse
+  it.
   """
   def resolve_fields(assigns) do
     overrides = assigns[:field_overrides] || %{}
 
+    scope = %{form: form_source(assigns[:form]), context: assigns[:context]}
+
     (assigns[:fields] || AshSDUI.Form.fields(assigns.ui, assigns.action))
     |> Enum.map(&apply_override(&1, Map.get(overrides, &1.name, %{})))
+    |> AshSDUI.FieldRules.apply(scope)
   end
 
+  defp form_source(%Phoenix.HTML.Form{source: source}), do: source
+  defp form_source(_form), do: nil
+
   def translate_error({msg, opts}) do
-    Enum.reduce(opts, msg, fn {key, value}, acc ->
-      String.replace(acc, "%{#{key}}", to_string(value))
-    end)
+    I18n.t(msg, opts)
   end
+
+  defp form_errors(
+         %Phoenix.HTML.Form{source: %{__struct__: AshPhoenix.Form} = source},
+         fields,
+         translate
+       ),
+       do: AshSDUI.Form.base_errors(source, Enum.map(fields, & &1.name), translate)
+
+  defp form_errors(_form, _fields, _translate), do: []
 
   defp apply_override(field, override) do
     Map.merge(field, Enum.into(override, %{}))

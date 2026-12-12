@@ -6,7 +6,9 @@ defmodule AshSDUI.Intent do
   declarative definition can be rendered in different component systems.
   """
 
+  alias AshSDUI.Availability
   alias AshSDUI.Context
+  alias AshSDUI.I18n
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.Resource.Info
 
@@ -24,6 +26,12 @@ defmodule AshSDUI.Intent do
     :enabled_when,
     :loading_when,
     :refreshes,
+    :available_when,
+    :unavailable,
+    :forbidden,
+    :unavailable_reason,
+    :resource,
+    :ui,
     :source
   ]
 
@@ -41,6 +49,12 @@ defmodule AshSDUI.Intent do
           enabled_when: term,
           loading_when: term,
           refreshes: [atom] | nil,
+          available_when: term,
+          unavailable: :disable | :hide | nil,
+          forbidden: :disable | :hide | nil,
+          unavailable_reason: String.t() | nil,
+          resource: module | nil,
+          ui: module | nil,
           source: term
         }
 
@@ -65,12 +79,33 @@ defmodule AshSDUI.Intent do
       enabled_when: source.enabled_when,
       loading_when: source.loading_when,
       refreshes: source.refreshes || [],
+      available_when: source.available_when,
+      unavailable: source.unavailable,
+      forbidden: source.forbidden,
+      unavailable_reason: source.unavailable_reason,
       source: source
     }
+    |> with_ui(ui_module(backend_or_context))
   end
 
-  def resolve(source, _backend_or_context) when is_map(source) do
-    struct(__MODULE__, source)
+  def resolve(source, backend_or_context) when is_map(source) do
+    __MODULE__
+    |> struct(source)
+    |> with_ui(ui_module(backend_or_context))
+  end
+
+  @doc """
+  Returns the `data-action` value of an intent's control: `"<prefix>.<intent>"`
+  when the UI module declares `action_prefix`, else `"sdui:<intent>"`.
+  """
+  @spec data_action(t | map | atom, module | nil) :: String.t()
+  def data_action(%{name: name}, ui), do: data_action(name, ui)
+
+  def data_action(name, ui) when is_atom(name) do
+    case ui_module(ui) && Info.action_prefix(ui) do
+      prefix when is_binary(prefix) -> "#{prefix}.#{name}"
+      _none -> "sdui:#{name}"
+    end
   end
 
   @doc """
@@ -173,20 +208,125 @@ defmodule AshSDUI.Intent do
 
   def presentation(%__MODULE__{} = intent, subject, opts) do
     opts = normalize_payload(opts)
+    intent = with_ui(intent, ui_module(Map.get(opts, :ui)))
     override = normalize_payload(Map.get(opts, :override, %{}))
     state = Map.get(opts, :state)
     bindings = normalize_payload(Map.get(opts, :bindings, %{}))
     target = Map.get(override, :target, intent.target)
+    availability = availability(intent, subject, Map.get(opts, :context))
 
     %{
       kind: target_kind(target),
       to: target_to(target, subject),
       event: target_event(target, intent.name),
       confirm: Map.get(override, :confirm, intent.confirm),
-      enabled?: enabled?(intent, bindings, state),
+      enabled?: availability == :ok and enabled?(intent, bindings, state),
+      hidden?: availability == :hidden,
+      reason: unavailable_reason(availability),
       loading?: loading?(intent, state)
     }
   end
+
+  @doc """
+  Checks whether an intent can run: its `available_when` rule first, then, for
+  an `{:ash_action, action}` target with a context, the actor's policies
+  (`AshSDUI.Availability.policy/3`) on the record, or on `{resource, action}`
+  when there is no record.
+
+  Without a record (`nil`, or the resource module itself), function and MFA
+  rules get `nil` as the record, keyword rules are skipped, and the resource
+  is the given module or the intent's `resource` (set when the intent is
+  resolved from a UI module).
+
+  Returns `:ok`, `{:disabled, reason}` or `:hidden`. A rule denial follows
+  `unavailable:`; a policy denial follows `forbidden:`, then
+  `config :ash_sdui, :forbidden`, then `unavailable:`.
+  """
+  @spec availability(t | struct | map, struct | map | nil, term) ::
+          :ok | :hidden | {:disabled, String.t()}
+  def availability(intent, record, context \\ nil)
+
+  def availability(intent, record, context) when not is_struct(intent, __MODULE__),
+    do: availability(resolve(intent), record, context)
+
+  def availability(%__MODULE__{} = intent, resource, context)
+      when is_atom(resource) and not is_nil(resource),
+      do: availability(%{intent | resource: resource}, nil, context)
+
+  def availability(%__MODULE__{} = intent, record, context) do
+    case rule(intent, record, context) do
+      :ok -> intent.target |> policy(subject(intent, record), context) |> hide(forbidden(intent))
+      unavailable -> hide(unavailable, intent.unavailable)
+    end
+  end
+
+  defp hide({:disabled, _reason}, :hide), do: :hidden
+  defp hide(availability, _mode), do: availability
+
+  defp forbidden(intent),
+    do: intent.forbidden || Application.get_env(:ash_sdui, :forbidden) || intent.unavailable
+
+  defp subject(_intent, %resource{} = record), do: {resource, record}
+  defp subject(%__MODULE__{resource: resource}, nil) when is_atom(resource), do: {resource, nil}
+  defp subject(_intent, _record), do: nil
+
+  defp rule(%__MODULE__{available_when: nil}, _record, _context), do: :ok
+
+  defp rule(%__MODULE__{available_when: [_ | _]}, record, _context) when not is_map(record),
+    do: :ok
+
+  defp rule(intent, record, context) do
+    case available(intent.available_when, record, context) do
+      true -> :ok
+      {false, reason} when is_binary(reason) -> {:disabled, reason}
+      _false -> {:disabled, intent.unavailable_reason || I18n.t("Not available")}
+    end
+  end
+
+  defp policy({:ash_action, action}, {resource, record}, context)
+       when is_atom(action) and is_atom(resource) and not is_nil(resource) and is_map(context) do
+    if Ash.Resource.Info.resource?(resource),
+      do:
+        Availability.policy(
+          {record || resource, action},
+          Map.get(context, :actor),
+          Map.get(context, :tenant)
+        ),
+      else: :ok
+  end
+
+  defp policy(_target, _record, _context), do: :ok
+
+  defp available(rule, record, _context) when is_list(rule) do
+    Enum.all?(rule, fn {key, allowed} -> Map.get(record, key) in List.wrap(allowed) end)
+  end
+
+  defp available({mod, fun}, record, context), do: apply(mod, fun, [record, context])
+
+  defp available({mod, fun, args}, record, context),
+    do: apply(mod, fun, [record, context | args])
+
+  defp available(fun, record, context) when is_function(fun, 2), do: fun.(record, context)
+  defp available(value, _record, _context) when is_boolean(value), do: value
+
+  defp unavailable_reason({:disabled, reason}), do: reason
+  defp unavailable_reason(_availability), do: nil
+
+  defp with_ui(intent, nil), do: intent
+
+  defp with_ui(intent, ui) do
+    %{intent | ui: intent.ui || ui, resource: intent.resource || Info.for_resource(ui)}
+  end
+
+  defp ui_module(%Context{} = context), do: ui_module(context.assigns[:ui])
+
+  defp ui_module(module) when is_atom(module) and not is_nil(module) do
+    if AshSDUI.Resource in Spark.extensions(module), do: module
+  rescue
+    _ -> nil
+  end
+
+  defp ui_module(_other), do: nil
 
   defp label_backend(_source, %Context{} = context), do: context.assigns[:ui]
   defp label_backend(_source, backend_or_module), do: backend_or_module
@@ -234,7 +374,7 @@ defmodule AshSDUI.Intent do
   defp target_kind({:navigate, _}), do: :link
   defp target_kind({:patch, _}), do: :link
   defp target_kind({:event, _}), do: :event
-  defp target_kind({:ash_action, _}), do: :submit
+  defp target_kind({:ash_action, _}), do: :intent
   defp target_kind({:refresh, _}), do: :intent
   defp target_kind({:select, _}), do: :intent
   defp target_kind({:workflow, _}), do: :intent

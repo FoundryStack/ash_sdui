@@ -37,6 +37,21 @@ defmodule AshSDUI.Renderer do
       :state_key,
       :children
     ]
+
+    @type t :: %__MODULE__{
+            id: term,
+            component_name: String.t() | atom | nil,
+            static_props: map | nil,
+            subject_resource: term,
+            subject_id: term,
+            region: atom | nil,
+            order: integer | nil,
+            refresh: term,
+            binding: atom | nil,
+            variant: atom | String.t() | nil,
+            state_key: atom | String.t() | [atom | String.t()] | nil,
+            children: [t] | nil
+          }
   end
 
   @doc """

@@ -31,11 +31,14 @@ defmodule SduiDemoWeb.Router do
     live("/posts/new", Live.PostFormLive, :new)
     live("/posts/:id", Live.PostShowLive)
     live("/posts/:id/edit", Live.PostFormLive, :edit)
+    live("/sales/orders/:id", Live.SalesOrderLive, :edit)
     live("/layouts/raw-tree", Live.RawTreeLive)
     live("/layouts/code", Live.CodeLayoutLive)
     live("/layouts/persisted", Live.PersistedLayoutLive)
     live("/layouts/manage", Live.LayoutAdminLive)
     live("/daisyui", Live.DaisyUILive)
+    live("/budgets/:id/indicators", Live.BudgetIndicatorsLive)
+    live("/treasury/calendar", Live.PaymentCalendarLive)
 
     live_storybook("/storybook", backend_module: SduiDemoWeb.Storybook)
   end

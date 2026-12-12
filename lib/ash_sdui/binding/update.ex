@@ -3,11 +3,31 @@ defmodule AshSDUI.Binding.Update do
 
   alias AshSDUI.Binding
 
-  @spec apply_update(Binding.t(), term, term) :: {:ok, term, map} | {:error, term}
-  def apply_update(%Binding{} = binding, current, message) do
+  @type reread :: Binding.reread()
+
+  @spec apply_update(Binding.t(), term, term, reread | nil) :: {:ok, term, map} | {:error, term}
+  def apply_update(%Binding{} = binding, current, message, reread \\ nil) do
     with {:ok, update} <- normalize_live_update(binding, message),
+         {:ok, update} <- reread_items(update, reread),
          {:ok, next} <- run_update_strategy(binding, current, update) do
       {:ok, next, update}
+    end
+  end
+
+  defp reread_items(update, nil), do: {:ok, update}
+  defp reread_items(%{operation: :remove} = update, _reread), do: {:ok, update}
+
+  defp reread_items(%{key: key} = update, reread) do
+    keys = update |> normalize_items() |> Enum.map(&item_lookup(&1, key)) |> Enum.uniq()
+
+    with {:ok, records} <- reread.(key, keys) do
+      stale = keys -- Enum.map(records, &item_lookup(&1, key))
+
+      {:ok,
+       update
+       |> Map.delete(:item)
+       |> Map.put(:items, records)
+       |> Map.put(:stale, stale)}
     end
   end
 
@@ -88,7 +108,8 @@ defmodule AshSDUI.Binding.Update do
 
   defp run_update_strategy(binding, current, %{operation: operation} = update) do
     key = Map.get(update, :key, binding_key(binding))
-    current = normalize_collection(current)
+    stale = Map.get(update, :stale, [])
+    current = current |> normalize_collection() |> Enum.reject(&(item_lookup(&1, key) in stale))
 
     case operation do
       :replace -> {:ok, normalize_items(update)}

@@ -18,6 +18,10 @@ defmodule AshSDUI.Resource.UiIntent do
     :action,
     :hidden,
     :source,
+    :available_when,
+    :unavailable,
+    :forbidden,
+    :unavailable_reason,
     :__spark_metadata__
   ]
 
@@ -39,6 +43,10 @@ defmodule AshSDUI.Resource.UiIntent do
           action: atom | nil,
           hidden: boolean | nil,
           source: AshSDUI.Declaration.source() | nil,
+          available_when: term,
+          unavailable: :disable | :hide,
+          forbidden: :disable | :hide | nil,
+          unavailable_reason: String.t() | nil,
           __spark_metadata__: any
         }
 end
@@ -57,6 +65,8 @@ defmodule AshSDUI.Resource.View do
     :refresh,
     :workflow,
     :source,
+    :optimistic_lock,
+    :grid,
     :__spark_metadata__
   ]
 
@@ -72,8 +82,18 @@ defmodule AshSDUI.Resource.View do
           refresh: term,
           workflow: term,
           source: AshSDUI.Declaration.source() | nil,
+          optimistic_lock: atom | keyword | nil,
+          grid: module | AshSDUI.Grid.t() | nil,
           __spark_metadata__: any
         }
+
+  def transform(%__MODULE__{grid: grid} = view) when is_list(grid) do
+    {:ok, %{view | grid: AshSDUI.Grid.new!(grid)}}
+  rescue
+    error in ArgumentError -> {:error, Exception.message(error)}
+  end
+
+  def transform(view), do: {:ok, view}
 end
 
 defmodule AshSDUI.Resource.UiField do
@@ -104,6 +124,9 @@ defmodule AshSDUI.Resource.UiField do
     :badge?,
     :binding,
     :source,
+    :visible_when,
+    :editable_when,
+    :required_when,
     :__spark_metadata__
   ]
 
@@ -118,7 +141,9 @@ defmodule AshSDUI.Resource.UiField do
             :text_input
             | :textarea
             | :email
+            | :number
             | :checkbox
+            | :date
             | :datetime
             | :select
             | :multiselect
@@ -141,6 +166,9 @@ defmodule AshSDUI.Resource.UiField do
           badge?: boolean,
           binding: atom | nil,
           source: AshSDUI.Declaration.source() | nil,
+          visible_when: term,
+          editable_when: term,
+          required_when: term,
           __spark_metadata__: any
         }
 end
@@ -159,6 +187,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
     :interaction_mode,
     :order,
     :source,
+    :line_items,
     :__spark_metadata__
   ]
 
@@ -166,7 +195,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
           relationship: atom,
           label: String.t() | nil,
           label_key: String.t() | nil,
-          style: :single | :list | nil,
+          style: :single | :list | :line_items | nil,
           allow_add?: boolean | nil,
           allow_remove?: boolean | nil,
           allow_sort?: boolean | nil,
@@ -181,6 +210,7 @@ defmodule AshSDUI.Resource.UiNestedForm do
             | nil,
           order: non_neg_integer,
           source: AshSDUI.Declaration.source() | nil,
+          line_items: keyword | nil,
           __spark_metadata__: any
         }
 end
@@ -231,6 +261,22 @@ defmodule AshSDUI.Resource.UiQuery do
           default_sort: atom | [atom | {atom, atom}] | nil,
           default_limit: pos_integer | nil,
           source: AshSDUI.Declaration.source() | nil,
+          __spark_metadata__: any
+        }
+end
+
+defmodule AshSDUI.Resource.UiBulkAction do
+  @moduledoc false
+  defstruct [:name, :action, :label, :label_key, :style, :confirm, :input, :__spark_metadata__]
+
+  @type t :: %__MODULE__{
+          name: atom,
+          action: atom,
+          label: String.t() | nil,
+          label_key: String.t() | nil,
+          style: atom,
+          confirm: boolean | String.t(),
+          input: map,
           __spark_metadata__: any
         }
 end

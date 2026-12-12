@@ -22,6 +22,8 @@ defmodule AshSDUI.Binding do
     :default,
     :value,
     :source_meta,
+    :action,
+    load: [],
     refresh: :manual,
     update: :replace,
     update_strategy: :replace,
@@ -29,6 +31,9 @@ defmodule AshSDUI.Binding do
     status: :ready,
     subscription: nil
   ]
+
+  @typedoc "Rereads changed items from Ash before a live update applies them."
+  @type reread :: (term, [term] -> {:ok, [term]} | {:error, term})
 
   @type t :: %__MODULE__{
           name: atom,
@@ -38,6 +43,8 @@ defmodule AshSDUI.Binding do
           default: term,
           value: term,
           source_meta: term,
+          action: atom | nil,
+          load: [atom],
           refresh: term,
           update: term,
           update_strategy: atom | term,
@@ -66,9 +73,9 @@ defmodule AshSDUI.Binding do
     do: Subscription.subscription_specs(bindings, opts)
 
   @doc "Normalizes an incoming live update and applies it to the current binding value."
-  @spec apply_update(t, term, term) :: {:ok, term, map} | {:error, term}
-  def apply_update(%__MODULE__{} = binding, current, message),
-    do: Update.apply_update(binding, current, message)
+  @spec apply_update(t, term, term, reread() | nil) :: {:ok, term, map} | {:error, term}
+  def apply_update(%__MODULE__{} = binding, current, message, reread \\ nil),
+    do: Update.apply_update(binding, current, message, reread)
 
   @doc "Returns true when a message matches a binding subscription spec."
   @spec subscription_match?(t, term) :: boolean

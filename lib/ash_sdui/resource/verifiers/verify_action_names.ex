@@ -8,6 +8,7 @@ defmodule AshSDUI.Resource.Verifiers.VerifyActionNames do
       |> Enum.flat_map(fn
         %AshSDUI.Resource.UiIntent{target: {:ash_action, action}} when is_atom(action) -> [action]
         %AshSDUI.Resource.UiIntent{name: name, target: nil} when is_atom(name) -> [name]
+        %AshSDUI.Resource.UiBulkAction{action: action} -> [action]
         _other -> []
       end)
 

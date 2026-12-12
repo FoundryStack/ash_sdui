@@ -4,13 +4,9 @@ defmodule AshSDUI.Components.StreamList do
   """
 
   use Phoenix.Component
+  alias AshSDUI.I18n
 
   alias AshSDUI.Runtime.State
-
-  AshSDUI.Registry.register("AshSDUI.StreamList@v1", __MODULE__, %{
-    fragment: "",
-    subject_types: []
-  })
 
   def __ash_sdui_component_name__, do: "AshSDUI.StreamList@v1"
   def __ash_sdui_fragment__, do: ""
@@ -20,7 +16,7 @@ defmodule AshSDUI.Components.StreamList do
   attr(:items, :list, default: nil)
   attr(:bound_value, :any, default: nil)
   attr(:title, :string, default: nil)
-  attr(:empty_title, :string, default: "No items")
+  attr(:empty_title, :string, default: nil)
   attr(:empty_body, :string, default: nil)
   attr(:binding_name, :atom, default: :collection)
   attr(:state, :any, default: nil)
@@ -43,8 +39,8 @@ defmodule AshSDUI.Components.StreamList do
             Status: {Map.get(@refresh_meta, :status, :ready)}
           </p>
           <div :if={@loading? || @offline?} class="mt-2 flex flex-wrap gap-2 text-sm">
-            <span :if={@loading?} class="badge badge-info badge-outline">Syncing</span>
-            <span :if={@offline?} class="badge badge-warning badge-outline">Offline</span>
+            <span :if={@loading?} class="badge badge-info badge-outline">{I18n.t("Syncing")}</span>
+            <span :if={@offline?} class="badge badge-warning badge-outline">{I18n.t("Offline")}</span>
           </div>
         </div>
         <p :if={Map.get(@refresh_meta, :refreshed_at)} class="text-sm text-base-content/60">
@@ -61,7 +57,10 @@ defmodule AshSDUI.Components.StreamList do
             </div>
           </div>
         <% else %>
-          <AshSDUI.Components.EmptyState.render title={@empty_title} body={@empty_body} />
+          <AshSDUI.Components.EmptyState.render
+            title={@empty_title || I18n.t("No items")}
+            body={@empty_body}
+          />
         <% end %>
       <% else %>
         <div class="space-y-3">
@@ -72,7 +71,10 @@ defmodule AshSDUI.Components.StreamList do
             <div class="flex items-start justify-between gap-4">
               <div class="space-y-1">
                 <h3 class="font-medium">{display_value(item, [:title, :name, :id])}</h3>
-                <p :if={display_value(item, [:body, :detail, :description])} class="text-sm text-base-content/75">
+                <p
+                  :if={display_value(item, [:body, :detail, :description])}
+                  class="text-sm text-base-content/75"
+                >
                   {display_value(item, [:body, :detail, :description])}
                 </p>
               </div>

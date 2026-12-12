@@ -5,11 +5,6 @@ defmodule AshSDUI.Components.StatusBadge do
 
   use Phoenix.Component
 
-  AshSDUI.Registry.register("AshSDUI.StatusBadge@v1", __MODULE__, %{
-    fragment: "",
-    subject_types: []
-  })
-
   def __ash_sdui_component_name__, do: "AshSDUI.StatusBadge@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
@@ -29,7 +24,14 @@ defmodule AshSDUI.Components.StatusBadge do
       |> assign(:variant, variant)
 
     ~H"""
-    <span class={["badge badge-outline font-medium uppercase tracking-[0.16em]", variant_class(@variant), @class]} data-testid="status-badge">
+    <span
+      class={[
+        "badge badge-outline font-medium uppercase tracking-[0.16em]",
+        variant_class(@variant),
+        @class
+      ]}
+      data-testid="status-badge"
+    >
       {@status}
     </span>
     """

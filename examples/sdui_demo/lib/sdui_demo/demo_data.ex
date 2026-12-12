@@ -12,6 +12,9 @@ defmodule SduiDemo.DemoData do
   }
 
   def bootstrap do
+    SduiDemo.Budgeting.Seed.ensure_demo()
+    SduiDemo.Treasury.Seed.ensure_demo()
+
     with {:ok, _status, user} <- ensure_demo_user(),
          {:ok, _status, post} <- ensure_demo_post(user),
          :ok <- ensure_demo_comments(user, post) do

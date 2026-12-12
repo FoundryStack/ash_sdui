@@ -17,7 +17,7 @@ defmodule AshSDUI.View do
   alias AshSDUI.Resource.Info
 
   defmodule Field do
-    @moduledoc false
+    @moduledoc "A field of a resolved view: its widget, input source and options."
     defstruct [
       :name,
       :label,
@@ -34,6 +34,10 @@ defmodule AshSDUI.View do
       :option_filter,
       :option_sort,
       :options,
+      :options_truncated?,
+      :option_search,
+      :options_error,
+      :options_loaded?,
       :multiple?,
       :order,
       :hidden,
@@ -44,7 +48,12 @@ defmodule AshSDUI.View do
       :empty_state,
       :badge?,
       :binding,
-      :source
+      :source,
+      :visible_when,
+      :editable_when,
+      :required_when,
+      :readonly_reason,
+      readonly?: false
     ]
 
     @type t :: %__MODULE__{
@@ -53,7 +62,7 @@ defmodule AshSDUI.View do
             widget: atom | nil,
             type: term,
             required: boolean,
-            input_source: :attribute | :argument | nil,
+            input_source: :attribute | :argument | :display | nil,
             relationship: atom | nil,
             relationship_type: atom | nil,
             option_label: atom | nil,
@@ -63,6 +72,10 @@ defmodule AshSDUI.View do
             option_filter: term,
             option_sort: term,
             options: [{String.t(), term}],
+            options_truncated?: boolean | nil,
+            option_search: String.t() | nil,
+            options_error: String.t() | nil,
+            options_loaded?: boolean | nil,
             multiple?: boolean,
             order: non_neg_integer,
             hidden: boolean,
@@ -73,12 +86,17 @@ defmodule AshSDUI.View do
             empty_state: String.t() | nil,
             badge?: boolean,
             binding: atom | nil,
-            source: term
+            source: term,
+            visible_when: term,
+            editable_when: term,
+            required_when: term,
+            readonly?: boolean,
+            readonly_reason: String.t() | nil
           }
   end
 
   defmodule NestedForm do
-    @moduledoc false
+    @moduledoc "A nested form of a resolved view, built from a relationship."
     defstruct [
       :name,
       :label,
@@ -97,6 +115,7 @@ defmodule AshSDUI.View do
       :lookup_read_action,
       :lookup_update_action,
       :join_action,
+      :line_items,
       fields: [],
       nested_forms: []
     ]
@@ -107,7 +126,7 @@ defmodule AshSDUI.View do
             relationship: atom,
             relationship_type: atom,
             resource: module,
-            style: :single | :list,
+            style: :single | :list | :line_items,
             allow_add?: boolean,
             allow_remove?: boolean,
             allow_sort?: boolean,
@@ -119,13 +138,17 @@ defmodule AshSDUI.View do
             lookup_read_action: atom | nil,
             lookup_update_action: atom | nil,
             join_action: atom | nil,
+            line_items: keyword | nil,
             fields: [Field.t()],
             nested_forms: [t()]
           }
   end
 
   defmodule State do
-    @moduledoc false
+    @moduledoc """
+    The runtime state of a view: query, params, selection, loading, pending and
+    optimistic updates, offline mode, errors, refresh metadata and workflow.
+    """
     defstruct [
       :query,
       params: %{},
@@ -172,7 +195,8 @@ defmodule AshSDUI.View do
     relationships: [],
     assigns: %{},
     refresh: nil,
-    workflow: nil
+    workflow: nil,
+    optimistic_lock: nil
   ]
 
   @type mode :: :index | :show | :new | :edit | atom
@@ -193,7 +217,8 @@ defmodule AshSDUI.View do
           relationships: [term],
           assigns: map,
           refresh: term,
-          workflow: term
+          workflow: term,
+          optimistic_lock: AshSDUI.OptimisticLock.t() | nil
         }
 
   @doc """
@@ -227,7 +252,16 @@ defmodule AshSDUI.View do
     query =
       params |> Query.from_params(query_schema) |> Query.put_scope(Keyword.get(opts, :scope))
 
-    bindings = bindings(ui, resource, mode, query, context)
+    fields =
+      ui
+      |> fields(resource, mode, action)
+      |> apply_overrides(field_overrides)
+
+    bindings =
+      bindings(ui, resource, mode, query, context,
+        load: field_loads(resource, fields),
+        action: view_meta && view_meta.read_action
+      )
 
     view = %__MODULE__{
       resource: resource,
@@ -237,10 +271,7 @@ defmodule AshSDUI.View do
       action: action,
       recipe: Keyword.get(opts, :recipe, view_recipe(view_meta, mode)),
       context: context,
-      fields:
-        ui
-        |> fields(resource, mode, action)
-        |> apply_overrides(field_overrides),
+      fields: fields,
       nested_forms: nested_forms(ui, mode, action),
       intents:
         ui
@@ -257,7 +288,11 @@ defmodule AshSDUI.View do
       relationships: Ash.Resource.Info.relationships(resource),
       assigns: view_assigns(view_meta, recipe_overrides, Keyword.get(opts, :assigns, %{}), query),
       refresh: normalize_refresh(view_meta),
-      workflow: normalize_workflow(view_meta)
+      workflow: normalize_workflow(view_meta),
+      optimistic_lock:
+        AshSDUI.OptimisticLock.config(
+          Keyword.get(opts, :optimistic_lock, view_meta && view_meta.optimistic_lock)
+        )
     }
 
     apply_variant_resolvers(view, Keyword.get(opts, :variant_resolvers, []))
@@ -329,7 +364,11 @@ defmodule AshSDUI.View do
         empty_state: nil,
         badge?: false,
         binding: (source && source.binding) || default_field_binding(mode),
-        source: source || field
+        source: source || field,
+        visible_when: source && source.visible_when,
+        editable_when: source && source.editable_when,
+        required_when: source && source.required_when,
+        readonly?: Map.get(field, :readonly?, false)
       }
     end)
   end
@@ -497,12 +536,39 @@ defmodule AshSDUI.View do
       lookup_read_action: nested_form.lookup_read_action,
       lookup_update_action: nested_form.lookup_update_action,
       join_action: nested_form.join_action,
+      line_items: nested_form[:line_items],
       fields: Enum.map(nested_form.fields, &struct(Field, &1)),
       nested_forms: Enum.map(nested_form.nested_forms, &to_nested_form/1)
     }
   end
 
-  defp bindings(ui, resource, mode, query, context) do
+  defp field_loads(resource, fields) do
+    fields
+    |> Enum.map(& &1.name)
+    |> Enum.filter(fn name ->
+      Ash.Resource.Info.calculation(resource, name) || Ash.Resource.Info.aggregate(resource, name)
+    end)
+  end
+
+  defp bindings(ui, resource, mode, query, context, read_opts) do
+    ui
+    |> declared_bindings(resource, mode, query, context)
+    |> Enum.map(fn binding ->
+      case Binding.Source.canonical_source(binding.source) do
+        {:resource, ^resource} ->
+          %{
+            binding
+            | load: Enum.uniq(binding.load ++ read_opts[:load]),
+              action: binding.action || read_opts[:action]
+          }
+
+        _other ->
+          binding
+      end
+    end)
+  end
+
+  defp declared_bindings(ui, resource, mode, query, context) do
     case Info.ui_bindings(ui) do
       [] ->
         [default_binding(resource, mode, query, context)]
@@ -556,6 +622,10 @@ defmodule AshSDUI.View do
       %{name: :record, source: {:resource, resource}, many?: false, query: query},
       context
     )
+  end
+
+  defp default_binding(_resource, :new, _query, context) do
+    Binding.resolve(%{name: :record, source: {:subject}, many?: false}, context)
   end
 
   defp default_binding(resource, _mode, _query, context) do
@@ -655,6 +725,7 @@ defmodule AshSDUI.View do
       empty_state: Map.get(empty_state, :title) || (view_meta && view_meta.empty_state),
       empty_state_body: Map.get(empty_state, :body),
       layout: view_meta && view_meta.layout,
+      grid: view_meta && view_meta.grid,
       recipe_overrides: recipe_overrides,
       query: query
     }

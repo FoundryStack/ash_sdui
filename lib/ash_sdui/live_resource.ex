@@ -60,6 +60,7 @@ defmodule AshSDUI.LiveResource do
 
       def ash_sdui_context(_params, _session, _socket), do: %{}
       def ash_sdui_transform_form_params(_mode, params, _socket), do: params
+      def ash_sdui_transform_validate_params(_mode, params, _socket), do: params
 
       def ash_sdui_after_save(record, socket),
         do: AshSDUI.LiveResource.default_after_save(socket, record)
@@ -74,6 +75,7 @@ defmodule AshSDUI.LiveResource do
                      render: 1,
                      ash_sdui_context: 3,
                      ash_sdui_transform_form_params: 3,
+                     ash_sdui_transform_validate_params: 3,
                      ash_sdui_after_save: 2,
                      ash_sdui_load_assigns: 3,
                      ash_sdui_view_opts: 4
@@ -84,11 +86,14 @@ defmodule AshSDUI.LiveResource do
   import Phoenix.LiveView
 
   alias AshSDUI.LiveResource.Events
+  alias AshSDUI.LiveResource.Presence
   alias AshSDUI.LiveResource.Runtime
   alias AshSDUI.LiveResource.Subscriptions
 
   def mount_resource(owner, ui, mode, opts, params, session, socket) do
-    Runtime.mount(owner, ui, mode, opts, params, session, socket)
+    owner
+    |> Runtime.mount(ui, mode, opts, params, session, socket)
+    |> Presence.track()
   end
 
   def handle_resource_params(owner, params, uri, %{assigns: %{ash_sdui_ui: ui}} = socket)
@@ -97,8 +102,13 @@ defmodule AshSDUI.LiveResource do
     opts = socket.assigns.ash_sdui_opts
     session = socket.assigns[:ash_sdui_session] || %{}
 
-    {:ok, refreshed} = Runtime.refresh(owner, ui, mode, opts, params, session, socket)
-    {:noreply, assign(refreshed, :ash_sdui_uri, uri)}
+    case Runtime.refresh(owner, ui, mode, opts, params, session, socket) do
+      {:ok, refreshed} ->
+        {:noreply, assign(refreshed, :ash_sdui_uri, uri)}
+
+      {:error, _reason, stale} ->
+        {:noreply, assign(stale, :ash_sdui_uri, uri)}
+    end
   end
 
   def handle_resource_params(_owner, _params, uri, socket) do
@@ -106,7 +116,10 @@ defmodule AshSDUI.LiveResource do
   end
 
   def handle_resource_info(owner, message, socket) do
-    Subscriptions.handle_info(owner, message, socket)
+    case Presence.handle_info(message, socket) do
+      {:ok, socket} -> {:noreply, socket}
+      :ignore -> Subscriptions.handle_info(owner, message, socket)
+    end
   end
 
   def handle_resource_event(owner, event, params, socket),
@@ -136,14 +149,23 @@ defmodule AshSDUI.LiveResource do
 
   defp after_save(socket, record) do
     return_to = Keyword.get(socket.assigns.ash_sdui_opts, :return_to)
-    socket = put_flash(socket, :info, "Saved.")
 
     if return_to do
-      push_navigate(socket, to: replace_id(return_to, record))
+      socket
+      |> put_flash(:info, AshSDUI.I18n.t("Saved."))
+      |> push_navigate(to: replace_id(return_to, record))
     else
       socket
+      |> refresh_after_save()
+      |> put_flash(:info, AshSDUI.I18n.t("Saved."))
     end
   end
+
+  defp refresh_after_save(%{assigns: %{ash_sdui_mode: :edit}, view: owner} = socket)
+       when not is_nil(owner),
+       do: Runtime.refresh_socket(owner, socket, %{})
+
+  defp refresh_after_save(socket), do: socket
 
   def root_domain(resource, opts) do
     Runtime.root_domain(resource, opts)

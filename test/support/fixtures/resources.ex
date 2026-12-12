@@ -54,12 +54,8 @@ end
 defmodule AshSDUI.TestFixtures.MockPlayerResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -70,12 +66,8 @@ end
 defmodule AshSDUI.TestFixtures.MockResourceWithoutComponent do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -237,12 +229,8 @@ end
 defmodule AshSDUI.TestFixtures.TestLayoutResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -364,12 +352,8 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.Basic do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -380,12 +364,8 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.WithDefault do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -396,12 +376,8 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.NoDefault do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -475,12 +451,8 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.WithAttrs do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -493,12 +465,8 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.AttrDefaults do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -509,12 +477,8 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.AttrWidget do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -545,12 +509,8 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.AttrLabelKey do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -562,12 +522,8 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.GettextResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -579,12 +535,8 @@ end
 defmodule AshSDUI.TestFixtures.ResourceExtension.DefaultDomainResource do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
-  # A generic action keeps Ash 3.24 from generating an always-failing input/2
-  # and, unlike a read, needs no primary key.
   actions do
-    action :noop do
-      run(fn _input, _context -> :ok end)
-    end
+    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
   end
 
   sdui do
@@ -696,6 +648,13 @@ defmodule AshSDUI.TestFixtures.RelationshipAuthor do
 
   actions do
     defaults([:read, :destroy])
+
+    read :counted do
+      prepare(fn query, _context ->
+        send(self(), {:options_read, query.resource})
+        query
+      end)
+    end
 
     create :create do
       primary?(true)
@@ -1016,5 +975,91 @@ defmodule AshSDUI.TestFixtures.RelationshipArticleNestedUI do
     ui_nested_form(:cover, label: "Cover", order: 3)
     ui_nested_form(:comments, label: "Comments", order: 4)
     ui_nested_form(:tags, label: "Tags", order: 5)
+  end
+end
+
+defmodule AshSDUI.TestFixtures.Visibility do
+  use Ash.Type.Enum, values: [:public, :private, :link_only]
+end
+
+defmodule AshSDUI.TestFixtures.EnumSelectResource do
+  use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
+
+  attributes do
+    uuid_primary_key(:id)
+
+    # `one_of` on a plain atom attribute -- the shape majestic's automation
+    # rule `trigger` uses.
+    attribute :trigger, :atom do
+      constraints(one_of: [:task_created, :status_changed])
+    end
+
+    attribute(:visibility, AshSDUI.TestFixtures.Visibility)
+
+    attribute :tags, {:array, :atom} do
+      constraints(items: [one_of: [:urgent, :backlog]])
+    end
+
+    attribute(:owner_name, :string)
+  end
+
+  actions do
+    create :create do
+      accept([:trigger, :visibility, :tags, :owner_name])
+    end
+  end
+
+  sdui do
+    default_component("Form.Card@v1")
+    ui_field(:trigger, label: "Trigger", order: 1, widget: :select)
+    ui_field(:visibility, label: "Visibility", order: 2, widget: :select)
+    ui_field(:tags, label: "Tags", order: 3, widget: :multiselect)
+    ui_field(:owner_name, label: "Owner", order: 4, widget: :select)
+  end
+end
+
+defmodule AshSDUI.TestFixtures.NewModeBindingUI do
+  use AshSDUI.Resource.Standalone
+
+  sdui do
+    for_resource(AshSDUI.TestFixtures.LiveResourcePost)
+    view(:new, recipe: :form, action: :create)
+
+    # Record-independent: page context that a create form still needs.
+    ui_binding(:sidebar, source: {:assign, :sidebar}, many?: true, default: [])
+
+    # Record-dependent: must fall back to its default rather than error.
+    ui_binding(:comments, source: {:relationship, :comments}, many?: true, default: [])
+  end
+end
+
+defmodule AshSDUI.TestFixtures.DisplayFieldResource do
+  use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
+
+  attributes do
+    uuid_primary_key(:id)
+    attribute(:number, :string, public?: true)
+
+    attribute(:stage, :atom,
+      constraints: [one_of: [:open, :closed]],
+      default: :open,
+      public?: true
+    )
+
+    attribute(:secret, :string, public?: true)
+    attribute(:title, :string, public?: true)
+  end
+
+  actions do
+    update :update do
+      accept([:title])
+    end
+  end
+
+  sdui do
+    ui_field(:number, label: "Number", order: 1, form?: true)
+    ui_field(:stage, label: "Stage", order: 2, widget: :select, form?: true)
+    ui_field(:secret, label: "Secret", order: 3)
+    ui_field(:title, label: "Title", order: 4)
   end
 end

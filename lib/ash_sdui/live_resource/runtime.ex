@@ -2,12 +2,14 @@ defmodule AshSDUI.LiveResource.Runtime do
   @moduledoc false
 
   import Phoenix.Component
+  alias AshSDUI.I18n
 
   alias AshSDUI.Binding
   alias AshSDUI.Binding.Loader
   alias AshSDUI.Context
   alias AshSDUI.LiveResource.Subscriptions
   alias AshSDUI.Runtime.BindingSet
+  alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.Normalize
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.View
@@ -85,8 +87,11 @@ defmodule AshSDUI.LiveResource.Runtime do
     )
   end
 
-  def load_bindings(%View{mode: :new}, _opts, _params), do: {:ok, %{}}
-
+  # A create form has no record, but not every binding needs one: page context
+  # such as a sibling list or a pick-list is record-independent and must still
+  # load. The record-dependent sources (`{:relationship, _}` and single-record
+  # `{:resource, _}`) already fall back to their `default` when no record is
+  # present, so there is nothing to guard against here.
   def load_bindings(%View{} = view, opts, params) do
     context = binding_load_context(view, opts, params, nil)
 
@@ -197,8 +202,9 @@ defmodule AshSDUI.LiveResource.Runtime do
     Keyword.get(opts, :domain) || resource_domain(resource)
   end
 
-  def form_name(resource) do
-    resource |> Module.split() |> List.last() |> Macro.underscore()
+  def form_name(resource, opts \\ []) do
+    Keyword.get(opts, :form_name) ||
+      resource |> Module.split() |> List.last() |> Macro.underscore()
   end
 
   def subscription_specs(view, opts) do
@@ -207,12 +213,13 @@ defmodule AshSDUI.LiveResource.Runtime do
 
   defp run(owner, ui, mode, opts, params, session, socket, run_opts) do
     context = context_from(owner, opts, params, session, socket)
+    I18n.put_locale(context.locale)
     view_opts = build_view_opts(owner, mode, opts, params, session, socket, context)
 
     with {:ok, view} <- View.resolve(ui, mode, view_opts),
          {:ok, bindings} <- load_bindings(view, opts, params),
          runtime_view = enrich_view(view, bindings),
-         {:ok, runtime_view} <- hydrate_form_fields(runtime_view, opts),
+         {:ok, runtime_view} <- hydrate_form_fields(runtime_view, opts, socket, params),
          {:ok, socket} <- sync_socket(socket, owner, mode, params, runtime_view, bindings, opts) do
       socket =
         socket
@@ -223,6 +230,8 @@ defmodule AshSDUI.LiveResource.Runtime do
       {:ok, socket}
     else
       {:error, reason} ->
+        Errors.log("AshSDUI could not load #{inspect(ui)} #{inspect(mode)}", reason)
+
         if run_opts[:include_ui?] do
           {:ok,
            socket
@@ -244,7 +253,7 @@ defmodule AshSDUI.LiveResource.Runtime do
               _ -> nil
             end
 
-          {:ok,
+          {:error, reason,
            socket
            |> assign(:ash_sdui_offline_reason, reason)
            |> assign(:ash_sdui_state, stale_state)
@@ -339,7 +348,7 @@ defmodule AshSDUI.LiveResource.Runtime do
         view.action,
         ash_opts(view.resource, view.context, opts) ++
           [
-            as: form_name(view.resource),
+            as: form_name(view.resource, opts),
             forms: generated_nested_forms_opts(view),
             params: initial,
             prepare_params: fn params, _phase ->
@@ -365,7 +374,7 @@ defmodule AshSDUI.LiveResource.Runtime do
           view.action,
           ash_opts(view.resource, view.context, opts) ++
             [
-              as: form_name(view.resource),
+              as: form_name(view.resource, opts),
               forms: generated_nested_forms_opts(view),
               params: params,
               prepare_params: fn params, _phase ->
@@ -413,23 +422,106 @@ defmodule AshSDUI.LiveResource.Runtime do
     end
   end
 
-  defp hydrate_form_fields(%View{mode: mode} = view, opts) when mode in [:new, :edit] do
-    hydrated_fields =
-      AshSDUI.Form.hydrate(
-        view.ui,
-        view.action,
-        view.fields,
-        domain: root_domain(view.resource, opts),
-        actor: view.context.actor,
-        tenant: view.context.tenant
-      )
+  @option_keys [:options, :options_truncated?, :option_search, :options_error, :options_loaded?]
 
-    {:ok, %{view | fields: hydrated_fields}}
+  defp hydrate_form_fields(%View{mode: mode} = view, opts, socket, params)
+       when mode in [:new, :edit] do
+    loaded = loaded_options(socket, view, params)
+
+    hydrate_opts =
+      option_opts(view, opts) ++
+        [
+          defer_relationships?: not Phoenix.LiveView.connected?(socket),
+          selected:
+            AshSDUI.Form.subject_selection(view.state.assigns[:primary_record], view.fields)
+        ]
+
+    fields =
+      Enum.map(view.fields, fn field ->
+        case Map.fetch(loaded, field.name) do
+          {:ok, options} -> Map.merge(field, options)
+          :error -> hd(AshSDUI.Form.hydrate(view.ui, view.action, [field], hydrate_opts))
+        end
+      end)
+
+    {:ok,
+     %{
+       view
+       | fields: fields,
+         nested_forms: hydrate_nested_forms(view.nested_forms, option_opts(view, opts))
+     }}
   rescue
     error -> {:error, error}
   end
 
-  defp hydrate_form_fields(view, _opts), do: {:ok, view}
+  defp hydrate_form_fields(view, _opts, _socket, _params), do: {:ok, view}
+
+  defp loaded_options(socket, view, params) do
+    with %View{ui: ui, mode: mode, action: action} = previous <- socket.assigns[:ash_sdui_view],
+         true <- {ui, mode, action} == {view.ui, view.mode, view.action},
+         true <- (socket.assigns[:ash_sdui_params] || %{})["id"] == params["id"] do
+      for %{options_loaded?: true} = field <- previous.fields,
+          into: %{},
+          do: {field.name, Map.take(field, @option_keys)}
+    else
+      _ -> %{}
+    end
+  end
+
+  defp option_opts(view, opts) do
+    [
+      domain: root_domain(view.resource, opts),
+      actor: view.context.actor,
+      tenant: view.context.tenant
+    ]
+  end
+
+  @doc "Reloads the options of the select field `name` for the search `term`."
+  def search_options(socket, name, term) do
+    view = socket.assigns.ash_sdui_view
+
+    case Enum.find(view.fields || [], &(to_string(&1.name) == name)) do
+      nil ->
+        socket
+
+      field ->
+        selected =
+          case socket.assigns[:form] do
+            nil -> []
+            form -> form |> Phoenix.HTML.Form.input_value(field.name) |> List.wrap()
+          end
+
+        [searched] =
+          AshSDUI.Form.hydrate(
+            view.ui,
+            view.action,
+            [field],
+            option_opts(view, socket.assigns.ash_sdui_opts) ++
+              [search: %{field.name => term}, selected: %{field.name => selected}]
+          )
+
+        fields = Enum.map(view.fields, &if(&1.name == field.name, do: searched, else: &1))
+        assign(socket, :ash_sdui_view, %{view | fields: fields})
+    end
+  end
+
+  defp hydrate_nested_forms(nested_forms, hydrate_opts) do
+    Enum.map(nested_forms || [], fn nested_form ->
+      action = nested_form.update_action || nested_form.create_action
+
+      fields =
+        if action && nested_form.relationship != :_join,
+          do:
+            AshSDUI.Form.hydrate(nested_form.resource, action, nested_form.fields, hydrate_opts),
+          else: nested_form.fields
+
+      %{
+        nested_form
+        | fields: fields,
+          nested_forms: hydrate_nested_forms(nested_form.nested_forms, hydrate_opts)
+      }
+    end)
+  end
 
   defp load_relationship_values(subject, view, opts) do
     loads =
@@ -456,21 +548,25 @@ defmodule AshSDUI.LiveResource.Runtime do
     current_params = socket.assigns[:ash_sdui_params] || %{}
     merged_params = Map.merge(current_params, params)
 
-    {:ok, refreshed} = refresh(owner, ui, mode, opts, merged_params, session, socket)
-
-    refreshed
-    |> maybe_put_flash(:info, refresh_message(params))
-    |> update_runtime_state(fn state ->
-      state
-      |> RuntimeState.mark_online()
-      |> RuntimeState.clear_errors()
-      |> then(fn state ->
-        %{
+    case refresh(owner, ui, mode, opts, merged_params, session, socket) do
+      {:ok, refreshed} ->
+        refreshed
+        |> maybe_put_flash(:info, refresh_message(params))
+        |> update_runtime_state(fn state ->
           state
-          | refresh: Map.put(state.refresh || %{}, :last_refreshed_at, DateTime.utc_now())
-        }
-      end)
-    end)
+          |> RuntimeState.mark_online()
+          |> RuntimeState.clear_errors()
+          |> then(fn state ->
+            %{
+              state
+              | refresh: Map.put(state.refresh || %{}, :last_refreshed_at, DateTime.utc_now())
+            }
+          end)
+        end)
+
+      {:error, _reason, stale} ->
+        maybe_put_flash(stale, :error, I18n.t("Could not refresh view."))
+    end
   end
 
   defp update_runtime_state(socket, fun) when is_function(fun, 1) do
@@ -500,8 +596,10 @@ defmodule AshSDUI.LiveResource.Runtime do
   defp refresh_binding_name(%{binding: binding}) when is_atom(binding), do: binding
   defp refresh_binding_name(_params), do: nil
 
-  defp refresh_message(%{"binding" => binding}), do: "Refreshed #{binding}."
-  defp refresh_message(_params), do: "Refreshed view."
+  defp refresh_message(%{"binding" => binding}),
+    do: I18n.t("Refreshed %{binding}.", binding: binding)
+
+  defp refresh_message(_params), do: I18n.t("Refreshed view.")
 
   defp maybe_put_flash(%{assigns: %{flash: _}} = socket, level, message),
     do: Phoenix.LiveView.put_flash(socket, level, message)

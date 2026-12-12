@@ -57,6 +57,8 @@ Compatibility-only path:
 | `AshSDUI.Form` | Metadata-driven form field introspection |
 | `AshSDUI.Components.NestedForm` | Recursive renderer for generated nested relationship forms |
 | `AshSDUI.Components.SDUIRoot` | Runtime bridge for layout-rendered components |
+| `AshSDUI.Grid` | Grid and pivot recipe spec: tree rows, runtime columns, cell edit, drag and drop, item actions, commands, all mapped to Ash actions |
+| `AshSDUI.Components.Grid` | `AshSDUI.Grid@v1` node; its `GridLive` component owns grid state and events (JS hook `AshSDUIGrid` in `priv/static/ash_sdui_grid.js`) |
 | `AshSDUI.Storybook` | Storybook integration for generated views and SDUI trees |
 | `AshSDUI.Registry` | Component name to module lookup, with precedence for renderer kits |
 
@@ -238,6 +240,15 @@ Supported behavioral metadata:
 - `enabled_when`
 - `loading_when`
 - `refreshes`
+- `available_when`, `unavailable`, `unavailable_reason`: a rule, and how its
+  denial is shown (`:disable` with the reason, or `:hide`)
+- `forbidden`: how a denial by the actor's policies is shown (`:disable` or
+  `:hide`); default `config :ash_sdui, :forbidden`, then `unavailable`
+
+Intent controls rendered by `AshSDUI.Components.IntentBar` carry a stable
+`data-action` for tests and tooling: `"<prefix>.<intent>"` when the UI module
+sets `action_prefix` in its `sdui` block, else `"sdui:<intent>"`. Custom intent
+components get the same value from `AshSDUI.Intent.data_action/2`.
 
 ## Runtime contract fields
 

@@ -1,9 +1,14 @@
 defmodule AshSDUI.Components.SDUIRoot do
-  @moduledoc false
+  @moduledoc """
+  Renders a `AshSDUI.Renderer.TreeNode` tree. It passes the runtime values
+  (state, bindings, context) into each layout-rendered component and applies
+  host overrides by component name.
+  """
   use Phoenix.Component
 
   alias AshSDUI.Runtime.State
 
+  @doc "Renders `assigns.tree`, or an error block when the tree is nil."
   def render(assigns) do
     tree = Map.get(assigns, :tree)
 
@@ -48,7 +53,14 @@ defmodule AshSDUI.Components.SDUIRoot do
 
     ~H"""
     <%= if @component_module do %>
-      <%= render_component(@component_module, @subject, @props, @node.region, @children_by_region, @runtime_assigns) %>
+      {render_component(
+        @component_module,
+        @subject,
+        @props,
+        @node.region,
+        @children_by_region,
+        @runtime_assigns
+      )}
     <% else %>
       <div
         data-sdui-component={@node.component_name}

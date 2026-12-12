@@ -61,7 +61,7 @@ grounded comparison with demo-backed LOC ranges and adoption guidance.
 ```elixir
 def deps do
   [
-    {:ash_sdui, "~> 0.3"},
+    {:ash_sdui, "~> 0.4"},
     {:phoenix_live_view, "~> 1"}
   ]
 end
@@ -70,6 +70,8 @@ end
 The built-in `AshSDUI.UINode` uses ETS storage and is suitable for tests, demos,
 and local prototypes. Production applications that need database-backed layouts
 should provide a compatible Ash resource and pass it as `node_resource:`.
+Add `{:ash_paper_trail, "~> 0.5"}` to your deps to keep a version history of
+built-in `UINode` records; without it the resource works the same, unversioned.
 
 ### daisyUI renderer kit
 
@@ -211,6 +213,13 @@ When `:author_id` matches a `belongs_to` relationship source attribute such as
 options from the related resource's read action. For relationship arguments such
 as `:tag_ids`, use `relationship:` and let the form render a multiselect.
 
+Select options load once per LiveView mount, on the connected render only, and
+at most 50 of them (`config :ash_sdui, :option_limit, 100` changes that). When
+more exist, the form shows a search box above the select that filters options
+on the server by their label; the current value always stays selectable. If the
+options cannot be loaded, the field shows a message and the rest of the form
+keeps working.
+
 If the form should create or edit related records inline, model that
 separately with `ui_nested_form`:
 
@@ -230,6 +239,34 @@ end
 
 That keeps relationship picking on `ui_field` and inline related-record editing
 on `ui_nested_form`.
+
+Index views can run an update or destroy action over the selected records with
+`ui_bulk_action`. It runs through `Ash.bulk_update/4` or `Ash.bulk_destroy/4`
+with the view's actor and tenant, asks for confirmation (`confirm: false` turns
+that off, a string replaces the text), flashes how many records succeeded and
+why the rest failed, and keeps only the failed records selected:
+
+```elixir
+ui_bulk_action :archive, action: :archive, label: "Archive"
+ui_bulk_action :remove, action: :destroy, label: "Remove", style: :destructive
+```
+
+## Translations
+
+Built-in strings (flash messages, empty states, buttons, query controls,
+errors) go through one hook. Point it at your Gettext backend:
+
+```elixir
+config :ash_sdui, :gettext, MyAppWeb.Gettext
+```
+
+AshSDUI looks strings up in the `"ash_sdui"` domain and falls back to the
+English msgid when no backend is configured. Copy `priv/gettext/ash_sdui.pot`
+into your gettext directory to translate them; a Russian catalogue ships in
+`priv/gettext/ru/LC_MESSAGES/ash_sdui.po`. `LiveResource` applies the context
+locale (`locale:` option or `session["locale"]`) for the screen's process.
+`label_key` values resolve through the same hook, using the resource's
+`gettext_backend` and `gettext_domain` when set.
 
 For layout authoring, prefer:
 

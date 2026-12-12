@@ -256,6 +256,21 @@ defmodule AshSDUI.LiveResourceTest do
     assert refreshed.assigns.records |> Enum.map(& &1.title) == ["Launch Post"]
   end
 
+  test "a failed view refresh keeps the stale view and reports the failure" do
+    assert {:ok, post} = Ash.create(Post, %{title: "Shown Post"}, action: :create, domain: Blog)
+
+    socket = %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}}}
+    assert {:ok, socket} = ShowLive.mount(%{"id" => post.id}, %{}, socket)
+
+    refreshed =
+      AshSDUI.LiveResource.Runtime.refresh_socket(ShowLive, socket, %{"id" => Ash.UUID.generate()})
+
+    assert refreshed.assigns.flash["error"] == "Could not refresh view."
+    refute refreshed.assigns.flash["info"]
+    assert refreshed.assigns.ash_sdui_state.offline
+    assert refreshed.assigns.subject.title == "Shown Post"
+  end
+
   test "subscription updates keep generated record assigns synchronized for show views" do
     assert {:ok, post} = Ash.create(Post, %{title: "Shown Post"}, action: :create, domain: Blog)
     assert {:ok, socket} = ShowLive.mount(%{"id" => post.id}, %{}, %Phoenix.LiveView.Socket{})

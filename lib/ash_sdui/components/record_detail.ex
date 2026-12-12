@@ -5,11 +5,6 @@ defmodule AshSDUI.Components.RecordDetail do
 
   use Phoenix.Component
 
-  AshSDUI.Registry.register("AshSDUI.RecordDetail@v1", __MODULE__, %{
-    fragment: "",
-    subject_types: []
-  })
-
   def __ash_sdui_component_name__, do: "AshSDUI.RecordDetail@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []

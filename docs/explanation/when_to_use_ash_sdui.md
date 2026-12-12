@@ -144,19 +144,19 @@ The package demo gives a useful baseline for app-authored code.
 
 Shared metadata for one resource:
 
-- [post_ui.ex](/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/lib/sdui_demo/ui/resources/post_ui.ex): `110 LOC`
+- [post_ui.ex](../../examples/sdui_demo/lib/sdui_demo/ui/resources/post_ui.ex): `110 LOC`
 
 Generated or semi-generated screens:
 
-- [generated_posts_live.ex](/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/lib/sdui_demo_web/live/generated_posts_live.ex): `31 LOC`
-- [generated_post_show_live.ex](/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/lib/sdui_demo_web/live/generated_post_show_live.ex): `21 LOC`
-- [post_form_live.ex](/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/lib/sdui_demo_web/live/post_form_live.ex): `101 LOC`
+- [generated_posts_live.ex](../../examples/sdui_demo/lib/sdui_demo_web/live/generated_posts_live.ex): `31 LOC`
+- [generated_post_show_live.ex](../../examples/sdui_demo/lib/sdui_demo_web/live/generated_post_show_live.ex): `21 LOC`
+- [post_form_live.ex](../../examples/sdui_demo/lib/sdui_demo_web/live/post_form_live.ex): `101 LOC`
 
 Hybrid and custom shell examples:
 
-- [post_show_live.ex](/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/lib/sdui_demo_web/live/post_show_live.ex): `198 LOC`
-- [editorial_posts.ex](/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/lib/sdui_demo/ui/recipes/editorial_posts.ex): `123 LOC`
-- [editorial_posts_page.ex](/Users/maxsvargal/Documents/Projects/foundry/packages/ash_sdui/examples/sdui_demo/lib/sdui_demo_web/components/editorial_posts_page.ex): `184 LOC`
+- [post_show_live.ex](../../examples/sdui_demo/lib/sdui_demo_web/live/post_show_live.ex): `198 LOC`
+- [editorial_posts.ex](../../examples/sdui_demo/lib/sdui_demo/ui/recipes/editorial_posts.ex): `123 LOC`
+- [editorial_posts_page.ex](../../examples/sdui_demo/lib/sdui_demo_web/components/editorial_posts_page.ex): `184 LOC`
 
 Reasonable package-user estimates:
 

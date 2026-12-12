@@ -46,8 +46,18 @@ defmodule AshSDUI.Resource do
       empty_state: [type: :string, doc: "Default empty state copy"],
       query: [type: :atom, doc: "Named query schema used by this view"],
       refresh: [type: :any, doc: "Optional refresh metadata for the view runtime"],
-      workflow: [type: :any, doc: "Optional workflow metadata for the view runtime"]
-    ]
+      workflow: [type: :any, doc: "Optional workflow metadata for the view runtime"],
+      optimistic_lock: [
+        type: {:or, [:atom, :keyword_list]},
+        doc:
+          "Version attribute, or `[version: attr, by: attr, at: attr]`, checked on form and action dialog submits; see `AshSDUI.OptimisticLock`"
+      ],
+      grid: [
+        type: {:or, [:atom, :keyword_list]},
+        doc: "Grid rendered by `recipe: :grid`: `AshSDUI.Grid` options, or a module using it"
+      ]
+    ],
+    transform: {AshSDUI.Resource.View, :transform, []}
   }
 
   @ui_intent %Spark.Dsl.Entity{
@@ -95,7 +105,7 @@ defmodule AshSDUI.Resource do
       visible_when: [
         type: :any,
         doc:
-          "A binding name that must be present, or `{:record, field, values}`: visible when the record's field is in `values`"
+          "A binding name that must be present, `true`/`false`, or `{:record, field, values}`: visible when the record's field is in `values`"
       ],
       enabled_when: [
         type: :any,
@@ -108,7 +118,47 @@ defmodule AshSDUI.Resource do
       refreshes: [
         type: {:list, :atom},
         doc: "Binding names that should refresh after the intent succeeds"
+      ],
+      available_when: [
+        type: :any,
+        doc:
+          "Record-state rule: a keyword of attribute => allowed value or values, or `{Mod, :fun}`, `{Mod, :fun, args}` or a 2-arity function called with `(record, context)` returning true, false or `{false, reason}`"
+      ],
+      unavailable: [
+        type: {:one_of, [:disable, :hide]},
+        default: :disable,
+        doc: "How an intent whose `available_when` fails is shown"
+      ],
+      forbidden: [
+        type: {:one_of, [:disable, :hide]},
+        doc:
+          "How an intent the actor's policies forbid is shown; defaults to `config :ash_sdui, :forbidden`, else to `unavailable`"
+      ],
+      unavailable_reason: [
+        type: :string,
+        doc: "Reason shown when `available_when` fails without giving one"
       ]
+    ]
+  }
+
+  @ui_bulk_action %Spark.Dsl.Entity{
+    name: :ui_bulk_action,
+    describe: "An update or destroy action run over the records selected on an index view",
+    examples: ["ui_bulk_action :archive, action: :archive, label: \"Archive\""],
+    args: [:name],
+    target: AshSDUI.Resource.UiBulkAction,
+    schema: [
+      name: [type: :atom, required: true, doc: "Bulk action name sent with the bulk_action event"],
+      action: [type: :atom, required: true, doc: "Update or destroy action on the resource"],
+      label: [type: :string, doc: "Button label"],
+      label_key: [type: :string, doc: "Gettext message key for the button label"],
+      style: [type: :atom, default: :secondary, doc: "Visual style hint such as :destructive"],
+      confirm: [
+        type: {:or, [:boolean, :string]},
+        default: true,
+        doc: "Confirmation message, true for the default message, or false for none"
+      ],
+      input: [type: :map, default: %{}, doc: "Input passed to every record's changeset"]
     ]
   }
 
@@ -126,7 +176,18 @@ defmodule AshSDUI.Resource do
       hidden: [type: :boolean, doc: "Whether to hide this field by default (default false)"],
       widget: [
         type:
-          {:one_of, [:text_input, :textarea, :email, :checkbox, :datetime, :select, :multiselect]},
+          {:one_of,
+           [
+             :text_input,
+             :textarea,
+             :email,
+             :number,
+             :checkbox,
+             :date,
+             :datetime,
+             :select,
+             :multiselect
+           ]},
         doc: "Preferred form widget for generated forms"
       ],
       relationship: [
@@ -163,7 +224,11 @@ defmodule AshSDUI.Resource do
       ],
       show?: [type: :boolean, doc: "Whether to show this field on detail views"],
       index?: [type: :boolean, doc: "Whether to show this field on collection views"],
-      form?: [type: :boolean, doc: "Whether to show this field on form views"],
+      form?: [
+        type: :boolean,
+        doc:
+          "Whether to show this field on form views; `true` on a field the action does not accept shows it read-only"
+      ],
       filter?: [
         type: :boolean,
         doc: "Whether this field can be used as a generated filter (derived from the attribute)"
@@ -179,6 +244,20 @@ defmodule AshSDUI.Resource do
         doc: "Whether this field prefers badge-style rendering (derived for atom attributes)"
       ],
       binding: [type: :atom, doc: "Binding name this field reads from"],
+      visible_when: [
+        type: :any,
+        doc:
+          "Form rule `{Mod, :fun}` or `{Mod, :fun, args}` called with `(field, scope)`; false hides the field"
+      ],
+      editable_when: [
+        type: :any,
+        doc:
+          "Form rule returning true, false, or `{false, reason}`; a non-editable field renders read-only with the reason"
+      ],
+      required_when: [
+        type: :any,
+        doc: "Form rule returning whether the field is marked required for the current form state"
+      ],
       order: [
         type: :non_neg_integer,
         doc: "Display order, lower first (derived from attribute order when unset)"
@@ -197,8 +276,13 @@ defmodule AshSDUI.Resource do
       label: [type: :string, doc: "Display label (takes precedence over label_key)"],
       label_key: [type: :string, doc: "Gettext message key for the nested form label"],
       style: [
-        type: {:one_of, [:single, :list]},
-        doc: "Preferred nested form shape"
+        type: {:one_of, [:single, :list, :line_items]},
+        doc: "Preferred nested form shape; `:line_items` renders `AshSDUI.Components.LineItems`"
+      ],
+      line_items: [
+        type: :keyword_list,
+        doc:
+          "Line items options: `compute`, `computed`, `totals`, `bulk`, `paste`, `paste_lookup`, `editable_when`"
       ],
       allow_add?: [
         type: :boolean,
@@ -290,13 +374,26 @@ defmodule AshSDUI.Resource do
         doc: "The Ash resource this UI module annotates (used in standalone mode)"
       ],
       gettext_backend: [type: :atom, doc: "Gettext backend module for resolving label_key values"],
+      action_prefix: [
+        type: :string,
+        doc:
+          "Prefix of the `data-action` attribute of this module's intent controls: `\"<prefix>.<intent>\"`; without it the attribute is `\"sdui:<intent>\"`"
+      ],
       gettext_domain: [
         type: :string,
         default: "sdui",
         doc: "Gettext domain for label_key lookups"
       ]
     ],
-    entities: [@view, @ui_intent, @ui_field, @ui_nested_form, @ui_binding, @ui_query]
+    entities: [
+      @view,
+      @ui_intent,
+      @ui_bulk_action,
+      @ui_field,
+      @ui_nested_form,
+      @ui_binding,
+      @ui_query
+    ]
   }
 
   use Spark.Dsl.Extension,

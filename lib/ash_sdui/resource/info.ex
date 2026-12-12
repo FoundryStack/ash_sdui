@@ -23,6 +23,11 @@ defmodule AshSDUI.Resource.Info do
     Spark.Dsl.Extension.get_opt(module, [:sdui], :gettext_backend, nil)
   end
 
+  @doc "Returns the `data-action` prefix of the module's intent controls, or nil."
+  def action_prefix(module) do
+    Spark.Dsl.Extension.get_opt(module, [:sdui], :action_prefix, nil)
+  end
+
   @doc "Returns the configured gettext domain (default: \"sdui\")."
   def gettext_domain(module) do
     Spark.Dsl.Extension.get_opt(module, [:sdui], :gettext_domain, "sdui")
@@ -43,6 +48,12 @@ defmodule AshSDUI.Resource.Info do
 
   @doc "Returns the effective `ui_intent` entities (derived, recipes, then declared)."
   def ui_intents(module), do: AshSDUI.Declaration.for_module(module).intents
+
+  @doc "Reads all `ui_bulk_action` entities from the sdui block, or []."
+  def ui_bulk_actions(resource) do
+    (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])
+    |> Enum.filter(&is_struct(&1, AshSDUI.Resource.UiBulkAction))
+  end
 
   @doc "Returns the effective `ui_field` entities (derived, recipes, then declared)."
   def ui_fields(module), do: AshSDUI.Declaration.for_module(module).fields
@@ -89,13 +100,10 @@ defmodule AshSDUI.Resource.Info do
       when is_binary(key) do
     name = Map.get(entity, :name) || Map.get(entity, :relationship)
     {backend, resolved_domain} = resolve_gettext_config(backend_or_module, domain)
-    gettext_mod = Module.concat(["Gettext"])
 
-    if backend && Code.ensure_loaded?(backend) && function_exported?(backend, :lgettext, 4) &&
-         Code.ensure_loaded?(gettext_mod) do
-      apply(gettext_mod, :dgettext, [backend, resolved_domain, key])
-    else
-      to_string(name)
+    case AshSDUI.I18n.resolve_backend(backend) do
+      nil -> to_string(name)
+      backend -> AshSDUI.I18n.dgettext(backend, resolved_domain, key)
     end
   end
 
@@ -115,7 +123,8 @@ defmodule AshSDUI.Resource.Info do
       end
 
     backend =
-      configured_backend || Application.get_env(:ash_sdui, :gettext_backend) || backend_or_module
+      configured_backend || Application.get_env(:ash_sdui, :gettext_backend) ||
+        AshSDUI.I18n.backend() || backend_or_module
 
     domain =
       override_domain ||

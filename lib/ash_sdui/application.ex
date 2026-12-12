@@ -9,6 +9,13 @@ defmodule AshSDUI.Application do
     ]
 
     opts = [strategy: :one_for_one, name: AshSDUI.Supervisor]
-    Supervisor.start_link(children, opts)
+    result = Supervisor.start_link(children, opts)
+
+    # Build the component registry up front. Discovery scans every loaded
+    # application's module list, so doing it at boot keeps it off the render
+    # path. Compile-time registration would not survive into a release.
+    AshSDUI.Registry.init_table()
+
+    result
   end
 end

@@ -4,6 +4,8 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
   import Phoenix.LiveView
 
   alias AshSDUI.Intent
+  alias AshSDUI.I18n
+  alias AshSDUI.LiveResource.ActionIntent
   alias AshSDUI.LiveResource.Runtime
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.View
@@ -21,7 +23,10 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
           })
         end)
 
-      socket = apply_command(owner, socket, command)
+      socket =
+        if command.type == :ash_action,
+          do: ActionIntent.open(owner, socket, intent, command),
+          else: apply_command(owner, socket, command)
 
       socket
       |> update_runtime_state(fn state ->
@@ -35,7 +40,7 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
             reason: reason
           })
         end)
-        |> put_flash(:error, "Intent could not be executed.")
+        |> put_flash(:error, I18n.t("Intent could not be executed."))
     end
   end
 
@@ -72,82 +77,13 @@ defmodule AshSDUI.LiveResource.IntentDispatch do
 
   defp apply_command(_owner, socket, %{type: :event, meta: %{event: event}, payload: payload}) do
     socket
-    |> put_flash(:info, "Triggered #{event}.")
+    |> put_flash(:info, I18n.t("Triggered %{event}.", event: event))
     |> update_runtime_state(fn state ->
       %{state | assigns: Map.put(state.assigns || %{}, :last_event, payload)}
     end)
   end
 
-  defp apply_command(owner, socket, %{
-         type: :ash_action,
-         meta: %{action: action},
-         payload: payload
-       }) do
-    resource = socket.assigns.ash_sdui_resource
-
-    case run_action(socket, resource, Ash.Resource.Info.action(resource, action), payload) do
-      :form ->
-        put_flash(socket, :info, "Use the generated form flow to run this action.")
-
-      :ok ->
-        socket
-        |> put_flash(:info, "Done.")
-        |> then(&Runtime.refresh_socket(owner, &1, %{}))
-
-      {:error, reason} ->
-        socket
-        |> update_runtime_state(fn state ->
-          RuntimeState.record_error(state, action, reason)
-        end)
-        |> put_flash(:error, "Action could not be run.")
-    end
-  end
-
   defp apply_command(_owner, socket, _command), do: socket
-
-  # Runs actions that need no form input: update/destroy on the row record, or a
-  # generic action. Create actions and actions without a record go through forms.
-  defp run_action(socket, resource, %{type: type} = action, payload)
-       when type in [:update, :destroy] do
-    opts = ash_opts(socket, resource)
-
-    with id when not is_nil(id) <- payload["id"] || payload[:id],
-         {:ok, record} <- Ash.get(resource, id, opts) do
-      result =
-        case type do
-          :update -> Ash.update(record, %{}, [action: action.name] ++ opts)
-          :destroy -> Ash.destroy(record, [action: action.name] ++ opts)
-        end
-
-      case result do
-        :ok -> :ok
-        {:ok, _} -> :ok
-        {:error, reason} -> {:error, reason}
-      end
-    else
-      nil -> :form
-      {:error, reason} -> {:error, reason}
-    end
-  end
-
-  defp run_action(socket, resource, %{type: :action} = action, _payload) do
-    opts = ash_opts(socket, resource)
-
-    resource
-    |> Ash.ActionInput.for_action(action.name, %{}, Keyword.take(opts, [:actor, :tenant]))
-    |> Ash.run_action(opts)
-    |> case do
-      :ok -> :ok
-      {:ok, _} -> :ok
-      {:error, reason} -> {:error, reason}
-    end
-  end
-
-  defp run_action(_socket, _resource, _action, _payload), do: :form
-
-  defp ash_opts(socket, resource) do
-    Runtime.ash_opts(resource, socket.assigns.ash_sdui_context, socket.assigns.ash_sdui_opts)
-  end
 
   defp lookup_intent(%View{intents: intents}, intent_name) do
     intent_atom =

@@ -2,18 +2,47 @@ defmodule AshSDUI.LiveResource.Events do
   @moduledoc false
 
   import Phoenix.LiveView
+  alias AshSDUI.I18n
 
+  alias AshSDUI.LiveResource.ActionIntent
+  alias AshSDUI.LiveResource.LineItemsEvents
   alias AshSDUI.LiveResource.IntentDispatch
   alias AshSDUI.LiveResource.QueryPatch
   alias AshSDUI.LiveResource.Runtime
+  alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.State, as: RuntimeState
   alias AshSDUI.Query
 
-  def handle(_owner, "validate", params, socket) do
-    form_name = Runtime.form_name(socket.assigns.ash_sdui_resource)
-    form_params = Map.get(params, form_name, %{})
+  def handle(
+        _owner,
+        "validate",
+        %{"_target" => ["ash_sdui_option_search", name]} = params,
+        socket
+      ) do
+    term = get_in(params, ["ash_sdui_option_search", name]) || ""
+    {:noreply, Runtime.search_options(socket, name, term)}
+  end
+
+  def handle(owner, "validate", params, socket) do
+    form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
+
+    {form_params, socket} =
+      case owner.ash_sdui_transform_validate_params(
+             socket.assigns.ash_sdui_mode,
+             Map.get(params, form_name, %{}),
+             socket
+           ) do
+        {form_params, %Phoenix.LiveView.Socket{} = socket} -> {form_params, socket}
+        form_params -> {form_params, socket}
+      end
+
+    socket = LineItemsEvents.track_edit(socket, params)
     form = ash_phoenix_form!().validate(socket.assigns.form.source, form_params)
     {:noreply, Phoenix.Component.assign(socket, :form, Phoenix.Component.to_form(form))}
+  end
+
+  def handle(_owner, "line_items_" <> _ = event, params, socket) do
+    {:noreply, LineItemsEvents.handle(event, params, socket)}
   end
 
   def handle(_owner, "nested_add_form", %{"path" => path}, socket) do
@@ -80,8 +109,20 @@ defmodule AshSDUI.LiveResource.Events do
     {:noreply, IntentDispatch.dispatch(owner, params, socket)}
   end
 
+  def handle(_owner, "intent_validate", params, socket) do
+    {:noreply, ActionIntent.validate(socket, params)}
+  end
+
+  def handle(owner, "intent_submit", params, socket) do
+    {:noreply, ActionIntent.submit(owner, socket, params)}
+  end
+
+  def handle(_owner, "intent_cancel", _params, socket) do
+    {:noreply, ActionIntent.cancel(socket)}
+  end
+
   def handle(owner, "save", params, socket) do
-    form_name = Runtime.form_name(socket.assigns.ash_sdui_resource)
+    form_name = Runtime.form_name(socket.assigns.ash_sdui_resource, socket.assigns.ash_sdui_opts)
 
     socket =
       update_runtime_state(socket, fn state ->
@@ -95,7 +136,12 @@ defmodule AshSDUI.LiveResource.Events do
         socket
       )
 
-    case ash_phoenix_form!().submit(socket.assigns.form.source, params: form_params) do
+    lock = socket.assigns.ash_sdui_view.optimistic_lock
+
+    case ash_phoenix_form!().submit(socket.assigns.form.source,
+           params: form_params,
+           before_submit: &AshSDUI.OptimisticLock.prepare(&1, lock)
+         ) do
       {:ok, record} ->
         socket =
           owner.ash_sdui_after_save(record, socket)
@@ -134,7 +180,7 @@ defmodule AshSDUI.LiveResource.Events do
          :ok <- Ash.destroy(record, ash_opts) do
       socket =
         socket
-        |> put_flash(:info, "Deleted.")
+        |> put_flash(:info, I18n.t("Deleted."))
         |> reload_index()
         |> update_runtime_state(fn state -> RuntimeState.complete_operation(state, :delete) end)
 
@@ -146,17 +192,29 @@ defmodule AshSDUI.LiveResource.Events do
           |> update_runtime_state(fn state ->
             RuntimeState.rollback_operation(state, :delete, %{reason: reason})
           end)
-          |> put_flash(:error, "Could not delete record.")
+          |> put_flash(:error, delete_error_message(reason))
 
         {:noreply, socket}
     end
   end
 
+  def handle(_owner, "bulk_action", %{"name" => name}, socket) do
+    {:noreply, AshSDUI.LiveResource.BulkActions.run(socket, name)}
+  end
+
   def handle(_owner, _event, _params, socket), do: {:noreply, socket}
 
-  defp reload_index(
-         %{assigns: %{ash_sdui_mode: :index, ash_sdui_view: view, ash_sdui_opts: opts}} = socket
-       ) do
+  defp delete_error_message(reason) do
+    Errors.log("AshSDUI could not delete a record", reason)
+
+    if Errors.forbidden?(reason),
+      do: Errors.message(reason),
+      else: I18n.t("Could not delete record.")
+  end
+
+  def reload_index(
+        %{assigns: %{ash_sdui_mode: :index, ash_sdui_view: view, ash_sdui_opts: opts}} = socket
+      ) do
     params = socket.assigns[:ash_sdui_params] || %{}
 
     case Runtime.load_bindings(view, opts, params) do
@@ -186,7 +244,7 @@ defmodule AshSDUI.LiveResource.Events do
   end
 
   # A deleted detail record has nothing left to show; go back to its index.
-  defp reload_index(%{assigns: %{ash_sdui_mode: :show, ash_sdui_opts: opts}} = socket) do
+  def reload_index(%{assigns: %{ash_sdui_mode: :show, ash_sdui_opts: opts}} = socket) do
     case {Keyword.get(opts, :base_path), Keyword.get(opts, :screen_target)} do
       {nil, _} -> socket
       {base_path, :patch} -> push_patch(socket, to: base_path)
@@ -194,7 +252,7 @@ defmodule AshSDUI.LiveResource.Events do
     end
   end
 
-  defp reload_index(socket), do: socket
+  def reload_index(socket), do: socket
 
   defp update_runtime_state(socket, fun) when is_function(fun, 1) do
     state = RuntimeState.update(socket.assigns.ash_sdui_state, fun)

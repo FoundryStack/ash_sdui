@@ -46,4 +46,10 @@ defmodule AshSDUI.TestHelper do
     Process.sleep(2)
     await_table_gone(table, tries - 1)
   end
+
+  @doc "Stops a resource's ETS table; see `reset_ets/1`."
+  def stop_ets(resource) do
+    reset_ets(resource)
+    :ok
+  end
 end

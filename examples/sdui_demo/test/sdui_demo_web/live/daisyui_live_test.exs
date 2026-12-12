@@ -3,7 +3,9 @@ defmodule SduiDemoWeb.Live.DaisyUILiveTest do
 
   import Phoenix.LiveViewTest
 
-  test "the daisyUI route renders an SDUI-named kit card and every catalog component", %{conn: conn} do
+  test "the daisyUI route renders an SDUI-named kit card and every catalog component", %{
+    conn: conn
+  } do
     {:ok, _view, html} = live(conn, "/daisyui")
 
     assert html =~ "Named by an SDUI node"

@@ -18,12 +18,14 @@ defmodule AshSDUI.Binding.Source do
       default: Map.get(binding, :default),
       value: resolve_value(source, context, Map.get(binding, :default)),
       source_meta: binding,
+      action: Map.get(binding, :action),
+      load: Map.get(binding, :load) || [],
       refresh: normalize_refresh(Map.get(binding, :refresh, infer_refresh(source))),
       update: Binding.normalize_update_strategy(Map.get(binding, :update, :replace)),
       update_strategy: Binding.normalize_update_strategy(Map.get(binding, :update, :replace)),
       source_kind: infer_source_kind(source),
       status: infer_status(source),
-      subscription: build_subscription(source)
+      subscription: build_subscription(source, context)
     }
   end
 
@@ -103,21 +105,21 @@ defmodule AshSDUI.Binding.Source do
   defp infer_status({:stream, _, _}), do: :streaming
   defp infer_status(_source), do: :ready
 
-  defp build_subscription({:poll, _source, opts}) do
+  defp build_subscription({:poll, _source, opts}, _context) do
     %{kind: :poll, interval: Keyword.fetch!(opts, :interval)}
   end
 
-  defp build_subscription({:pubsub, topic, opts}) do
+  defp build_subscription({:pubsub, topic, opts}, context) do
     %{
       kind: :pubsub,
-      topic: topic,
+      topic: resolve_topic(topic, context),
       event: Keyword.get(opts, :event),
       reducer: Keyword.get(opts, :reducer),
       key: Keyword.get(opts, :key, :id)
     }
   end
 
-  defp build_subscription({:stream, _source, opts}) do
+  defp build_subscription({:stream, _source, opts}, _context) do
     %{
       kind: :stream,
       event: Keyword.get(opts, :event),
@@ -126,7 +128,19 @@ defmodule AshSDUI.Binding.Source do
     }
   end
 
-  defp build_subscription(_source), do: nil
+  defp build_subscription(_source, _context), do: nil
+
+  defp resolve_topic(topic, context) when is_function(topic, 1), do: topic.(context)
+
+  defp resolve_topic(topic, %Context{tenant: tenant}) when is_binary(topic) do
+    cond do
+      not String.contains?(topic, "{tenant}") -> topic
+      is_nil(tenant) -> nil
+      true -> String.replace(topic, "{tenant}", to_string(tenant))
+    end
+  end
+
+  defp resolve_topic(topic, _context), do: topic
 
   defp normalize_refresh({:interval, ms}) when is_integer(ms) and ms > 0, do: {:interval, ms}
   defp normalize_refresh(ms) when is_integer(ms) and ms > 0, do: {:interval, ms}

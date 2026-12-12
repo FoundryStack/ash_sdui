@@ -2,9 +2,13 @@ defmodule AshSDUI.LiveResource.Subscriptions do
   @moduledoc false
 
   import Phoenix.LiveView
+  alias AshSDUI.I18n
 
   alias AshSDUI.Binding
+  alias AshSDUI.Binding.Loader
+  alias AshSDUI.Binding.Source
   alias AshSDUI.LiveResource.Runtime
+  alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.State, as: RuntimeState
 
   def register(socket, view, opts) do
@@ -19,9 +23,15 @@ defmodule AshSDUI.LiveResource.Subscriptions do
 
   def handle_info(owner, message, socket) do
     case apply_live_message(owner, socket, message) do
-      {:ok, socket} -> {:noreply, socket}
-      :ignore -> {:noreply, socket}
-      {:error, reason} -> {:noreply, put_flash(socket, :error, inspect(reason))}
+      {:ok, socket} ->
+        {:noreply, socket}
+
+      :ignore ->
+        {:noreply, socket}
+
+      {:error, reason} ->
+        Errors.log("AshSDUI could not apply a live update", reason)
+        {:noreply, put_flash(socket, :error, I18n.t("Could not apply a live update."))}
     end
   end
 
@@ -53,7 +63,7 @@ defmodule AshSDUI.LiveResource.Subscriptions do
           socket
           |> Phoenix.Component.assign(:ash_sdui_state, state)
           |> Phoenix.Component.assign(:ash_sdui_view, view)
-          |> put_flash(:error, "Could not refresh #{binding_name}.")
+          |> put_flash(:error, I18n.t("Could not refresh %{binding}.", binding: binding_name))
       end
     else
       Runtime.refresh_socket(owner, socket, %{})
@@ -70,11 +80,30 @@ defmodule AshSDUI.LiveResource.Subscriptions do
         :ignore
 
       binding ->
-        with {:ok, current} <-
-               {:ok, Map.get(socket.assigns.ash_sdui_bindings || %{}, binding.name)},
-             {:ok, next, _meta} <- Binding.apply_update(binding, current, message) do
+        current = Map.get(socket.assigns.ash_sdui_bindings || %{}, binding.name)
+
+        with {:ok, next, _meta} <-
+               Binding.apply_update(binding, current, message, reread(socket, binding)) do
           {:ok, Runtime.update_binding_runtime(socket, binding, next)}
         end
+    end
+  end
+
+  defp reread(socket, binding) do
+    case Source.canonical_source(binding.source) do
+      {:resource, _resource} ->
+        context =
+          Runtime.binding_load_context(
+            socket.assigns.ash_sdui_view,
+            socket.assigns.ash_sdui_opts,
+            socket.assigns.ash_sdui_params,
+            socket.assigns.ash_sdui_bindings
+          )
+
+        &Loader.reread(binding, &1, &2, context)
+
+      _source ->
+        nil
     end
   end
 

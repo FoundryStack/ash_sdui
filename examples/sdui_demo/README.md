@@ -41,6 +41,8 @@ This demo is a public API tour for `ash_sdui`. Each promoted feature should have
 | Persisted layout | `/layouts/persisted` | `/storybook/layouts/persisted_layout_showcase` | `SduiDemoWeb.Live.LayoutShowcaseTest` | `AshSDUI.Layout.save/3`, `fetch/2`, `publish/2`, `AshSDUI.UINode` |
 | Layout management tour | `/layouts/manage` | n/a | `SduiDemoWeb.Live.LayoutShowcaseTest` | `AshSDUI.Layout` public API |
 | daisyUI renderer kit | `/daisyui` | `/storybook/components/daisyui_catalog` | `SduiDemoWeb.Live.DaisyUILiveTest`, `ash_sdui_daisyui` catalog tests | `AshSDUIDaisyUI.Components`, `"DaisyUI.<Name>@v1"` SDUI nodes, `AshSDUI.Registry` precedence |
+| Grid and pivot recipe | `/budgets/:id/indicators`, `/treasury/calendar?as=boss` | n/a | `SduiDemoWeb.Live.GridScreensTest` | `recipe: :grid`, `AshSDUI.Grid`, `AshSDUI.Components.Grid`, `AshSDUIGrid` hook |
 | Homepage feature map | `/` | n/a | `SduiDemoWeb.Live.DemoLiveTest` | preferred vocabulary and route discovery |
+| Sales order document form | `/sales/orders/:id` (ids from `SduiDemo.Sales.Seed.seed!/0`) | n/a | `SduiDemoWeb.Live.SalesOrderLiveTest` | `ui_nested_form style: :line_items`, `ui_field visible_when`/`editable_when`/`required_when`, `{:ash_action, _}` intents with `placement: :form`, `presence:` option, `ash_sdui_transform_validate_params/3` |
 
 When new public features are added to the library, update this matrix and add the matching route/story/test before calling the demo complete.

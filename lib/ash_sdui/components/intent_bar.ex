@@ -4,18 +4,15 @@ defmodule AshSDUI.Components.IntentBar do
   """
 
   use Phoenix.Component
-
-  AshSDUI.Registry.register("AshSDUI.IntentBar@v1", __MODULE__, %{
-    fragment: "",
-    subject_types: []
-  })
+  alias AshSDUI.I18n
 
   def __ash_sdui_component_name__, do: "AshSDUI.IntentBar@v1"
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
 
-  alias AshSDUI.Resource.Info
+  alias AshSDUI.Components.Unavailable
   alias AshSDUI.Intent
+  alias AshSDUI.Resource.Info
 
   attr(:ui, :atom, required: true)
   attr(:view, :any, default: nil)
@@ -36,9 +33,11 @@ defmodule AshSDUI.Components.IntentBar do
       <%= for intent <- @intents do %>
         <.intent
           intent={intent}
+          ui={@ui}
           subject={@subject}
           state={@state}
           bindings={@bindings}
+          context={@context}
           override={Map.get(@overrides, intent.name, %{})}
         />
       <% end %>
@@ -70,9 +69,11 @@ defmodule AshSDUI.Components.IntentBar do
   end
 
   attr(:intent, :any, required: true)
+  attr(:ui, :atom, default: nil)
   attr(:subject, :any, default: nil)
   attr(:state, :any, default: nil)
   attr(:bindings, :map, default: %{})
+  attr(:context, :any, default: nil)
   attr(:override, :map, default: %{})
 
   def intent(assigns) do
@@ -85,19 +86,54 @@ defmodule AshSDUI.Components.IntentBar do
         Intent.presentation(assigns.intent, assigns.subject,
           override: assigns.override,
           bindings: assigns.bindings,
-          state: assigns.state
+          state: assigns.state,
+          context: assigns.context,
+          ui: assigns.ui
         )
       )
-      |> assign(:kind, nil)
       |> assign(:label, label)
-      |> assign(:enabled?, false)
-      |> assign(:loading?, false)
-      |> then(fn assigns ->
-        assigns
-        |> assign(:kind, assigns.presentation.kind)
-        |> assign(:enabled?, assigns.presentation.enabled?)
-        |> assign(:loading?, assigns.presentation.loading?)
-      end)
+      |> assign(:data_action, Intent.data_action(assigns.intent.name, assigns.ui))
+
+    ~H"""
+    <Unavailable.tip
+      :if={@presentation.reason && !@presentation.hidden?}
+      reason={@presentation.reason}
+      data-intent-reason={@intent.name}
+    >
+      <.control
+        intent={@intent}
+        subject={@subject}
+        override={@override}
+        label={@label}
+        presentation={@presentation}
+        data_action={@data_action}
+      />
+    </Unavailable.tip>
+    <.control
+      :if={!@presentation.reason && !@presentation.hidden?}
+      intent={@intent}
+      subject={@subject}
+      override={@override}
+      label={@label}
+      presentation={@presentation}
+      data_action={@data_action}
+    />
+    """
+  end
+
+  attr(:intent, :any, required: true)
+  attr(:subject, :any, default: nil)
+  attr(:override, :map, default: %{})
+  attr(:label, :string, required: true)
+  attr(:presentation, :map, required: true)
+  attr(:data_action, :string, required: true)
+
+  defp control(assigns) do
+    assigns =
+      assigns
+      |> assign(:kind, assigns.presentation.kind)
+      |> assign(:enabled?, assigns.presentation.enabled?)
+      |> assign(:loading?, assigns.presentation.loading?)
 
     ~H"""
     <%= case @kind do %>
@@ -108,6 +144,7 @@ defmodule AshSDUI.Components.IntentBar do
               patch={@presentation.to}
               class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
               aria-disabled={to_string(not @enabled?)}
+              data-action={@data_action}
             >
               {@label}
             </.link>
@@ -116,6 +153,7 @@ defmodule AshSDUI.Components.IntentBar do
               navigate={@presentation.to}
               class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
               aria-disabled={to_string(not @enabled?)}
+              data-action={@data_action}
             >
               {@label}
             </.link>
@@ -130,6 +168,8 @@ defmodule AshSDUI.Components.IntentBar do
           aria-busy={@loading?}
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}
+          data-disabled-reason={@presentation.reason}
+          data-action={@data_action}
         >
           {@label}
         </button>
@@ -140,6 +180,8 @@ defmodule AshSDUI.Components.IntentBar do
           aria-busy={@loading?}
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}
+          data-disabled-reason={@presentation.reason}
+          data-action={@data_action}
         >
           {@label}
         </button>
@@ -150,10 +192,12 @@ defmodule AshSDUI.Components.IntentBar do
           phx-value-intent={@intent.name}
           phx-value-id={@override[:id] || (@subject && @subject.id)}
           phx-disable-with={loading_text(@intent, @label)}
-          data-confirm={@presentation.confirm}
+          data-confirm={!match?({:ash_action, _}, @intent.target) && @presentation.confirm}
           aria-busy={@loading?}
           class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
           disabled={!@enabled?}
+          data-disabled-reason={@presentation.reason}
+          data-action={@data_action}
         >
           {@label}
         </button>
@@ -184,6 +228,7 @@ defmodule AshSDUI.Components.IntentBar do
     case Map.get(intent, :visible_when) do
       nil -> true
       {:record, field, values} -> record_in?(assigns[:subject], field, values)
+      value when is_boolean(value) -> value
       binding when is_atom(binding) -> not is_nil(Map.get(bindings, binding))
       _ -> true
     end
@@ -195,12 +240,12 @@ defmodule AshSDUI.Components.IntentBar do
   defp record_in?(record, field, values), do: Map.get(record, field) in List.wrap(values)
 
   @doc "The `phx-disable-with` text for an intent button."
-  def loading_text(%{style: :destructive}, _label), do: "Deleting..."
-  def loading_text(%{target: {:ash_action, _}}, _label), do: "Saving..."
+  def loading_text(%{style: :destructive}, _label), do: I18n.t("Deleting...")
+  def loading_text(%{target: {:ash_action, _}}, _label), do: I18n.t("Saving...")
   def loading_text(%{target: {:event, _}}, label), do: "#{label}..."
-  def loading_text(%{target: {:refresh, _}}, _label), do: "Refreshing..."
-  def loading_text(%{target: {:select, _}}, _label), do: "Updating..."
-  def loading_text(%{target: {:workflow, _}}, _label), do: "Updating..."
+  def loading_text(%{target: {:refresh, _}}, _label), do: I18n.t("Refreshing...")
+  def loading_text(%{target: {:select, _}}, _label), do: I18n.t("Updating...")
+  def loading_text(%{target: {:workflow, _}}, _label), do: I18n.t("Updating...")
   def loading_text(_intent, label), do: "#{label}..."
 
   @doc "The label an intent shows: resolved label, declared label, or its name."

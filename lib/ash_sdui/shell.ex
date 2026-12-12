@@ -256,18 +256,18 @@ defmodule AshSDUI.Shell do
     params = Map.merge(socket.assigns.ash_sdui_params || %{}, query)
 
     if socket.assigns.ash_sdui_ui && is_nil(socket.assigns.ash_sdui_error) do
-      {:ok, refreshed} =
-        Runtime.refresh(
-          owner,
-          socket.assigns.ash_sdui_ui,
-          socket.assigns.ash_sdui_mode,
-          socket.assigns.ash_sdui_opts,
-          params,
-          socket.assigns.ash_sdui_session,
-          socket
-        )
-
-      refreshed
+      case Runtime.refresh(
+             owner,
+             socket.assigns.ash_sdui_ui,
+             socket.assigns.ash_sdui_mode,
+             socket.assigns.ash_sdui_opts,
+             params,
+             socket.assigns.ash_sdui_session,
+             socket
+           ) do
+        {:ok, refreshed} -> refreshed
+        {:error, _reason, stale} -> stale
+      end
     else
       socket
     end
@@ -478,7 +478,9 @@ defmodule AshSDUI.Shell do
       <main class="min-w-0 flex-1 space-y-4">
         <nav :if={@ash_sdui_breadcrumbs != []} class="breadcrumbs text-sm">
           <ul>
-            <li :for={crumb <- @ash_sdui_breadcrumbs}><.link patch={crumb.path}>{crumb.label}</.link></li>
+            <li :for={crumb <- @ash_sdui_breadcrumbs}>
+              <.link patch={crumb.path}>{crumb.label}</.link>
+            </li>
           </ul>
         </nav>
         <AshSDUI.Components.LayerStack.render

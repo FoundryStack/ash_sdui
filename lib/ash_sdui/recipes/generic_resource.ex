@@ -26,6 +26,7 @@ defmodule AshSDUI.Recipes.GenericResource do
 
   defp children(%View{mode: mode} = view, recipe_overrides, opts) when mode in [:new, :edit] do
     [
+      runtime_banner(view, recipe_overrides, opts),
       intent_bar(view, recipe_overrides, opts, 0),
       content_node(view, recipe_overrides, opts, "AshSDUI.RecordForm@v1", 1)
     ]
@@ -34,6 +35,7 @@ defmodule AshSDUI.Recipes.GenericResource do
 
   defp children(%View{mode: :index} = view, recipe_overrides, opts) do
     [
+      runtime_banner(view, recipe_overrides, opts),
       intent_bar(view, recipe_overrides, opts, 0),
       content_node(view, recipe_overrides, opts, "AshSDUI.RecordList@v1", 1)
     ]
@@ -42,10 +44,27 @@ defmodule AshSDUI.Recipes.GenericResource do
 
   defp children(%View{} = view, recipe_overrides, opts) do
     [
+      runtime_banner(view, recipe_overrides, opts),
       intent_bar(view, recipe_overrides, opts, 0),
       content_node(view, recipe_overrides, opts, "AshSDUI.RecordDetail@v1", 1)
     ]
     |> Enum.reject(&is_nil/1)
+  end
+
+  defp runtime_banner(view, recipe_overrides, opts) do
+    override = Map.get(recipe_overrides, :banner, %{})
+
+    unless Map.get(override, :skip?, false) do
+      Builder.node(Map.get(override, :component, "AshSDUI.RuntimeBanner@v1"),
+        id: "#{root_id(view)}-banner",
+        region: :banner,
+        # Ahead of the toolbar so pending/offline/error state reads first.
+        order: Map.get(override, :order, -1),
+        static_props:
+          shared_props(view, opts)
+          |> Map.merge(Map.get(override, :props, %{}))
+      )
+    end
   end
 
   defp intent_bar(view, recipe_overrides, opts, order) do
@@ -59,7 +78,7 @@ defmodule AshSDUI.Recipes.GenericResource do
         static_props:
           shared_props(view, opts)
           |> Map.merge(%{
-            intents: Enum.map(view.intents, &intent_props/1),
+            intents: view.intents,
             subject: primary_record(view, opts)
           })
           |> Map.merge(Map.get(override, :props, %{}))
@@ -101,56 +120,12 @@ defmodule AshSDUI.Recipes.GenericResource do
       title: view.assigns[:title],
       empty_title: view.assigns[:empty_state],
       empty_body: view.assigns[:empty_state_body],
-      fields: Enum.map(view.fields, &field_props/1),
-      intents: Enum.map(view.intents, &intent_props/1),
+      fields: view.fields,
+      intents: view.intents,
       records: primary_collection(view, opts),
       subject: primary_record(view, opts),
       form: opts[:form]
     })
-  end
-
-  defp field_props(field) do
-    %{
-      name: field.name,
-      label: field.label,
-      widget: field.widget,
-      type: type_name(field.type),
-      required: field.required,
-      order: field.order,
-      filter?: field.filter?,
-      sortable?: field.sortable?,
-      format: field.format,
-      empty_state: field.empty_state,
-      badge?: field.badge?,
-      binding: field.binding
-    }
-  end
-
-  defp intent_props(intent) do
-    %{
-      name: intent.name,
-      label: intent.label,
-      style: intent.style,
-      icon: intent.icon,
-      component_override: intent.component_override,
-      target: intent.target,
-      confirm: intent.confirm,
-      placement: intent.placement,
-      requires_actor?: intent.requires_actor?,
-      visible_when: intent.visible_when,
-      enabled_when: intent.enabled_when,
-      loading_when: intent.loading_when,
-      refreshes: intent.refreshes
-    }
-  end
-
-  defp context_props(context) do
-    %{
-      tenant: context.tenant,
-      locale: context.locale,
-      audience: context.audience,
-      device: context.device
-    }
   end
 
   defp shared_props(view, opts) do
@@ -160,7 +135,10 @@ defmodule AshSDUI.Recipes.GenericResource do
       action: view.action,
       bindings: opts[:bindings] || %{},
       state: opts[:state] || view.state,
-      context: context_props(opts[:context] || view.context)
+      # Pass the `%Context{}` through rather than flattening it: flattening
+      # dropped `actor` (and `domain`), which components and checks need. Every
+      # consumer uses dot access, which works the same on the struct.
+      context: opts[:context] || view.context
     }
   end
 
@@ -193,8 +171,4 @@ defmodule AshSDUI.Recipes.GenericResource do
     |> Macro.underscore()
     |> then(&"#{&1}-#{mode}")
   end
-
-  defp type_name(nil), do: nil
-  defp type_name(type) when is_atom(type), do: inspect(type)
-  defp type_name(type), do: inspect(type)
 end

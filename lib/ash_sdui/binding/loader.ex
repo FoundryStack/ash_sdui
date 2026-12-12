@@ -4,6 +4,7 @@ defmodule AshSDUI.Binding.Loader do
   alias AshSDUI.Binding
   alias AshSDUI.Binding.Source
   alias AshSDUI.Query
+  alias AshSDUI.Runtime.Normalize
 
   @type load_context :: %{
           actor: term,
@@ -57,16 +58,17 @@ defmodule AshSDUI.Binding.Loader do
 
   defp do_load_binding(
          {:resource, resource},
-         %Binding{many?: many?, query: query, default: default},
+         %Binding{many?: many?, query: query, default: default, load: load, action: action},
          context
        ) do
     query = normalize_query(query)
-    ash_opts = [actor: context.actor, tenant: context.tenant, domain: context.domain]
+    ash_opts = resource_ash_opts(action, context)
 
     if many? do
       resource_query =
         resource
         |> Ash.Query.new()
+        |> Ash.Query.load(load)
         |> apply_query(query)
 
       case Ash.read(resource_query, ash_opts) do
@@ -78,7 +80,7 @@ defmodule AshSDUI.Binding.Loader do
 
       cond do
         id ->
-          case Ash.get(resource, id, ash_opts) do
+          case Ash.get(resource, id, [load: load] ++ ash_opts) do
             {:ok, result} -> {:ok, result}
             {:error, reason} -> {:error, reason}
           end
@@ -116,6 +118,26 @@ defmodule AshSDUI.Binding.Loader do
 
   defp do_load_binding(_source, %Binding{value: value}, _context), do: {:ok, value}
 
+  @spec reread(Binding.t(), atom, [term], load_context) :: {:ok, [term]} | {:error, term}
+  def reread(%Binding{} = binding, key, keys, context) do
+    {:resource, resource} = Source.canonical_source(binding.source)
+
+    resource
+    |> Ash.Query.new()
+    |> Ash.Query.load(binding.load)
+    |> Ash.Query.do_filter([{key, [in: keys]}])
+    |> maybe_filter(normalize_query(binding.query))
+    |> Ash.read(resource_ash_opts(binding.action, context))
+  end
+
+  defp resource_ash_opts(action, context) do
+    Normalize.maybe_put_keyword(
+      [actor: context.actor, tenant: context.tenant, domain: context.domain],
+      :action,
+      action
+    )
+  end
+
   defp normalize_query(%Query{} = query), do: query
   defp normalize_query(_query), do: nil
 
@@ -127,6 +149,8 @@ defmodule AshSDUI.Binding.Loader do
     |> maybe_sort(state)
     |> maybe_page(state)
   end
+
+  defp maybe_filter(query, nil), do: query
 
   defp maybe_filter(query, state) do
     case Query.to_ash_opts(state, [])[:filter] do
