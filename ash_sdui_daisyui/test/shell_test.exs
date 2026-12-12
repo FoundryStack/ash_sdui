@@ -62,7 +62,6 @@ defmodule AshSDUIDaisyUI.ShellTest do
   defmodule Router do
     @moduledoc false
     use Phoenix.Router
-    import Phoenix.LiveView.Router
     import AshSDUI.Routes
 
     scope "/kit" do
@@ -71,13 +70,20 @@ defmodule AshSDUIDaisyUI.ShellTest do
   end
 
   setup do
-    Application.ensure_all_started(:ash)
-    for resource <- [KitOrder, KitLine], do: Ash.DataLayer.Ets.stop(resource)
+    for resource <- [KitOrder, KitLine], do: reset_ets(resource)
 
     order = Ash.create!(KitOrder, %{number: "K-1"}, domain: Domain)
     Ash.create!(KitLine, %{quantity: 3, order_id: order.id}, domain: Domain)
 
     %{order: order}
+  end
+
+  # Waits for the table manager to stop, so no test writes into a dying table.
+  defp reset_ets(resource) do
+    manager = Process.whereis(Module.concat(resource, TableManager))
+    ref = manager && Process.monitor(manager)
+    Ash.DataLayer.Ets.stop(resource)
+    if ref, do: assert_receive({:DOWN, ^ref, :process, _pid, _reason}, 5_000)
   end
 
   test "the top layer of the shell renders through the kit" do

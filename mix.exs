@@ -54,6 +54,8 @@ defmodule AshSdui.MixProject do
       {:phoenix_live_view, "~> 1.0"},
       {:phoenix, "~> 1.7"},
       {:jason, "~> 1.4"},
+      # Test fixtures use Ash policies, which need a SAT solver to verify.
+      {:simple_sat, "~> 0.1", only: :test},
       {:phoenix_storybook, "~> 1.2", only: :dev, optional: true},
       {:ex_doc, "~> 0.38", only: :dev, runtime: false}
     ]

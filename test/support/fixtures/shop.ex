@@ -307,7 +307,6 @@ end
 defmodule AshSDUI.TestFixtures.ShopRouter do
   @moduledoc false
   use Phoenix.Router
-  import Phoenix.LiveView.Router
   import AshSDUI.Routes
 
   scope "/shop" do
