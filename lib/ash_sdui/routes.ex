@@ -31,6 +31,9 @@ defmodule AshSDUI.Routes do
     * `:presentation` - how the layer stack renders: `:stack` (default),
       `:panes`, `:drawer`, `:miller`, or `:panorama`
     * `:presentations` - map of resource to presentation, chosen by the top layer
+    * `:layout` - `{module, function}` of a function component that wraps the shell with the
+      application's own page (its header and menu) through its `inner_block` slot. With it
+      the shell draws no menu of its own.
     * `:components` - registered function components: `{name, {Mod, :fun}}`
       for a layer at `/_name`, or `{resource, mode, {Mod, :fun}}` to render one
       resource screen with a component (the layer is still loaded)
@@ -118,7 +121,7 @@ defmodule AshSDUI.Routes do
     end
   end
 
-  @shell_keys [:live, :except, :ui, :components, :flows, :presentation, :presentations]
+  @shell_keys [:live, :except, :ui, :components, :flows, :presentation, :presentations, :layout]
 
   @doc false
   def __config__(sources, opts, base) do
@@ -130,6 +133,7 @@ defmodule AshSDUI.Routes do
       flows: Keyword.get(opts, :flows, []),
       presentation: Keyword.get(opts, :presentation, :stack),
       presentations: Map.new(Keyword.get(opts, :presentations, %{})),
+      layout: Keyword.get(opts, :layout),
       base: base,
       opts: Keyword.drop(opts, @shell_keys)
     }

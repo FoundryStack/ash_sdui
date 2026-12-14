@@ -5,6 +5,16 @@ defmodule AshSDUI.Context do
   The context is intentionally generic. Applications can pass actors, tenants,
   audiences, device hints, locale, or arbitrary assigns without AshSDUI baking in
   app-specific role or group concepts.
+
+  A LiveView screen takes the actor and the tenant from socket assigns, named by
+
+      config :ash_sdui,
+        context_assigns: [actor: :current_user, tenant: :current_tenant, assigns: [:settings]]
+
+  (defaults `:current_user` and `:tenant`); `:assigns` lists the socket assigns copied into
+  the context's `assigns`. `config :ash_sdui, availability: {mod, fun}` is the application's
+  rule for every action intent without its own `available_when`
+  (`AshSDUI.Intent.app_availability/4`).
   """
 
   defstruct actor: nil,

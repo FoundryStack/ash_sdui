@@ -174,12 +174,18 @@ defmodule AshSDUI.LiveResource.Runtime do
       owner.ash_sdui_context(params, session, socket)
       |> Enum.into(%{})
 
+    keys = Application.get_env(:ash_sdui, :context_assigns, [])
+    actor_key = Keyword.get(keys, :actor, :current_user)
+    tenant_key = Keyword.get(keys, :tenant, :tenant)
+    taken = Map.take(assigns, Keyword.get(keys, :assigns, []))
+
     opts
     |> Keyword.get(:context, [])
     |> Enum.into(%{})
+    |> Map.update(:assigns, taken, &Map.merge(taken, Map.new(&1)))
     |> Map.merge(%{
-      actor: Keyword.get(opts, :actor) || session["actor"] || assigns[:current_user],
-      tenant: Keyword.get(opts, :tenant) || session["tenant"] || assigns[:tenant],
+      actor: Keyword.get(opts, :actor) || session["actor"] || assigns[actor_key],
+      tenant: Keyword.get(opts, :tenant) || session["tenant"] || assigns[tenant_key],
       locale: Keyword.get(opts, :locale) || session["locale"],
       audience: Keyword.get(opts, :audience),
       device: Keyword.get(opts, :device)

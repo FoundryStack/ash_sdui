@@ -457,6 +457,21 @@ defmodule AshSDUI.Shell do
 
   @doc false
   def render(assigns) do
+    case Map.get(assigns.ash_sdui_shell, :layout) do
+      {module, function} ->
+        inner = [%{__slot__: :inner_block, inner_block: fn _changed, _arg -> body(assigns) end}]
+        apply(module, function, [assigns |> assign(:inner_block, inner) |> menu_off()])
+
+      nil ->
+        body(assigns)
+    end
+  end
+
+  defp menu_off(assigns), do: assign(assigns, :ash_sdui_menu, [])
+
+  defp body(assigns) do
+    assigns = if Map.get(assigns.ash_sdui_shell, :layout), do: menu_off(assigns), else: assigns
+
     assigns =
       assigns
       |> assign(

@@ -270,7 +270,8 @@ defmodule AshSDUI.Intent do
   defp subject(%__MODULE__{resource: resource}, nil) when is_atom(resource), do: {resource, nil}
   defp subject(_intent, _record), do: nil
 
-  defp rule(%__MODULE__{available_when: nil}, _record, _context), do: :ok
+  defp rule(%__MODULE__{available_when: nil} = intent, record, context),
+    do: app_rule(intent, record, context)
 
   defp rule(%__MODULE__{available_when: [_ | _]}, record, _context) when not is_map(record),
     do: :ok
@@ -282,6 +283,41 @@ defmodule AshSDUI.Intent do
       _false -> {:disabled, intent.unavailable_reason || I18n.t("Not available")}
     end
   end
+
+  @doc """
+  The application's availability rule (`config :ash_sdui, availability: {mod, fun}`) for an
+  intent that runs an action and has no `available_when` of its own: `mod.fun(record, context,
+  resource, action)` answers `true`, `false` or `{false, reason}`. Without the setting, or for
+  any other intent, `:ok`.
+  """
+  @spec app_availability(module | nil, atom, struct | map | nil, term) ::
+          :ok | {:disabled, String.t()}
+  def app_availability(resource, action, record, context) do
+    case Application.get_env(:ash_sdui, :availability) do
+      {mod, fun} when is_atom(resource) and not is_nil(resource) ->
+        case apply(mod, fun, [record, context, resource, action]) do
+          true -> :ok
+          {false, reason} when is_binary(reason) -> {:disabled, reason}
+          _false -> {:disabled, I18n.t("Not available")}
+        end
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp app_rule(%__MODULE__{target: {:ash_action, action}} = intent, record, context)
+       when is_atom(action) do
+    resource =
+      case record do
+        %resource{} -> resource
+        _ -> intent.resource
+      end
+
+    app_availability(resource, action, record, context)
+  end
+
+  defp app_rule(_intent, _record, _context), do: :ok
 
   defp policy({:ash_action, action}, {resource, record}, context)
        when is_atom(action) and is_atom(resource) and not is_nil(resource) and is_map(context) do

@@ -422,7 +422,7 @@ defmodule AshSDUI.View do
     |> Enum.reject(& &1.hidden)
     |> Enum.reject(&(&1.requires_actor? && is_nil(context.actor)))
     |> Enum.reject(&(&1.target == {:screen, mode}))
-    |> Enum.filter(&(not policies? or can_run?(&1, resource, context)))
+    |> Enum.filter(&shown?(&1, policies?, resource, context))
     |> Enum.flat_map(&resolve_screen_target(&1, resource, mode, paths, kind))
     |> Enum.map(&Intent.resolve(&1, ui))
   end
@@ -492,6 +492,19 @@ defmodule AshSDUI.View do
   rescue
     _ -> false
   end
+
+  defp shown?(_intent, false, _resource, _context), do: true
+
+  defp shown?(intent, true, resource, context),
+    do: unavailable?(intent, resource, context) or can_run?(intent, resource, context)
+
+  # An action the application's availability rule turns off stays on the screen, disabled with
+  # its reason, even when the policies deny it for the same cause.
+  defp unavailable?(%{available_when: nil, target: {:ash_action, action}}, resource, context)
+       when is_atom(action),
+       do: Intent.app_availability(resource, action, nil, context) != :ok
+
+  defp unavailable?(_intent, _resource, _context), do: false
 
   # Display-only availability check; Ash still authorizes the action when it runs.
   defp can_run?(%{action: nil}, _resource, _context), do: true
