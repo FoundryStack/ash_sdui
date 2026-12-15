@@ -268,10 +268,25 @@ defmodule AshSDUI.Declaration do
         {key, value}, acc -> Map.put(acc, key, value)
       end)
 
-    if Map.get(high, :label_key) && is_nil(Map.get(high, :label)),
-      do: Map.put(merged, :label, nil),
-      else: merged
+    merged =
+      if Map.get(high, :label_key) && is_nil(Map.get(high, :label)),
+        do: Map.put(merged, :label, nil),
+        else: merged
+
+    retarget(merged, low, high)
   end
+
+  # An intent given a new target runs what the target says, not the lower layer's action:
+  # a declared `{:event, _}` intent is not checked against the derived action's policies.
+  defp retarget(%UiIntent{} = merged, low, %{target: target, action: nil})
+       when not is_nil(target) and target != low.target do
+    case target do
+      {:ash_action, action} when is_atom(action) -> %{merged | action: action}
+      _other -> %{merged | action: nil}
+    end
+  end
+
+  defp retarget(merged, _low, _high), do: merged
 
   defp fill_defaults(declaration) do
     %{

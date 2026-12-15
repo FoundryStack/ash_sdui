@@ -27,6 +27,8 @@ defmodule AshSDUI.DeclaredIntentsTest do
     sdui do
       for_resource(AshSDUI.TestFixtures.ShopOrder)
       ui_intent(:export, label: "Export", target: {:event, "export"}, placement: :toolbar)
+      ui_intent(:create, target: {:event, "quick_create"})
+      ui_intent(:destroy, target: {:ash_action, :ship})
     end
   end
 
@@ -62,6 +64,14 @@ defmodule AshSDUI.DeclaredIntentsTest do
 
     assert :export in names
     assert Enum.all?([:create, :update, :destroy, :pay, :ship], &(&1 in names))
+  end
+
+  test "a declared target replaces the lower layer's action; a name-only intent keeps it" do
+    by_name = Map.new(intents(MergedUI), &{&1.name, &1})
+
+    assert %{target: {:event, "quick_create"}, action: nil} = by_name.create
+    assert %{target: {:ash_action, :ship}, action: :ship} = by_name.destroy
+    assert %{action: :pay} = Enum.find(intents(OnlyDeclaredUI), &(&1.name == :pay))
   end
 
   test "the shell screen of a declared module offers only its intents" do

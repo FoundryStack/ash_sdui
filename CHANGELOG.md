@@ -109,6 +109,9 @@
 
 ### Fixed
 
+- A declared intent with a new `target:` no longer keeps the lower layer's
+  `action`: a declared `{:event, _}` over a derived action is not dropped by that
+  action's policies, and `{:ash_action, a}` runs and checks `a`.
 - A derived card or list no longer crashes on a `:map` or array attribute: maps
   render as `key: value` pairs, arrays as a comma-separated list.
 
