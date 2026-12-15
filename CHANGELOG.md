@@ -16,6 +16,8 @@
 
 ### Added
 
+- `config :ash_sdui, :field_components`: application-wide form inputs by
+  relationship, widget or type; a field's own `field_component:` wins.
 - Derived screens draw the runtime banner, selection bar and intent dialog
   through the registry like the other semantic blocks, so a host override of
   a built-in name applies there; layout-tree screens draw the intent dialog.

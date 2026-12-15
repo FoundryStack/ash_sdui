@@ -287,6 +287,7 @@ defmodule AshSDUI.Form do
       editable_when: Map.get(field, :editable_when),
       required_when: Map.get(field, :required_when)
     }
+    |> then(&%{&1 | field_component: AshSDUI.FieldComponents.for_field(&1)})
   end
 
   defp build_field(_resource_or_ui, _resource, _action, field, _accepted, _managed_relationships),
