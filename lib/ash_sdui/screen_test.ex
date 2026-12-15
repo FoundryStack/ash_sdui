@@ -16,6 +16,25 @@ defmodule AshSDUI.ScreenTest do
   asserts that the screen resolved without an error. Adding a resource adds its
   tests. There is no per-screen test file to maintain.
 
+  With `buttons:` it also generates, for every button that runs an Ash action
+  (`AshSDUI.ScreenTest.Buttons`), found by its `data-action`:
+
+    * pressed as the `session` actor, it runs its action (Ash telemetry)
+    * with `denied_session:`, on a resource with policies, it is absent (or disabled when the
+      intent's `forbidden:` mode is `:disable`)
+    * made unavailable by the application availability rule, it stays on the screen disabled
+      with the reason (intents with `{:ash_action, _}` and no `available_when` of their own)
+
+  `buttons:` options: `seed: {mod, fun}` called as `fun(resource, action)` returns a record the
+  session actor can see and run `action` on (without it only toolbar buttons are tested),
+  `denied_session:` a session whose actor has no right to the actions, and `inputs:` a map of
+  `{resource, action}` to the action dialog's params.
+
+      use AshSDUI.ScreenTest,
+        router: MyAppWeb.Router,
+        session: %{"actor" => admin()},
+        buttons: [seed: {MyApp.Seeds, :for_action}, denied_session: %{"actor" => guest()}]
+
   The helpers drive the shell without an endpoint: `visit/3` mounts at a path,
   `patch/3` navigates the same socket like `push_patch`, and `render/2` returns
   the HTML.
@@ -23,6 +42,7 @@ defmodule AshSDUI.ScreenTest do
 
   alias AshSDUI.Declaration.Derive
   alias AshSDUI.Routes
+  alias AshSDUI.ScreenTest.Buttons
 
   defmacro __using__(opts) do
     quote bind_quoted: [opts: opts] do
@@ -41,6 +61,52 @@ defmodule AshSDUI.ScreenTest do
 
         test "derived screen #{key}: every action button has a policy" do
           assert AshSDUI.Policies.screen_problems(@ash_sdui_screen_ui) == []
+        end
+      end
+
+      @ash_sdui_buttons Keyword.get(opts, :buttons)
+
+      if @ash_sdui_buttons do
+        @ash_sdui_seed Keyword.get(@ash_sdui_buttons, :seed)
+        @ash_sdui_denied Keyword.get(@ash_sdui_buttons, :denied_session)
+        @ash_sdui_inputs Keyword.get(@ash_sdui_buttons, :inputs, %{})
+
+        for button <- AshSDUI.ScreenTest.button_cases(@ash_sdui_screen_router),
+            @ash_sdui_seed || not button.record? do
+          @ash_sdui_button button
+          @ash_sdui_label "screen #{button.key}: #{button.data_action}"
+
+          test "#{@ash_sdui_label} runs #{inspect(button.action)}" do
+            AshSDUI.ScreenTest.assert_button_runs(
+              @ash_sdui_screen_router,
+              @ash_sdui_screen_session,
+              @ash_sdui_button,
+              @ash_sdui_seed,
+              @ash_sdui_inputs
+            )
+          end
+
+          if @ash_sdui_denied && AshSDUI.ScreenTest.Buttons.policies?(button.resource) do
+            test "#{@ash_sdui_label} is not offered without the right" do
+              AshSDUI.ScreenTest.assert_button_denied(
+                @ash_sdui_screen_router,
+                @ash_sdui_denied,
+                @ash_sdui_button,
+                @ash_sdui_seed
+              )
+            end
+          end
+
+          if button.app_rule? do
+            test "#{@ash_sdui_label} is unavailable with a reason" do
+              AshSDUI.ScreenTest.assert_button_unavailable(
+                @ash_sdui_screen_router,
+                @ash_sdui_screen_session,
+                @ash_sdui_button,
+                @ash_sdui_seed
+              )
+            end
+          end
         end
       end
 
@@ -84,6 +150,82 @@ defmodule AshSDUI.ScreenTest do
       {Routes.key(config, resource), Map.get(config.ui, resource, resource)}
     end
   end
+
+  @doc """
+  Returns the button cases of a router as plain maps for generated tests: those of
+  `AshSDUI.ScreenTest.Buttons.cases/1` without the intent, plus `forbidden` and `app_rule?`.
+  """
+  @spec button_cases(module) :: [map]
+  def button_cases(router) do
+    for button <- Buttons.cases(router) do
+      button
+      |> Map.drop([:intent, :ui])
+      |> Map.put(:forbidden, Map.get(button.intent, :forbidden))
+      |> Map.put(:unavailable, Map.get(button.intent, :unavailable))
+      |> Map.put(:app_rule?, Buttons.app_rule?(button))
+    end
+  end
+
+  @doc false
+  def assert_button_runs(router, session, button, seed, inputs) do
+    import ExUnit.Assertions
+
+    inputs = Map.get(inputs, {button.resource, button.action}, %{})
+
+    {live_view, socket} = visit(router, Buttons.path(button, seeded(button, seed)), session)
+    domain = Ash.Resource.Info.domain(button.resource)
+
+    {pressed, called} =
+      Buttons.actions_called([domain], fn ->
+        Buttons.press(live_view, socket, button.data_action, inputs)
+      end)
+
+    assert {:ok, _socket} = pressed,
+           "#{button.data_action} on #{button.key} could not be pressed: #{inspect(pressed)}"
+
+    assert {button.resource, button.action} in called,
+           "#{button.data_action} on #{button.key} did not run #{inspect(button.action)}; " <>
+             "ran #{inspect(called)}"
+  end
+
+  @doc false
+  def assert_button_denied(router, session, button, seed) do
+    import ExUnit.Assertions
+
+    {live_view, socket} = visit(router, Buttons.path(button, seeded(button, seed)), session)
+    found = Buttons.find(render(live_view, socket), button.data_action)
+    mode = button.forbidden || Application.get_env(:ash_sdui, :forbidden) || button.unavailable
+
+    if mode == :disable do
+      assert is_nil(found) or found.disabled?,
+             "#{button.data_action} on #{button.key} is enabled for an actor without the right"
+    else
+      assert is_nil(found),
+             "#{button.data_action} on #{button.key} is shown to an actor without the right"
+    end
+  end
+
+  @doc false
+  def assert_button_unavailable(router, session, button, seed) do
+    import ExUnit.Assertions
+
+    reason = "Unavailable (AshSDUI.ScreenTest)"
+    record = seeded(button, seed)
+
+    Buttons.with_unavailable(button.resource, button.action, reason, fn ->
+      {live_view, socket} = visit(router, Buttons.path(button, record), session)
+      found = Buttons.find(render(live_view, socket), button.data_action)
+
+      assert %{disabled?: true, reason: ^reason} = found,
+             "#{button.data_action} on #{button.key}: an unavailable button must stay on " <>
+               "the screen disabled with its reason, got #{inspect(found)}"
+    end)
+  end
+
+  defp seeded(%{record?: false}, _seed), do: nil
+
+  defp seeded(button, {module, function}),
+    do: apply(module, function, [button.resource, button.action])
 
   @doc "Returns the LiveView module that serves `path`."
   @spec live_view_for(module, String.t()) :: module | nil

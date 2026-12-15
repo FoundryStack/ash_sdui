@@ -16,6 +16,11 @@
 
 ### Added
 
+- `use AshSDUI.ScreenTest, buttons: [seed:, denied_session:, inputs:]`: derived
+  button tests by `data-action` (runs its action by Ash telemetry, absent without
+  the right, disabled with a reason when unavailable), with the helpers in
+  `AshSDUI.ScreenTest.Buttons` (`cases/1`, `find/2`, `press/4`,
+  `actions_called/2`, `with_unavailable/4`).
 - `ash_sdui_routes ..., areas: [...], area_state: {mod, fun}`: menu areas as data
   (order, title, description, empty areas) and a state per actor (`:ok`,
   `:hidden`, `{:locked, note}`); every area has a page at `/_area/KEY`, and a
@@ -94,6 +99,11 @@
 - Generated nested forms no longer show the child's foreign key to its parent.
 - The generated `delete` event passes actor and tenant to `Ash.destroy/2`, and
   on a detail screen navigates back to the index.
+
+### Fixed
+
+- A derived card or list no longer crashes on a `:map` or array attribute: maps
+  render as `key: value` pairs, arrays as a comma-separated list.
 
 ## 0.4.0
 

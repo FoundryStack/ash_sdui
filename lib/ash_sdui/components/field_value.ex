@@ -45,5 +45,18 @@ defmodule AshSDUI.Components.FieldValue do
   defp format_value(%DateTime{} = value, %{format: :relative_datetime}),
     do: Calendar.strftime(value, "%Y-%m-%d %H:%M")
 
-  defp format_value(value, _field), do: to_string(value)
+  defp format_value(value, field) when value == %{} or value == [],
+    do: Map.get(field, :empty_state) || "-"
+
+  # Maps and arrays (`:map`, `{:array, _}` attributes) render their entries.
+  defp format_value(value, _field) when is_map(value) and not is_struct(value),
+    do: Enum.map_join(value, ", ", fn {key, item} -> "#{key}: #{scalar(item)}" end)
+
+  defp format_value(value, _field) when is_list(value), do: Enum.map_join(value, ", ", &scalar/1)
+
+  defp format_value(value, _field), do: scalar(value)
+
+  defp scalar(value) do
+    if String.Chars.impl_for(value), do: to_string(value), else: inspect(value)
+  end
 end
