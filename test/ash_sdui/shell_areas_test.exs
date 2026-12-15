@@ -1,7 +1,7 @@
 defmodule AshSDUI.ShellAreasTest do
   # FR-DS-31: menu areas are data - order, title, description and a state per actor
   # (shown, hidden, locked with a note); a locked area's screens show its page instead,
-  # checked on the server at every navigation.
+  # checked on the server at every navigation. Its texts go through gettext (item 10).
   use ExUnit.Case, async: false
 
   alias AshSDUI.Paths
@@ -109,6 +109,39 @@ defmodule AshSDUI.ShellAreasTest do
   test "a hidden area has no section and its paths are not found" do
     for path <- ["/areas/shop_customers", "/areas/_area/crm"] do
       assert_raise AshSDUI.Shell.NotFoundError, fn -> ScreenTest.visit(Router, path) end
+    end
+  end
+
+  describe "texts through gettext (item 10)" do
+    setup do
+      on_exit(fn ->
+        Application.delete_env(:ash_sdui, :gettext)
+        Gettext.put_locale("en")
+      end)
+    end
+
+    test "the shell's own texts follow the session locale" do
+      Application.put_env(:ash_sdui, :gettext, AshSDUI.TestGettext)
+
+      {live_view, socket} =
+        ScreenTest.visit(Router, "/areas/_area/production", %{"locale" => "ru"})
+
+      html = ScreenTest.render(live_view, socket)
+      assert html =~ "В этом разделе пока нет экранов."
+      refute html =~ "There are no screens"
+    end
+
+    test "titles and descriptions given as data go through the app backend" do
+      Application.put_env(:ash_sdui, :gettext, AshSDUI.TestLabelGettext)
+
+      {live_view, socket} =
+        ScreenTest.visit(Router, "/areas/_area/production", %{"locale" => "ru"})
+
+      assert socket.assigns.page_title == "Производство"
+      assert ScreenTest.render(live_view, socket) =~ "Планы и заказы-наряды."
+
+      assert %{title: "Производство"} =
+               Enum.find(Navigation.sections(config()), &(&1.key == "production"))
     end
   end
 

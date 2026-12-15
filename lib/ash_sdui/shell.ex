@@ -33,6 +33,7 @@ defmodule AshSDUI.Shell do
   import Phoenix.LiveView
 
   alias AshSDUI.Flow
+  alias AshSDUI.I18n
   alias AshSDUI.LiveResource.Runtime
   alias AshSDUI.Routes
   alias AshSDUI.Shell.Layer
@@ -96,6 +97,7 @@ defmodule AshSDUI.Shell do
   @doc false
   def mount(owner, config, params, session, socket) do
     context = Runtime.context_from(owner, config.opts, params, session, socket)
+    I18n.put_locale(context.locale)
 
     {:ok,
      socket
@@ -169,7 +171,7 @@ defmodule AshSDUI.Shell do
 
     socket
     |> assign(:ash_sdui_layers, layers)
-    |> put_flash(:info, "Saved.")
+    |> put_flash(:info, I18n.t("Saved."))
     |> push_patch(to: to)
   end
 
@@ -449,7 +451,7 @@ defmodule AshSDUI.Shell do
 
       title ->
         overrides = config.opts |> Keyword.get(:recipe_overrides, %{}) |> Map.new()
-        [recipe_overrides: Map.put(overrides, :title, title)]
+        [recipe_overrides: Map.put(overrides, :title, I18n.app(title))]
     end
   end
 
@@ -461,7 +463,7 @@ defmodule AshSDUI.Shell do
       fn view, _context ->
         pick = %AshSDUI.Resource.UiIntent{
           name: :ash_sdui_pick,
-          label: "Pick",
+          label: I18n.t("Pick"),
           style: :primary,
           placement: :row,
           target: {:event, "ash_sdui_pick"},
@@ -585,7 +587,7 @@ defmodule AshSDUI.Shell do
 
   defp render_top(%{ash_sdui_top: nil} = assigns) do
     ~H"""
-    <p class="opacity-60">Choose a section.</p>
+    <p class="opacity-60">{I18n.t("Choose a section.")}</p>
     """
   end
 
@@ -612,7 +614,7 @@ defmodule AshSDUI.Shell do
       <p :if={@note} class="badge badge-ghost">{@note}</p>
       <p :if={@section.description} class="opacity-70">{@section.description}</p>
       <p :if={is_nil(@note) and @section.items == []} class="opacity-60">
-        There are no screens in this section yet.
+        {I18n.t("There are no screens in this section yet.")}
       </p>
       <ul :if={@section.items != []} class="menu">
         <li :for={item <- @section.items}><.link patch={item.path}>{item.label}</.link></li>
@@ -638,7 +640,7 @@ defmodule AshSDUI.Shell do
 
   defp render_screen(%{ash_sdui_view: nil} = assigns) do
     ~H"""
-    <p class="opacity-60">Loading…</p>
+    <p class="opacity-60">{I18n.t("Loading…")}</p>
     """
   end
 

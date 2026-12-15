@@ -231,3 +231,18 @@ msgstr ""
 
 msgid "You are not allowed to view this page."
 msgstr ""
+
+msgid "Choose a section."
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "Pick"
+msgstr ""
+
+msgid "Resources"
+msgstr ""
+
+msgid "There are no screens in this section yet."
+msgstr ""

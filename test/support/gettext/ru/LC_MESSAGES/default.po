@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+
+msgid "Production"
+msgstr "Производство"
+
+msgid "Plans and work orders."
+msgstr "Планы и заказы-наряды."

@@ -237,3 +237,18 @@ msgstr "У вас нет прав на это действие."
 
 msgid "You are not allowed to view this page."
 msgstr "У вас нет прав на просмотр этой страницы."
+
+msgid "Choose a section."
+msgstr "Выберите раздел."
+
+msgid "Loading…"
+msgstr "Загрузка…"
+
+msgid "Pick"
+msgstr "Выбрать"
+
+msgid "Resources"
+msgstr "Ресурсы"
+
+msgid "There are no screens in this section yet."
+msgstr "В этом разделе пока нет экранов."

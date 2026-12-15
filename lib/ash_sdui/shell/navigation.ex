@@ -14,6 +14,7 @@ defmodule AshSDUI.Shell.Navigation do
 
   alias AshSDUI.Declaration
   alias AshSDUI.Declaration.Derive
+  alias AshSDUI.I18n
   alias AshSDUI.Routes
   alias AshSDUI.Shell.Layer
 
@@ -105,7 +106,7 @@ defmodule AshSDUI.Shell.Navigation do
 
   @doc "Returns the title of an area: its `areas:` title, a domain's description or name."
   @spec area_title(map, term) :: String.t()
-  def area_title(config, area), do: area_meta(config, area, :title) || area_title(area)
+  def area_title(config, area), do: I18n.app(area_meta(config, area, :title)) || area_title(area)
 
   @doc """
   Returns the state of an area for `context` from the `:area_state` function: `:ok`,
@@ -132,7 +133,7 @@ defmodule AshSDUI.Shell.Navigation do
       area: area,
       key: area_key(area),
       path: area_path(config, area),
-      description: area_meta(config, area, :description),
+      description: I18n.app(area_meta(config, area, :description)),
       domain: if(domain?(area), do: area),
       state: :ok,
       items: Enum.map(resources, &item(config, &1))
@@ -160,7 +161,7 @@ defmodule AshSDUI.Shell.Navigation do
   def collection_label(config, resource) do
     ui = Map.get(config.ui, resource, resource)
 
-    with nil <- Routes.screen(config, resource, :title) do
+    with nil <- I18n.app(Routes.screen(config, resource, :title)) do
       case Declaration.get(Declaration.for_module(ui), :views, :index) do
         %{title: title} when is_binary(title) -> title
         _ -> Derive.pluralize(Derive.resource_name(resource))
@@ -191,7 +192,7 @@ defmodule AshSDUI.Shell.Navigation do
   defp crumb_label(%Layer{resource: resource}),
     do: Derive.pluralize(Derive.resource_name(resource))
 
-  defp area_title(nil), do: "Resources"
+  defp area_title(nil), do: I18n.t("Resources")
   defp area_title(area) when is_binary(area), do: area
 
   defp area_title(area) when is_atom(area) do

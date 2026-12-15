@@ -19,6 +19,15 @@ defmodule AshSDUI.I18n do
   @spec t(String.t(), map | keyword) :: String.t()
   def t(msgid, bindings \\ %{}), do: dgettext(backend(), @domain, msgid, bindings)
 
+  @doc """
+  Translates application text given as data (titles and descriptions in `screens:` and
+  `areas:` of `AshSDUI.Routes.ash_sdui_routes/2`) with the configured backend in the
+  `"default"` domain. `nil` stays `nil`.
+  """
+  @spec app(String.t() | nil) :: String.t() | nil
+  def app(nil), do: nil
+  def app(msgid), do: dgettext(nil, "default", msgid)
+
   @spec tn(String.t(), String.t(), non_neg_integer, map | keyword) :: String.t()
   def tn(msgid, msgid_plural, count, bindings \\ %{}) do
     bindings = Map.put(Map.new(bindings), :count, count)

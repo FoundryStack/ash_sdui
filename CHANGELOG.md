@@ -16,6 +16,10 @@
 
 ### Added
 
+- Shell texts through gettext: the shell's own texts are `ash_sdui` msgids
+  (translated in `ru`), titles and descriptions in `screens:` and `areas:` go
+  through the application backend's `"default"` domain (`AshSDUI.I18n.app/1`),
+  and the shell sets the session locale at mount.
 - `use AshSDUI.ScreenTest, buttons: [seed:, denied_session:, inputs:]`: derived
   button tests by `data-action` (runs its action by Ash telemetry, absent without
   the right, disabled with a reason when unavailable), with the helpers in
