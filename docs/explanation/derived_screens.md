@@ -334,17 +334,20 @@ merged entity records its provenance in `source` (`:derived`,
 | FR-DS-34 | `intents :declared` in the `sdui` section of a UI module (or the inline section) keeps only the intents it declares: derived and recipe intents it does not name are dropped, and a name-only `ui_intent(:name)` keeps a lower layer's intent with its shape. The default `:all` keeps the FR-DS-2 merge. A declared intent with a new `target:` takes its `action` from that target, not from the lower layer. |
 | FR-DS-35 | `ui_transitions only:, except:, placement:, style:` in the `sdui` section chooses the state machine transitions a screen offers and how; the chosen ones count as declared, so a declared document (`intents :declared`) keeps them. Each stays visible only from its `from` states (`AshSDUI.Recipe.StateMachine`), and names in `only:` and `except:` are verified at compile time. |
 | FR-DS-36 | A view's `tree: [parent: :parent_id, expanded: :roots]` draws a list as a tree: depth-first rows indented under their parent, each with a toggle (`data-action="tree.toggle"`, `aria-expanded`) whose expanded ids live in the URL (`?expanded=`). `:roots` reads roots plus the children of expanded rows; `:all` reads everything expanded. A search or a filter reads flat. One read marks which rows have children. |
+| FR-DS-37 | `ui_query :default, archived: [read_action: :read_with_archived, field: :archived_at]` gives a list of an archival resource (AshArchival or alike) a show-archived toggle (`data-action="archived.toggle"`, `aria-pressed`). Off, the list reads through its usual read, which leaves archived rows out; on (`?archived=true`, kept by search, filters and paging) it reads through `read_action`, and rows whose `field` is set are muted (`data-archived`). `toggle: false` keeps the URL state without the control. `read_action` is verified at compile time. |
 
 Deferred, recorded so they are not mistaken for done:
 
 - FR-DS-D1 bulk intents (selection-scoped update/destroy)
-- FR-DS-D2 AshArchival recipe (needs the package in the test matrix).
+- FR-DS-D2 AshArchival derived without a declaration: FR-DS-37 needs `ui_query ...
+  archived:`, tested against a stand-in resource, not the package.
   `Recipe.StateMachine` is tested against a stand-in extension with the same
   section shape. It still needs a run against the real AshStateMachine.
 - FR-DS-D3 has_many summaries inline on show screens. Child layers cover
   navigation, but not an inline table on the parent.
 - FR-DS-D4 action-input forms for intents whose action needs arguments
-- FR-DS-D5 tree layer recipe for self-referential relationships
+- FR-DS-D5 tree derived from a self-referential relationship without `view ... tree:`
+  (FR-DS-36)
 - FR-DS-D6 many_to_many child layers
 - FR-DS-D7 wire-diff payload measurement through a running endpoint (demo app)
 

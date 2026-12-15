@@ -370,7 +370,20 @@ defmodule AshSDUI.Resource do
       sort: [type: {:list, :atom}, doc: "Fields supported by generated sorting"],
       filters: [type: {:list, :atom}, doc: "Fields supported by generated filtering"],
       default_sort: [type: :any, doc: "Default sort specification"],
-      default_limit: [type: :pos_integer, doc: "Default page size"]
+      default_limit: [type: :pos_integer, doc: "Default page size"],
+      archived: [
+        type: :keyword_list,
+        doc: """
+        Records marked for deletion (AshArchival or alike). The list reads through the
+        resource's primary read, which leaves them out; `?archived=true` (the toggle) reads
+        through `read_action` instead, and rows whose `field` is set are muted.
+        """,
+        keys: [
+          read_action: [type: :atom, required: true, doc: "Read that includes archived rows"],
+          field: [type: :atom, default: :archived_at, doc: "Set on archived rows"],
+          toggle: [type: :boolean, default: true, doc: "Draw the show-archived toggle"]
+        ]
+      ]
     ]
   }
 

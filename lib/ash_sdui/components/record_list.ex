@@ -84,7 +84,11 @@ defmodule AshSDUI.Components.RecordList do
             </thead>
             <tbody>
               <%= for row <- rows(@records, @query) do %>
-                <tr data-depth={row.depth}>
+                <tr
+                  data-depth={row.depth}
+                  data-archived={row.archived? && "true"}
+                  class={row.archived? && "opacity-60"}
+                >
                   <%= for {field, index} <- Enum.with_index(@fields) do %>
                     <td>
                       <.tree_cell row={row} first?={index == 0}>
@@ -128,23 +132,31 @@ defmodule AshSDUI.Components.RecordList do
           record: struct,
           depth: non_neg_integer,
           tree?: boolean,
-          toggle: :expanded | :collapsed | nil
+          toggle: :expanded | :collapsed | nil,
+          archived?: boolean
         }
 
   @doc """
   The rows of a list in display order. Without a tree every record is a row of depth 0. A
   tree (`view :index, tree: [...]`) puts children under their parent with a depth; read level
   by level, a row offers a toggle when it has children, and rows whose parent is not shown
-  are left out. A searched or filtered tree is flat.
+  are left out. A searched or filtered tree is flat. `archived?` marks a row to mute
+  (`Query.archived?/2`).
   """
   @spec rows([struct], Query.t() | nil) :: [row]
-  def rows(records, %Query{tree: %{parent: parent}} = query) do
+  def rows(records, query) do
+    records
+    |> layout_rows(query)
+    |> Enum.map(&Map.put(&1, :archived?, Query.archived?(query, &1.record)))
+  end
+
+  defp layout_rows(records, %Query{tree: %{parent: parent}} = query) do
     if query.tree.expanded == :all or Query.by_level?(query),
       do: tree_rows(records, parent, query),
       else: flat_rows(records)
   end
 
-  def rows(records, _query), do: flat_rows(records)
+  defp layout_rows(records, _query), do: flat_rows(records)
 
   defp flat_rows(records),
     do: Enum.map(records, &%{record: &1, depth: 0, tree?: false, toggle: nil})
@@ -226,6 +238,26 @@ defmodule AshSDUI.Components.RecordList do
   def tree_cell(assigns), do: ~H"{render_slot(@inner_block)}"
 
   attr(:query, :any, required: true)
+  attr(:class, :string, default: "btn btn-ghost btn-sm")
+
+  @doc "The show-archived toggle of a list whose query has an `archived` schema."
+  def archived_toggle(%{query: %Query{archived: %{toggle: true}}} = assigns) do
+    ~H"""
+    <button
+      type="button"
+      phx-click="archived_toggle"
+      data-action="archived.toggle"
+      aria-pressed={to_string(@query.show_archived?)}
+      class={[@class, @query.show_archived? && "btn-active"]}
+    >
+      {I18n.t("Show archived")}
+    </button>
+    """
+  end
+
+  def archived_toggle(assigns), do: ~H""
+
+  attr(:query, :any, required: true)
   attr(:filter_fields, :list, required: true)
 
   defp query_controls(assigns) do
@@ -288,6 +320,7 @@ defmodule AshSDUI.Components.RecordList do
         <% end %>
 
         <div class="flex items-center gap-2 md:justify-end">
+          <.archived_toggle query={@query} />
           <button type="button" phx-click="reset_query" class="btn btn-ghost btn-sm">
             {I18n.t("Reset")}
           </button>

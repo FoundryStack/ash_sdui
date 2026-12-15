@@ -12,6 +12,10 @@ defmodule AshSDUI.Query do
   A tree (`put_tree/2`, from `view :index, tree: [parent: :parent_id]`) reads the
   roots and the children of the expanded rows (`expanded` param, comma-separated
   ids) while the list is not searched or filtered; a search or filter reads flat.
+
+  A schema with `archived: [read_action: action, field: :archived_at]` shows records
+  marked for deletion on `archived=true`: the list reads through `read_action`, and
+  `archived?/2` tells a muted row.
   """
 
   alias AshSDUI.Runtime.Normalize
@@ -32,6 +36,8 @@ defmodule AshSDUI.Query do
     source: nil,
     tree: nil,
     expanded: [],
+    archived: nil,
+    show_archived?: false,
     scope: []
   ]
 
@@ -54,6 +60,8 @@ defmodule AshSDUI.Query do
           source: term,
           tree: %{parent: atom, expanded: :roots | :all} | nil,
           expanded: [String.t()],
+          archived: %{read_action: atom, field: atom, toggle: boolean} | nil,
+          show_archived?: boolean,
           scope: keyword
         }
 
@@ -63,9 +71,14 @@ defmodule AshSDUI.Query do
 
   def from_params(params, schema) do
     params = Normalize.mapify(params)
+    archived = normalize_archived(Map.get(schema, :archived))
 
     %__MODULE__{
       name: Map.get(schema, :name),
+      archived: archived,
+      show_archived?:
+        not is_nil(archived) and
+          (Map.get(params, "archived") || Map.get(params, :archived)) in ["true", true],
       search_fields: normalize_atom_list(Map.get(schema, :search, [])),
       filter_fields: normalize_atom_list(Map.get(schema, :filters, [])),
       sort_fields: normalize_atom_list(Map.get(schema, :sort, [])),
@@ -155,6 +168,29 @@ defmodule AshSDUI.Query do
     }
   end
 
+  @doc "Returns the query with archived records shown or hidden."
+  @spec toggle_archived(t) :: t
+  def toggle_archived(%__MODULE__{archived: nil} = query), do: query
+
+  def toggle_archived(%__MODULE__{} = query) do
+    show? = not query.show_archived?
+    %{query | show_archived?: show?, params: Map.put(query.params, "archived", to_string(show?))}
+  end
+
+  @doc "The read action of a list: the archived read while archived records are shown."
+  @spec read_action(t | nil, atom | nil) :: atom | nil
+  def read_action(%__MODULE__{show_archived?: true, archived: %{read_action: action}}, _action),
+    do: action
+
+  def read_action(_query, action), do: action
+
+  @doc "True when `record` is marked for deletion under the query's `archived` schema."
+  @spec archived?(t | nil, map) :: boolean
+  def archived?(%__MODULE__{archived: %{field: field}}, record),
+    do: not is_nil(Map.get(record, field))
+
+  def archived?(_query, _record), do: false
+
   @doc "Converts query state into Ash read options."
   @spec to_ash_opts(t | nil, keyword) :: keyword
   def to_ash_opts(query, opts \\ [])
@@ -179,6 +215,7 @@ defmodule AshSDUI.Query do
     |> Normalize.maybe_put_map("sort", sort_query_param(query.sort))
     |> Normalize.maybe_put_map("filters", stringify_keys(query.filters))
     |> Normalize.maybe_put_map("expanded", expanded_param(query.expanded))
+    |> Normalize.maybe_put_map("archived", if(query.show_archived?, do: "true"))
   end
 
   defp expanded_param([]), do: nil
@@ -214,7 +251,8 @@ defmodule AshSDUI.Query do
       filters: query.filter_fields,
       sort: query.sort_fields,
       default_sort: query.default_sort,
-      default_limit: query.default_limit
+      default_limit: query.default_limit,
+      archived: query.archived
     }
   end
 
@@ -246,6 +284,17 @@ defmodule AshSDUI.Query do
     else
       []
     end
+  end
+
+  defp normalize_archived(nil), do: nil
+  defp normalize_archived(%{read_action: _} = archived), do: archived
+
+  defp normalize_archived(archived) when is_list(archived) do
+    %{
+      read_action: Keyword.fetch!(archived, :read_action),
+      field: Keyword.get(archived, :field, :archived_at),
+      toggle: Keyword.get(archived, :toggle, true)
+    }
   end
 
   defp normalize_ids(nil), do: []

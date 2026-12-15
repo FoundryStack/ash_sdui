@@ -258,3 +258,6 @@ msgstr "Свернуть"
 
 msgid "Expand"
 msgstr "Развернуть"
+
+msgid "Show archived"
+msgstr "Показать помеченные"

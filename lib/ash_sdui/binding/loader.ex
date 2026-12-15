@@ -62,7 +62,7 @@ defmodule AshSDUI.Binding.Loader do
          context
        ) do
     query = normalize_query(query)
-    ash_opts = resource_ash_opts(action, context)
+    ash_opts = resource_ash_opts(Query.read_action(query, action), context)
 
     if many? do
       resource_query =
@@ -130,7 +130,12 @@ defmodule AshSDUI.Binding.Loader do
     |> Ash.Query.load(binding.load)
     |> Ash.Query.do_filter([{key, [in: keys]}])
     |> maybe_filter(normalize_query(binding.query))
-    |> Ash.read(resource_ash_opts(binding.action, context))
+    |> Ash.read(
+      resource_ash_opts(
+        Query.read_action(normalize_query(binding.query), binding.action),
+        context
+      )
+    )
   end
 
   defp resource_ash_opts(action, context) do

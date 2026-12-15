@@ -75,7 +75,12 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
               </tr>
             </thead>
             <tbody>
-              <tr :for={row <- CoreList.rows(@records, @query)} data-depth={row.depth}>
+              <tr
+                :for={row <- CoreList.rows(@records, @query)}
+                data-depth={row.depth}
+                data-archived={row.archived? && "true"}
+                class={row.archived? && "opacity-60"}
+              >
                 <td :for={{field, index} <- Enum.with_index(@fields)}>
                   <CoreList.tree_cell row={row} first?={index == 0}>
                     <FieldValue.render subject={row.record} field={field} bindings={@bindings} />
@@ -143,6 +148,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
         <% end %>
 
         <div class="flex items-center gap-2 md:justify-end">
+          <CoreList.archived_toggle query={@query} />
           <Actions.button style="ghost" size="sm" phx-click="reset_query">Reset</Actions.button>
         </div>
       </div>

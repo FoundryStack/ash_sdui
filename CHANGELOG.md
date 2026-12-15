@@ -16,6 +16,9 @@
 
 ### Added
 
+- `ui_query ..., archived: [read_action:, field:, toggle:]`: a show-archived
+  toggle for an archival resource's list; on, the list reads through
+  `read_action` (`?archived=true`) and archived rows are muted.
 - View option `tree: [parent:, expanded: :roots | :all]`: a list drawn as a tree
   with indented rows and a toggle per parent; expanded rows live in the URL
   (`?expanded=`), and a search or filter reads flat.

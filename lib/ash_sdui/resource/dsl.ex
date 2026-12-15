@@ -251,6 +251,7 @@ defmodule AshSDUI.Resource.UiQuery do
     :filters,
     :default_sort,
     :default_limit,
+    :archived,
     :source,
     :__spark_metadata__
   ]
@@ -262,6 +263,7 @@ defmodule AshSDUI.Resource.UiQuery do
           filters: [atom] | nil,
           default_sort: atom | [atom | {atom, atom}] | nil,
           default_limit: pos_integer | nil,
+          archived: keyword | nil,
           source: AshSDUI.Declaration.source() | nil,
           __spark_metadata__: any
         }

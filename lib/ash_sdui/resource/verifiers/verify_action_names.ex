@@ -6,11 +6,23 @@ defmodule AshSDUI.Resource.Verifiers.VerifyActionNames do
     intents =
       (Spark.Dsl.Extension.get_entities(dsl_state, [:sdui]) || [])
       |> Enum.flat_map(fn
-        %AshSDUI.Resource.UiIntent{target: {:ash_action, action}} when is_atom(action) -> [action]
-        %AshSDUI.Resource.UiIntent{name: name, target: nil} when is_atom(name) -> [name]
-        %AshSDUI.Resource.UiBulkAction{action: action} -> [action]
-        %AshSDUI.Resource.UiTransitions{only: only, except: except} -> List.wrap(only) ++ except
-        _other -> []
+        %AshSDUI.Resource.UiIntent{target: {:ash_action, action}} when is_atom(action) ->
+          [action]
+
+        %AshSDUI.Resource.UiIntent{name: name, target: nil} when is_atom(name) ->
+          [name]
+
+        %AshSDUI.Resource.UiBulkAction{action: action} ->
+          [action]
+
+        %AshSDUI.Resource.UiTransitions{only: only, except: except} ->
+          List.wrap(only) ++ except
+
+        %AshSDUI.Resource.UiQuery{archived: archived} when is_list(archived) ->
+          [Keyword.fetch!(archived, :read_action)]
+
+        _other ->
+          []
       end)
 
     # In standalone mode, for_resource points to the domain resource to validate against.

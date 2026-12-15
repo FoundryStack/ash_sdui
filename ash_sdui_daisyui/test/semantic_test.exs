@@ -124,6 +124,32 @@ defmodule AshSDUIDaisyUI.SemanticTest do
     assert output =~ "padding-left: 1.25rem"
   end
 
+  test "a list with archived rows shown mutes them and draws the toggle pressed" do
+    query =
+      AshSDUI.Query.from_params(%{"archived" => "true"}, %{
+        name: :default,
+        archived: [read_action: :read_with_archived]
+      })
+
+    output =
+      html(
+        Semantic.RecordList.render(%{
+          records: [
+            %{id: "1", title: "Kept"},
+            %{id: "2", title: "Gone", archived_at: ~U[2026-12-01 00:00:00Z]}
+          ],
+          fields: [%{name: :title, label: "Title"}],
+          state: %AshSDUI.View.State{query: query}
+        })
+      )
+
+    assert output =~ ~r/data-archived="true"[^>]*>.*Gone/s
+    refute output =~ ~r/data-archived="true"[^>]*>.*Kept/s
+
+    assert output =~
+             ~r/data-action="archived.toggle"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-action="archived.toggle"/
+  end
+
   test "an empty record list renders the kit empty state" do
     output =
       html(

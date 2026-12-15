@@ -1082,3 +1082,42 @@ defmodule AshSDUI.TestFixtures.DisplayFieldResource do
     ui_field(:title, label: "Title", order: 4)
   end
 end
+
+defmodule AshSDUI.TestFixtures.ArchivalNote do
+  @moduledoc false
+  # Stands in for an AshArchival resource: the primary read leaves archived rows out.
+  use Ash.Resource,
+    domain: AshSDUI.TestFixtures.ArchivalDomain,
+    data_layer: Ash.DataLayer.Ets,
+    primary_read_warning?: false
+
+  ets do
+    private?(true)
+  end
+
+  attributes do
+    uuid_primary_key(:id)
+    attribute(:title, :string, public?: true)
+    attribute(:archived_at, :utc_datetime_usec, public?: true)
+  end
+
+  actions do
+    defaults([:destroy, create: [:title, :archived_at]])
+
+    read :read do
+      primary?(true)
+      filter(expr(is_nil(archived_at)))
+    end
+
+    read(:read_with_archived)
+  end
+end
+
+defmodule AshSDUI.TestFixtures.ArchivalDomain do
+  @moduledoc false
+  use Ash.Domain, validate_config_inclusion?: false
+
+  resources do
+    resource(AshSDUI.TestFixtures.ArchivalNote)
+  end
+end

@@ -252,3 +252,6 @@ msgstr ""
 
 msgid "Expand"
 msgstr ""
+
+msgid "Show archived"
+msgstr ""
