@@ -16,6 +16,8 @@
 
 ### Added
 
+- `config :ash_sdui, :detail_sections`: card blocks registered by extension
+  module or by a function of the resource, drawn after the record detail.
 - `ui_query ..., archived: [read_action:, field:, toggle:]`: a show-archived
   toggle for an archival resource's list; on, the list reads through
   `read_action` (`?archived=true`) and archived rows are muted.

@@ -125,6 +125,7 @@ defmodule AshSDUI.LiveResource.Render do
       |> assign(:toolbar_hidden?, RecipeOverrides.recipe_hidden?(assigns.ash_sdui_view, :toolbar))
       |> assign(:toolbar_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :toolbar))
       |> assign(:content_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :content))
+      |> assign(:detail_sections, AshSDUI.DetailSections.for_resource(assigns.ash_sdui_resource))
       |> assign_runtime_defaults()
 
     ~H"""
@@ -152,6 +153,17 @@ defmodule AshSDUI.LiveResource.Render do
         fields={@ash_sdui_view.fields}
         bindings={@ash_sdui_bindings}
         class={@content_class}
+      />
+      <.detail_section
+        :for={component <- @detail_sections}
+        component={component}
+        subject={@subject}
+        resource={@ash_sdui_resource}
+        ui={@ash_sdui_ui}
+        view={@ash_sdui_view}
+        bindings={@ash_sdui_bindings}
+        state={@ash_sdui_state}
+        context={@ash_sdui_context}
       />
     </div>
     """
@@ -217,6 +229,8 @@ defmodule AshSDUI.LiveResource.Render do
     </div>
     """
   end
+
+  defp detail_section(assigns), do: assigns.component.render(Map.delete(assigns, :component))
 
   # Generated screens render semantic nodes through the registry, so a renderer
   # kit (for example ash_sdui_daisyui) that claims the node name renders it;
