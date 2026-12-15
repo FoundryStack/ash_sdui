@@ -16,6 +16,8 @@
 
 ### Added
 
+- `config :ash_sdui, :formatter`: an application module formats card and list
+  values, with the field's `format:` hint (`:money`) as an argument.
 - `config :ash_sdui, :field_components`: application-wide form inputs by
   relationship, widget or type; a field's own `field_component:` wins.
 - Derived screens draw the runtime banner, selection bar and intent dialog

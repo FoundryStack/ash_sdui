@@ -11,12 +11,10 @@ defmodule AshSDUI.Components.FieldValue do
   attr(:bindings, :map, default: %{})
 
   def render(assigns) do
-    value =
-      assigns.subject
-      |> subject_for_field(assigns.field, assigns.bindings)
-      |> value(assigns.field.name)
-
-    assigns = assign(assigns, :display_value, format_value(value, assigns.field))
+    record = subject_for_field(assigns.subject, assigns.field, assigns.bindings)
+    value = value(record, assigns.field.name)
+    display = host_format(value, assigns.field, record) || format_value(value, assigns.field)
+    assigns = assign(assigns, :display_value, display)
 
     ~H"""
     <%= if Map.get(@field, :badge?, false) do %>
@@ -26,6 +24,25 @@ defmodule AshSDUI.Components.FieldValue do
     <% end %>
     """
   end
+
+  # FR-DS-42: `config :ash_sdui, :formatter, Mod` formats every present value first;
+  # `Mod.format(value, hint, %{field: field, record: record})` returns iodata, or
+  # `:default` for the built-in display. `hint` is the field's `format:` (or nil).
+  defp host_format(value, field, record) do
+    with module when not is_nil(module) <- Application.get_env(:ash_sdui, :formatter),
+         false <- blank?(value),
+         formatted when formatted != :default <-
+           module.format(value, Map.get(field, :format), %{field: field, record: record}) do
+      formatted
+    else
+      _other -> nil
+    end
+  end
+
+  defp blank?(value),
+    do:
+      value in [nil, "", [], %{}] or is_struct(value, Ash.NotLoaded) or
+        is_struct(value, Ash.ForbiddenField)
 
   defp subject_for_field(_subject, %{binding: binding}, bindings)
        when is_atom(binding) and not is_nil(binding) do
