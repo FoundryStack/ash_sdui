@@ -336,6 +336,7 @@ merged entity records its provenance in `source` (`:derived`,
 | FR-DS-36 | A view's `tree: [parent: :parent_id, expanded: :roots]` draws a list as a tree: depth-first rows indented under their parent, each with a toggle (`data-action="tree.toggle"`, `aria-expanded`) whose expanded ids live in the URL (`?expanded=`). `:roots` reads roots plus the children of expanded rows; `:all` reads everything expanded. A search or a filter reads flat. One read marks which rows have children. |
 | FR-DS-37 | `ui_query :default, archived: [read_action: :read_with_archived, field: :archived_at]` gives a list of an archival resource (AshArchival or alike) a show-archived toggle (`data-action="archived.toggle"`, `aria-pressed`). Off, the list reads through its usual read, which leaves archived rows out; on (`?archived=true`, kept by search, filters and paging) it reads through `read_action`, and rows whose `field` is set are muted (`data-archived`). `toggle: false` keeps the URL state without the control. `read_action` is verified at compile time. |
 | FR-DS-38 | `config :ash_sdui, :detail_sections, [{match, component}]` adds card blocks by extension: `match` is a Spark extension module (every resource that uses it) or a one-argument function of the resource. A matching card draws each block's `render/1` after the record detail, in list order, with `subject`, `resource`, `ui`, `view`, `bindings`, `state` and `context`. Cards drawn from a layout tree (`layout: :sdui`) do not add them. |
+| FR-DS-39 | `ui_section :main, label:, fields: [...]` groups card and form fields under a heading; fields in no section come first, untitled. `ui_tab :name, label:, sections: [...]` splits the card into tabs (`role="tab"`, `data-action="tab.name"`), the active one in `?tab=` and the first by default; sections no tab lists always show. A tab with `related: :rel` lists that relationship's rows (read only while the tab is active) with the screen intents it names in `intents:`, which leave the card toolbar. A form shows every section, without tabs. Section fields, tab sections and relationships are verified at compile time. |
 
 Deferred, recorded so they are not mistaken for done:
 
@@ -344,8 +345,8 @@ Deferred, recorded so they are not mistaken for done:
   archived:`, tested against a stand-in resource, not the package.
   `Recipe.StateMachine` is tested against a stand-in extension with the same
   section shape. It still needs a run against the real AshStateMachine.
-- FR-DS-D3 has_many summaries inline on show screens. Child layers cover
-  navigation, but not an inline table on the parent.
+- FR-DS-D3 has_many summaries inline on show screens without a declaration: a
+  `ui_tab related:` (FR-DS-39) lists them, its rows link nowhere yet.
 - FR-DS-D4 action-input forms for intents whose action needs arguments
 - FR-DS-D5 tree derived from a self-referential relationship without `view ... tree:`
   (FR-DS-36)

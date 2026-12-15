@@ -93,6 +93,12 @@ defmodule AshSDUI.LiveResource.Events do
     {:noreply, QueryPatch.patch_query(socket, Query.toggle_expanded(query, id))}
   end
 
+  def handle(_owner, "card_tab", %{"name" => name}, socket) do
+    uri = URI.parse(socket.assigns[:ash_sdui_uri] || "/")
+    params = uri.query |> Kernel.||("") |> URI.decode_query() |> Map.put("tab", name)
+    {:noreply, push_patch(socket, to: (uri.path || "/") <> "?" <> URI.encode_query(params))}
+  end
+
   def handle(_owner, "archived_toggle", _params, socket) do
     query = socket.assigns.ash_sdui_view.state.query
     {:noreply, QueryPatch.patch_query(socket, Query.toggle_archived(query))}

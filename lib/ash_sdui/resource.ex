@@ -387,6 +387,44 @@ defmodule AshSDUI.Resource do
     ]
   }
 
+  @ui_section %Spark.Dsl.Entity{
+    name: :ui_section,
+    describe: """
+    A titled group of fields on the card and the form. Fields in no section come first,
+    untitled. A section listed by a `ui_tab` shows on that tab only.
+    """,
+    examples: [~s(ui_section :main, label: "Main", fields: [:name, :parent_id])],
+    args: [:name],
+    target: AshSDUI.Resource.UiSection,
+    schema: [
+      name: [type: :atom, required: true, doc: "Section name"],
+      label: [type: :string, doc: "Heading, through the app's gettext"],
+      fields: [type: {:list, :atom}, required: true, doc: "Field names in display order"]
+    ]
+  }
+
+  @ui_tab %Spark.Dsl.Entity{
+    name: :ui_tab,
+    describe: """
+    A card tab: its `sections`, or the rows of a `related` relationship with the screen's
+    `intents` above them. The active tab lives in the URL (`?tab=name`); the first is the
+    default.
+    """,
+    examples: [
+      ~s(ui_tab :main, label: "Main", sections: [:main]),
+      ~s(ui_tab :members, label: "Members", related: :members, intents: [:add_member])
+    ],
+    args: [:name],
+    target: AshSDUI.Resource.UiTab,
+    schema: [
+      name: [type: :atom, required: true, doc: "Tab name, also its URL value"],
+      label: [type: :string, doc: "Tab title, through the app's gettext"],
+      sections: [type: {:list, :atom}, default: [], doc: "Sections shown on this tab"],
+      related: [type: :atom, doc: "A relationship whose rows the tab lists"],
+      intents: [type: {:list, :atom}, default: [], doc: "Screen intents drawn on the tab"]
+    ]
+  }
+
   @ui_transitions %Spark.Dsl.Entity{
     name: :ui_transitions,
     describe: """
@@ -442,6 +480,8 @@ defmodule AshSDUI.Resource do
       @ui_nested_form,
       @ui_binding,
       @ui_query,
+      @ui_section,
+      @ui_tab,
       @ui_transitions
     ]
   }

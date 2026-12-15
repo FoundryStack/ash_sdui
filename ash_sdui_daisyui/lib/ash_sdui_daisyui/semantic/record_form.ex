@@ -25,16 +25,22 @@ defmodule AshSDUIDaisyUI.Semantic.RecordForm do
         footer: []
       )
 
-    assigns = assign(assigns, :fields, CoreForm.resolve_fields(assigns))
+    fields = CoreForm.resolve_fields(assigns)
+
+    assigns =
+      assign(assigns, fields: fields, groups: AshSDUI.Sections.form_groups(assigns[:ui], fields))
 
     ~H"""
     <form phx-change={@change_event} phx-submit={@submit_event} class={["space-y-5", @class]} data-testid="record-form">
-      <DataInput.fieldset :for={field <- @fields} legend={legend(field)}>
-        <FieldInput.render form={@form} field={field} />
-        <p :for={error <- @form[field.name].errors} class="label text-error text-xs">
-          {CoreForm.translate_error(error)}
-        </p>
-      </DataInput.fieldset>
+      <div :for={group <- @groups} class="space-y-5" data-section={group.name}>
+        <h2 :if={group.label} class="text-lg font-semibold">{group.label}</h2>
+        <DataInput.fieldset :for={field <- group.fields} legend={legend(field)}>
+          <FieldInput.render form={@form} field={field} />
+          <p :for={error <- @form[field.name].errors} class="label text-error text-xs">
+            {CoreForm.translate_error(error)}
+          </p>
+        </DataInput.fieldset>
+      </div>
 
       <AshSDUI.Components.NestedForm.render
         :for={nested_form <- @nested_forms}

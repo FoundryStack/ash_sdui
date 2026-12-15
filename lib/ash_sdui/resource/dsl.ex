@@ -297,3 +297,23 @@ defmodule AshSDUI.Resource.UiTransitions do
           __spark_metadata__: any
         }
 end
+
+defmodule AshSDUI.Resource.UiSection do
+  @moduledoc false
+  defstruct [:name, :label, fields: [], __spark_metadata__: nil]
+
+  @type t :: %__MODULE__{name: atom, label: String.t() | nil, fields: [atom]}
+end
+
+defmodule AshSDUI.Resource.UiTab do
+  @moduledoc false
+  defstruct [:name, :label, :related, sections: [], intents: [], __spark_metadata__: nil]
+
+  @type t :: %__MODULE__{
+          name: atom,
+          label: String.t() | nil,
+          related: atom | nil,
+          sections: [atom],
+          intents: [atom]
+        }
+end

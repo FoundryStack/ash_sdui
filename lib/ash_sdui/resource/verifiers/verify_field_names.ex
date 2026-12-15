@@ -11,9 +11,64 @@ defmodule AshSDUI.Resource.Verifiers.VerifyFieldNames do
   @impl true
   def verify(dsl_state) do
     case Target.resource(dsl_state) do
-      nil -> :ok
-      resource -> dsl_state |> unknown(resource) |> result(dsl_state, resource)
+      nil ->
+        :ok
+
+      resource ->
+        with :ok <- dsl_state |> unknown(resource) |> result(dsl_state, resource) do
+          dsl_state |> layout_problems(resource) |> layout_result(dsl_state)
+        end
     end
+  end
+
+  # Sections name real fields; tabs name declared sections and real relationships.
+  defp layout_problems(dsl_state, resource) do
+    entities = entities(dsl_state)
+    sections = for %AshSDUI.Resource.UiSection{name: name} <- entities, do: name
+
+    section_fields =
+      for %AshSDUI.Resource.UiSection{name: section, fields: fields} <- entities,
+          field <- fields,
+          is_nil(Ash.Resource.Info.field(resource, field)),
+          do:
+            {[:ui_section, section],
+             "ui_section #{inspect(section)} names unknown field #{inspect(field)}"}
+
+    tabs =
+      for %AshSDUI.Resource.UiTab{name: tab} = entity <- entities,
+          problem <- tab_problems(entity, resource, sections),
+          do: {[:ui_tab, tab], "ui_tab #{inspect(tab)} #{problem}"}
+
+    section_fields ++ tabs
+  end
+
+  defp tab_problems(tab, resource, sections) do
+    unknown_sections =
+      for section <- tab.sections,
+          section not in sections,
+          do: "names section #{inspect(section)}, which is not declared"
+
+    related =
+      if tab.related && is_nil(Ash.Resource.Info.relationship(resource, tab.related)),
+        do: [
+          "lists #{inspect(tab.related)}, which is not a relationship of #{inspect(Target.name(resource))}"
+        ],
+        else: []
+
+    unknown_sections ++ related
+  end
+
+  defp layout_result([], _dsl_state), do: :ok
+
+  defp layout_result(problems, dsl_state) do
+    {:error,
+     Enum.map(problems, fn {path, message} ->
+       Spark.Error.DslError.exception(
+         path: [:sdui | path],
+         module: Spark.Dsl.Verifier.get_persisted(dsl_state, :module),
+         message: message
+       )
+     end)}
   end
 
   defp unknown(dsl_state, resource) do

@@ -39,6 +39,7 @@ defmodule AshSDUI.Components.RecordForm do
     assigns =
       assigns
       |> assign(:fields, fields)
+      |> assign(:groups, AshSDUI.Sections.form_groups(assigns[:ui], fields))
       |> assign(
         :form_errors,
         assigns.form_errors || form_errors(assigns.form, fields, assigns.translate_error)
@@ -59,34 +60,39 @@ defmodule AshSDUI.Components.RecordForm do
       >
         {message}
       </div>
-      <%= for field <- @fields do %>
-        <fieldset class="fieldset">
-          <legend class="fieldset-legend">
-            {field.label}{if field.required, do: " *"}
-          </legend>
-          <input
-            :if={Map.get(field, :options_truncated?) || Map.get(field, :option_search)}
-            type="search"
-            name={"ash_sdui_option_search[#{field.name}]"}
-            value={Map.get(field, :option_search)}
-            placeholder={I18n.t("Search %{label}", label: field.label)}
-            autocomplete="off"
-            phx-debounce="300"
-            class="input input-bordered input-sm w-full"
-            data-testid="option-search"
-          />
-          <AshSDUI.Components.FieldInput.render form={@form} field={field} />
-          <p
-            :if={Map.get(field, :options_error)}
-            class="label text-error text-xs"
-            data-testid="options-error"
-          >
-            {field.options_error}
-          </p>
-          <%= for error <- @form[field.name].errors do %>
-            <p class="label text-error text-xs">{@translate_error.(error)}</p>
-          <% end %>
-        </fieldset>
+      <%= for group <- @groups do %>
+        <h2 :if={group.label} class="text-lg font-semibold" data-section={group.name}>
+          {group.label}
+        </h2>
+        <%= for field <- group.fields do %>
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">
+              {field.label}{if field.required, do: " *"}
+            </legend>
+            <input
+              :if={Map.get(field, :options_truncated?) || Map.get(field, :option_search)}
+              type="search"
+              name={"ash_sdui_option_search[#{field.name}]"}
+              value={Map.get(field, :option_search)}
+              placeholder={I18n.t("Search %{label}", label: field.label)}
+              autocomplete="off"
+              phx-debounce="300"
+              class="input input-bordered input-sm w-full"
+              data-testid="option-search"
+            />
+            <AshSDUI.Components.FieldInput.render form={@form} field={field} />
+            <p
+              :if={Map.get(field, :options_error)}
+              class="label text-error text-xs"
+              data-testid="options-error"
+            >
+              {field.options_error}
+            </p>
+            <%= for error <- @form[field.name].errors do %>
+              <p class="label text-error text-xs">{@translate_error.(error)}</p>
+            <% end %>
+          </fieldset>
+        <% end %>
       <% end %>
 
       <AshSDUI.Components.NestedForm.render

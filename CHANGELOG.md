@@ -16,6 +16,9 @@
 
 ### Added
 
+- `ui_section` and `ui_tab`: card and form fields in titled sections, card
+  tabs in `?tab=`, and a `related:` tab listing a relationship's rows with the
+  screen intents it names.
 - `config :ash_sdui, :detail_sections`: card blocks registered by extension
   module or by a function of the resource, drawn after the record detail.
 - `ui_query ..., archived: [read_action:, field:, toggle:]`: a show-archived

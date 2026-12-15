@@ -31,6 +31,8 @@ defmodule AshSDUI.Declaration do
   alias AshSDUI.Resource.UiIntent
   alias AshSDUI.Resource.UiNestedForm
   alias AshSDUI.Resource.UiQuery
+  alias AshSDUI.Resource.UiSection
+  alias AshSDUI.Resource.UiTab
   alias AshSDUI.Resource.UiTransitions
   alias AshSDUI.Resource.View, as: ViewEntity
 
@@ -43,7 +45,9 @@ defmodule AshSDUI.Declaration do
     views: [],
     nested_forms: [],
     queries: [],
-    bindings: []
+    bindings: [],
+    sections: [],
+    tabs: []
   ]
 
   @type source :: :derived | {:recipe, module} | :declared
@@ -56,7 +60,9 @@ defmodule AshSDUI.Declaration do
           views: [ViewEntity.t()],
           nested_forms: [UiNestedForm.t()],
           queries: [UiQuery.t()],
-          bindings: [UiBinding.t()]
+          bindings: [UiBinding.t()],
+          sections: [UiSection.t()],
+          tabs: [UiTab.t()]
         }
 
   @collections [:fields, :intents, :views, :nested_forms, :queries, :bindings]
@@ -122,6 +128,16 @@ defmodule AshSDUI.Declaration do
     |> merge_layer(declared(module), :declared)
     |> keep_intents(Spark.Dsl.Extension.get_opt(module, [:sdui], :intents, :all))
     |> fill_defaults()
+    |> put_layout(sdui_entities(module))
+  end
+
+  # Sections and tabs arrange the card; only a declaration sets them.
+  defp put_layout(declaration, entities) do
+    %{
+      declaration
+      | sections: Enum.filter(entities, &is_struct(&1, UiSection)),
+        tabs: Enum.filter(entities, &is_struct(&1, UiTab))
+    }
   end
 
   @doc "Returns the recipe modules configured with `config :ash_sdui, recipes: [...]`."

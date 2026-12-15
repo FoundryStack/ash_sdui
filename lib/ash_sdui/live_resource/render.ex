@@ -126,6 +126,14 @@ defmodule AshSDUI.LiveResource.Render do
       |> assign(:toolbar_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :toolbar))
       |> assign(:content_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :content))
       |> assign(:detail_sections, AshSDUI.DetailSections.for_resource(assigns.ash_sdui_resource))
+      |> assign(
+        :card_layout,
+        AshSDUI.Sections.card(
+          assigns.ash_sdui_ui,
+          assigns.ash_sdui_view.fields,
+          assigns.ash_sdui_view.state.params || %{}
+        )
+      )
       |> assign_runtime_defaults()
 
     ~H"""
@@ -138,7 +146,7 @@ defmodule AshSDUI.LiveResource.Render do
         ui={@ash_sdui_ui}
         view={@ash_sdui_view}
         subject={@subject}
-        intents={@ash_sdui_view.intents}
+        intents={toolbar_intents(@ash_sdui_view.intents, @card_layout)}
         bindings={@ash_sdui_bindings}
         state={@ash_sdui_state}
         context={@ash_sdui_context}
@@ -147,6 +155,7 @@ defmodule AshSDUI.LiveResource.Render do
       />
       <AshSDUI.Components.IntentDialog.render dialog={@ash_sdui_intent_dialog} />
       <.semantic_node
+        :if={is_nil(@card_layout)}
         name="AshSDUI.RecordDetail@v1"
         default={AshSDUI.Components.RecordDetail}
         subject={@subject}
@@ -154,6 +163,7 @@ defmodule AshSDUI.LiveResource.Render do
         bindings={@ash_sdui_bindings}
         class={@content_class}
       />
+      <.card_layout :if={@card_layout} layout={@card_layout} {assigns} />
       <.detail_section
         :for={component <- @detail_sections}
         component={component}
@@ -227,6 +237,98 @@ defmodule AshSDUI.LiveResource.Render do
         class={@content_class}
       />
     </div>
+    """
+  end
+
+  # Sections and tabs of a card (FR-DS-39): untitled and untabbed groups, then the tab bar
+  # and the active tab's groups or related rows.
+  defp card_layout(assigns) do
+    ~H"""
+    <.detail_group :for={group <- @layout.head} group={group} {assigns} />
+    <div :if={@layout.tabs != []} role="tablist" class="tabs tabs-border">
+      <button
+        :for={tab <- @layout.tabs}
+        type="button"
+        role="tab"
+        phx-click="card_tab"
+        phx-value-name={tab.name}
+        aria-selected={to_string(tab.active?)}
+        data-action={"tab.#{tab.name}"}
+        class={["tab", tab.active? && "tab-active"]}
+      >
+        {tab.label}
+      </button>
+    </div>
+    <div :if={@layout.active} role="tabpanel" class="space-y-4" data-tab={@layout.active.name}>
+      <.detail_group :for={group <- @layout.active.groups} group={group} {assigns} />
+      <.related_rows :if={@layout.active.related} tab={@layout.active} {assigns} />
+    </div>
+    """
+  end
+
+  # Intents a tab names are drawn on that tab, not on the card's toolbar.
+  defp toolbar_intents(intents, nil), do: intents
+
+  defp toolbar_intents(intents, layout) do
+    on_tabs = Enum.flat_map(layout.tabs, & &1.intents)
+    Enum.reject(intents, &(&1.name in on_tabs))
+  end
+
+  defp detail_group(assigns) do
+    ~H"""
+    <section class="space-y-2" data-section={@group.name}>
+      <h2 :if={@group.label} class="text-lg font-semibold">{@group.label}</h2>
+      <.semantic_node
+        name="AshSDUI.RecordDetail@v1"
+        default={AshSDUI.Components.RecordDetail}
+        subject={@subject}
+        fields={@group.fields}
+        bindings={@ash_sdui_bindings}
+        class={@content_class}
+      />
+    </section>
+    """
+  end
+
+  defp related_rows(assigns) do
+    relationship = Ash.Resource.Info.relationship(assigns.ash_sdui_resource, assigns.tab.related)
+    destination = relationship.destination
+
+    records =
+      case assigns.subject && Map.get(assigns.subject, relationship.name) do
+        records when is_list(records) -> records
+        %{__struct__: _} = record when relationship.cardinality == :one -> [record]
+        _not_loaded -> []
+      end
+
+    assigns =
+      assign(assigns,
+        records: records,
+        fields: AshSDUI.View.list_fields(destination, destination),
+        tab_intents: Enum.filter(assigns.ash_sdui_view.intents, &(&1.name in assigns.tab.intents))
+      )
+
+    ~H"""
+    <.semantic_node
+      :if={@tab_intents != []}
+      name="AshSDUI.IntentBar@v1"
+      default={AshSDUI.Components.IntentBar}
+      ui={@ash_sdui_ui}
+      view={@ash_sdui_view}
+      subject={@subject}
+      intents={@tab_intents}
+      bindings={@ash_sdui_bindings}
+      state={@ash_sdui_state}
+      context={@ash_sdui_context}
+    />
+    <.semantic_node
+      name="AshSDUI.RecordList@v1"
+      default={AshSDUI.Components.RecordList}
+      records={@records}
+      fields={@fields}
+      bindings={%{}}
+      context={@ash_sdui_context}
+    />
     """
   end
 

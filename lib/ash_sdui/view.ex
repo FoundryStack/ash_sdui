@@ -262,7 +262,7 @@ defmodule AshSDUI.View do
 
     bindings =
       bindings(ui, resource, mode, query, context,
-        load: field_loads(resource, fields),
+        load: field_loads(resource, fields) ++ AshSDUI.Sections.loads(ui, mode, params),
         action: view_meta && view_meta.read_action
       )
 
@@ -327,6 +327,10 @@ defmodule AshSDUI.View do
       {:ok, Builder.to_tree(layout)}
     end
   end
+
+  @doc false
+  # The list columns of a resource, for a card tab that lists its rows (FR-DS-39).
+  def list_fields(ui, resource), do: fields(ui, resource, :index, nil)
 
   defp fields(ui, _resource, mode, action) when mode in [:new, :edit] do
     visible_names =
