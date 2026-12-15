@@ -21,6 +21,8 @@ defmodule AshSDUI.LiveResource.Render do
   end
 
   def render_tree(assigns) do
+    assigns = assign_runtime_defaults(assigns)
+
     ~H"""
     <AshSDUI.Components.SDUIRoot.render
       tree={@__sdui_tree__}
@@ -29,6 +31,18 @@ defmodule AshSDUI.LiveResource.Render do
       state={@ash_sdui_state}
       context={@ash_sdui_view.context}
       domain={AshSDUI.LiveResource.root_domain(@ash_sdui_resource, @ash_sdui_opts)}
+    />
+    <.intent_dialog dialog={@ash_sdui_intent_dialog} />
+    """
+  end
+
+  # The action dialog an intent opens, on the generated path and the layout tree alike.
+  defp intent_dialog(assigns) do
+    ~H"""
+    <.semantic_node
+      name="AshSDUI.IntentDialog@v1"
+      default={AshSDUI.Components.IntentDialog}
+      dialog={@dialog}
     />
     """
   end
@@ -54,7 +68,11 @@ defmodule AshSDUI.LiveResource.Render do
 
     ~H"""
     <div class="space-y-6">
-      <AshSDUI.Components.RuntimeBanner.render state={@ash_sdui_state} />
+      <.semantic_node
+        name="AshSDUI.RuntimeBanner@v1"
+        default={AshSDUI.Components.RuntimeBanner}
+        state={@ash_sdui_state}
+      />
       <div
         :for={{kind, message} <- @flash}
         role="alert"
@@ -83,7 +101,7 @@ defmodule AshSDUI.LiveResource.Render do
         state={@ash_sdui_state}
         context={@ash_sdui_context}
       />
-      <AshSDUI.Components.IntentDialog.render dialog={@ash_sdui_intent_dialog} />
+      <.intent_dialog dialog={@ash_sdui_intent_dialog} />
       <.semantic_node
         name="AshSDUI.RecordForm@v1"
         default={AshSDUI.Components.RecordForm}
@@ -138,7 +156,11 @@ defmodule AshSDUI.LiveResource.Render do
 
     ~H"""
     <div class="space-y-6">
-      <AshSDUI.Components.RuntimeBanner.render state={@ash_sdui_state} />
+      <.semantic_node
+        name="AshSDUI.RuntimeBanner@v1"
+        default={AshSDUI.Components.RuntimeBanner}
+        state={@ash_sdui_state}
+      />
       <.semantic_node
         :if={!@toolbar_hidden?}
         name="AshSDUI.IntentBar@v1"
@@ -153,7 +175,7 @@ defmodule AshSDUI.LiveResource.Render do
         placement={[:toolbar, :row]}
         class={@toolbar_class}
       />
-      <AshSDUI.Components.IntentDialog.render dialog={@ash_sdui_intent_dialog} />
+      <.intent_dialog dialog={@ash_sdui_intent_dialog} />
       <.semantic_node
         :if={is_nil(@card_layout)}
         name="AshSDUI.RecordDetail@v1"
@@ -193,7 +215,11 @@ defmodule AshSDUI.LiveResource.Render do
 
     ~H"""
     <div class="space-y-6">
-      <AshSDUI.Components.RuntimeBanner.render state={@ash_sdui_state} />
+      <.semantic_node
+        name="AshSDUI.RuntimeBanner@v1"
+        default={AshSDUI.Components.RuntimeBanner}
+        state={@ash_sdui_state}
+      />
       <.semantic_node
         :if={!@toolbar_hidden?}
         name="AshSDUI.IntentBar@v1"
@@ -207,7 +233,12 @@ defmodule AshSDUI.LiveResource.Render do
         placement={:toolbar}
         class={@toolbar_class}
       />
-      <AshSDUI.Components.SelectionBar.render :if={@bulk_actions != []} state={@ash_sdui_state}>
+      <.semantic_node
+        :if={@bulk_actions != []}
+        name="AshSDUI.SelectionBar@v1"
+        default={AshSDUI.Components.SelectionBar}
+        state={@ash_sdui_state}
+      >
         <button
           :for={bulk <- @bulk_actions}
           type="button"
@@ -219,8 +250,8 @@ defmodule AshSDUI.LiveResource.Render do
         >
           {bulk.label}
         </button>
-      </AshSDUI.Components.SelectionBar.render>
-      <AshSDUI.Components.IntentDialog.render dialog={@ash_sdui_intent_dialog} />
+      </.semantic_node>
+      <.intent_dialog dialog={@ash_sdui_intent_dialog} />
       <.semantic_node
         name="AshSDUI.RecordList@v1"
         default={AshSDUI.Components.RecordList}

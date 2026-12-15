@@ -16,6 +16,9 @@
 
 ### Added
 
+- Derived screens draw the runtime banner, selection bar and intent dialog
+  through the registry like the other semantic blocks, so a host override of
+  a built-in name applies there; layout-tree screens draw the intent dialog.
 - ash_sdui_daisyui: IntentBar controls carry `data-action` and
   `data-disabled-reason` like the core bar, link buttons keep their extra
   attributes, and an action intent asks in its dialog, not by `data-confirm`.
