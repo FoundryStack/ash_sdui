@@ -11,6 +11,9 @@ defmodule AshSDUI.Declaration do
   3. **declared** entities from the inline `sdui` section or a standalone UI
      module
 
+  With `intents :declared` in the `sdui` section only the declared intents stay; a
+  name-only `ui_intent(:name)` keeps a lower layer's intent with its shape.
+
   Entities merge by key (`name`, or `relationship` for nested forms). A declared
   value that is `nil` keeps the lower layer's value. Every entity records where
   its final shape came from in `source`.
@@ -112,6 +115,7 @@ defmodule AshSDUI.Declaration do
     )
     |> apply_recipes(resource, @builtin_recipes ++ recipes)
     |> merge_layer(declared(module), :declared)
+    |> keep_intents(Spark.Dsl.Extension.get_opt(module, [:sdui], :intents, :all))
     |> fill_defaults()
   end
 
@@ -178,6 +182,11 @@ defmodule AshSDUI.Declaration do
       end
     end)
   end
+
+  defp keep_intents(declaration, :all), do: declaration
+
+  defp keep_intents(declaration, :declared),
+    do: %{declaration | intents: Enum.filter(declaration.intents, &(&1.source == :declared))}
 
   defp declared(module) do
     entities =

@@ -16,6 +16,9 @@
 
 ### Added
 
+- `intents :declared` in the `sdui` section: a declared UI module shows only the
+  intents it declares; a name-only `ui_intent(:name)` keeps a derived or recipe
+  intent with its shape. The default `:all` keeps the merge.
 - Shell texts through gettext: the shell's own texts are `ash_sdui` msgids
   (translated in `ru`), titles and descriptions in `screens:` and `areas:` go
   through the application backend's `"default"` domain (`AshSDUI.I18n.app/1`),

@@ -379,6 +379,12 @@ defmodule AshSDUI.Resource do
         doc:
           "Prefix of the `data-action` attribute of this module's intent controls: `\"<prefix>.<intent>\"`; without it the attribute is `\"sdui:<intent>\"`"
       ],
+      intents: [
+        type: {:in, [:all, :declared]},
+        default: :all,
+        doc:
+          "`:all` merges declared intents over derived and recipe ones; `:declared` shows only the intents this module declares. A name-only `ui_intent(:name)` keeps a derived or recipe intent with its shape."
+      ],
       gettext_domain: [
         type: :string,
         default: "sdui",
