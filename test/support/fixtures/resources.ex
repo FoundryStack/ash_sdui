@@ -452,7 +452,13 @@ defmodule AshSDUI.TestFixtures.ResourceExtension.WithAttrs do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
   actions do
-    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+    # The ui_fields name these arguments (VerifyFieldNames).
+    action :noop, :boolean do
+      argument(:name, :string)
+      argument(:email, :string)
+      argument(:created_at, :utc_datetime)
+      run(fn _input, _context -> {:ok, true} end)
+    end
   end
 
   sdui do
@@ -466,7 +472,11 @@ defmodule AshSDUI.TestFixtures.ResourceExtension.AttrDefaults do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
   actions do
-    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+    # The ui_fields name these arguments (VerifyFieldNames).
+    action :noop, :boolean do
+      argument(:status, :string)
+      run(fn _input, _context -> {:ok, true} end)
+    end
   end
 
   sdui do
@@ -478,7 +488,11 @@ defmodule AshSDUI.TestFixtures.ResourceExtension.AttrWidget do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
   actions do
-    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+    # The ui_fields name these arguments (VerifyFieldNames).
+    action :noop, :boolean do
+      argument(:body, :string)
+      run(fn _input, _context -> {:ok, true} end)
+    end
   end
 
   sdui do
@@ -510,7 +524,12 @@ defmodule AshSDUI.TestFixtures.ResourceExtension.AttrLabelKey do
   use Ash.Resource, domain: nil, extensions: [AshSDUI.Resource]
 
   actions do
-    action(:noop, :boolean, run: fn _input, _context -> {:ok, true} end)
+    # The ui_fields name these arguments (VerifyFieldNames).
+    action :noop, :boolean do
+      argument(:name, :string)
+      argument(:score, :integer)
+      run(fn _input, _context -> {:ok, true} end)
+    end
   end
 
   sdui do

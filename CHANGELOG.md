@@ -10,9 +10,16 @@
   target is checked against the actor's policies on `{resource, action}` with
   the context's actor and tenant. Keyword rules still need a record and are
   skipped. Rules that read the record must accept `nil`.
+- Declarations in extension mode (the `sdui` section on the Ash resource) are
+  now verified like standalone UI modules: unknown action names, unknown
+  `ui_field` names and action buttons no policy may apply to fail to compile.
 
 ### Added
 
+- Compile-time verifiers: `ui_field` names a field or action argument; an action
+  button has a policy that may apply to it (`AshSDUI.Policies`,
+  `config :ash_sdui, require_policies: true` for resources without an
+  authorizer). `AshSDUI.ScreenTest` tests the buttons of every served screen.
 - `ash_sdui_routes ..., screens: %{Resource => [path:, title:, area:, key:]}`:
   screen metadata as data over what is derived. Menu sections are areas
   (default: the domain); `AshSDUI.Routes.conflicts/1` reports keys and paths

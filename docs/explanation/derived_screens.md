@@ -327,6 +327,7 @@ merged entity records its provenance in `source` (`:derived`,
 | FR-DS-27 | Registered components: `components: [{Resource, mode, {Mod, :fun}}]` or `[{:name, {Mod, :fun}}]` renders a function component as a layer inside the shell (`/_name`). |
 | FR-DS-28 | Benchmark test reports processes, mounts, layers loaded and reused, and rendered bytes per navigation step. |
 | FR-DS-29 | Screen metadata: path, title, area and key come from the resource and its domain; `screens: %{Resource => [path:, title:, area:, key:]}` overrides them as data. The shell, menu, docs, path helpers and generated tests follow the override. Two served resources on one key or path are refused (`AshSDUI.Routes.conflicts/1`). |
+| FR-DS-30 | A declaration is checked at compile time: every `ui_field` names an attribute, calculation, aggregate, relationship or action argument of its resource, and every action button (`ui_intent` on an action, `ui_bulk_action`) has a non-bypass policy that may apply to its action; with `config :ash_sdui, require_policies: true` a resource without `Ash.Policy.Authorizer` is refused too. `AshSDUI.ScreenTest` adds a test per served screen for its derived, recipe and declared buttons (`AshSDUI.Policies.screen_problems/1`). |
 
 Deferred, recorded so they are not mistaken for done:
 

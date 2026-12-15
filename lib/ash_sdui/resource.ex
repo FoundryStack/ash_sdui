@@ -398,6 +398,10 @@ defmodule AshSDUI.Resource do
 
   use Spark.Dsl.Extension,
     sections: [@sdui],
-    verifiers: [AshSDUI.Resource.Verifiers.VerifyActionNames],
+    verifiers: [
+      AshSDUI.Resource.Verifiers.VerifyActionNames,
+      AshSDUI.Resource.Verifiers.VerifyFieldNames,
+      AshSDUI.Resource.Verifiers.VerifyIntentPolicies
+    ],
     transformers: [AshSDUI.Resource.Transformers.RegisterComponent]
 end

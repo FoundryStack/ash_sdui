@@ -12,21 +12,20 @@ defmodule AshSDUI.Resource.Verifiers.VerifyActionNames do
         _other -> []
       end)
 
-    module = Spark.Dsl.Verifier.get_persisted(dsl_state, :module)
-
     # In standalone mode, for_resource points to the domain resource to validate against.
-    # In Ash extension mode, the module itself is the resource.
-    for_resource = Spark.Dsl.Extension.get_opt(dsl_state, [:sdui], :for_resource, nil)
-    resource = for_resource || module
+    # In Ash extension mode, the DSL state being compiled is the resource.
+    case AshSDUI.Resource.Verifiers.Target.resource(dsl_state) do
+      nil ->
+        :ok
 
-    if Ash.Resource.Info.resource?(resource) do
-      defined_action_names =
-        resource |> Ash.Resource.Info.actions() |> Enum.map(& &1.name) |> MapSet.new()
+      resource ->
+        defined_action_names =
+          resource |> Ash.Resource.Info.actions() |> Enum.map(& &1.name) |> MapSet.new()
 
-      intents
-      |> Enum.uniq()
-      |> Enum.reject(&MapSet.member?(defined_action_names, &1))
-      |> Enum.each(&raise_error(&1, resource))
+        intents
+        |> Enum.uniq()
+        |> Enum.reject(&MapSet.member?(defined_action_names, &1))
+        |> Enum.each(&raise_error(&1, AshSDUI.Resource.Verifiers.Target.name(resource)))
     end
 
     :ok

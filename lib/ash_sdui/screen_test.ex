@@ -2,7 +2,9 @@ defmodule AshSDUI.ScreenTest do
   @moduledoc """
   Derived UI tests and helpers for shell screens (FR-DS-23).
 
-  One line generates a mount test for every served resource screen of a router:
+  One line generates, for every served resource screen of a router, a mount test and a test
+  that every action button has a policy that may apply to it (`AshSDUI.Policies`), plus one
+  test that screen keys and paths are unique:
 
       defmodule MyAppWeb.ScreensTest do
         use ExUnit.Case, async: false
@@ -31,6 +33,14 @@ defmodule AshSDUI.ScreenTest do
         for config <- AshSDUI.Paths.configs(@ash_sdui_screen_router) do
           assert AshSDUI.Routes.conflicts(config) == [],
                  AshSDUI.Paths.describe_conflicts(AshSDUI.Routes.conflicts(config))
+        end
+      end
+
+      for {key, ui} <- AshSDUI.ScreenTest.screen_uis(@ash_sdui_screen_router) do
+        @ash_sdui_screen_ui ui
+
+        test "derived screen #{key}: every action button has a policy" do
+          assert AshSDUI.Policies.screen_problems(@ash_sdui_screen_ui) == []
         end
       end
 
@@ -63,6 +73,15 @@ defmodule AshSDUI.ScreenTest do
         mode <- [:index, :new],
         mode == :index or (forms? and Derive.action_of_type(resource, :create) != nil) do
       Routes.screen_path(Routes.collection_path(config, resource), mode)
+    end
+  end
+
+  @doc "Returns `{key, ui}` for every served resource screen of a router."
+  @spec screen_uis(module) :: [{String.t(), module}]
+  def screen_uis(router) do
+    for config <- AshSDUI.Paths.configs(router),
+        resource <- Routes.served_resources(config) do
+      {Routes.key(config, resource), Map.get(config.ui, resource, resource)}
     end
   end
 
