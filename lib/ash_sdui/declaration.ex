@@ -11,6 +11,9 @@ defmodule AshSDUI.Declaration do
   3. **declared** entities from the inline `sdui` section or a standalone UI
      module
 
+  `ui_transitions` in the `sdui` section chooses the state machine transitions offered and
+  their placement; the chosen ones count as declared.
+
   With `intents :declared` in the `sdui` section only the declared intents stay; a
   name-only `ui_intent(:name)` keeps a lower layer's intent with its shape.
 
@@ -28,6 +31,7 @@ defmodule AshSDUI.Declaration do
   alias AshSDUI.Resource.UiIntent
   alias AshSDUI.Resource.UiNestedForm
   alias AshSDUI.Resource.UiQuery
+  alias AshSDUI.Resource.UiTransitions
   alias AshSDUI.Resource.View, as: ViewEntity
 
   defstruct [
@@ -114,6 +118,7 @@ defmodule AshSDUI.Declaration do
       :derived
     )
     |> apply_recipes(resource, @builtin_recipes ++ recipes)
+    |> apply_transitions(module, resource)
     |> merge_layer(declared(module), :declared)
     |> keep_intents(Spark.Dsl.Extension.get_opt(module, [:sdui], :intents, :all))
     |> fill_defaults()
@@ -183,18 +188,44 @@ defmodule AshSDUI.Declaration do
     end)
   end
 
+  defp apply_transitions(declaration, module, resource) do
+    case module |> sdui_entities() |> Enum.filter(&is_struct(&1, UiTransitions)) |> List.last() do
+      nil ->
+        declaration
+
+      choice ->
+        all = resource |> AshSDUI.Recipe.StateMachine.transitions() |> Enum.map(& &1.action)
+        offered = (choice.only || all) -- choice.except
+
+        set =
+          Enum.reject([placement: choice.placement, style: choice.style], &is_nil(elem(&1, 1)))
+
+        intents =
+          Enum.flat_map(declaration.intents, fn intent ->
+            cond do
+              intent.name not in all -> [intent]
+              intent.name in offered -> [intent |> struct(set) |> stamp(:declared)]
+              true -> []
+            end
+          end)
+
+        %{declaration | intents: intents}
+    end
+  end
+
   defp keep_intents(declaration, :all), do: declaration
 
   defp keep_intents(declaration, :declared),
     do: %{declaration | intents: Enum.filter(declaration.intents, &(&1.source == :declared))}
 
+  defp sdui_entities(module) do
+    Spark.Dsl.Extension.get_entities(module, [:sdui]) || []
+  rescue
+    _ -> []
+  end
+
   defp declared(module) do
-    entities =
-      try do
-        Spark.Dsl.Extension.get_entities(module, [:sdui]) || []
-      rescue
-        _ -> []
-      end
+    entities = sdui_entities(module)
 
     %{
       fields: Enum.filter(entities, &is_struct(&1, UiField)),

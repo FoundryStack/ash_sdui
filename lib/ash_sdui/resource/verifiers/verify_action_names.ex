@@ -9,6 +9,7 @@ defmodule AshSDUI.Resource.Verifiers.VerifyActionNames do
         %AshSDUI.Resource.UiIntent{target: {:ash_action, action}} when is_atom(action) -> [action]
         %AshSDUI.Resource.UiIntent{name: name, target: nil} when is_atom(name) -> [name]
         %AshSDUI.Resource.UiBulkAction{action: action} -> [action]
+        %AshSDUI.Resource.UiTransitions{only: only, except: except} -> List.wrap(only) ++ except
         _other -> []
       end)
 

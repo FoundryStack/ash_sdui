@@ -361,6 +361,23 @@ defmodule AshSDUI.Resource do
     ]
   }
 
+  @ui_transitions %Spark.Dsl.Entity{
+    name: :ui_transitions,
+    describe: """
+    Which state machine transitions the screen offers and where. Without it every
+    transition is a row intent (`AshSDUI.Recipe.StateMachine`). The chosen transitions
+    count as declared, so they stay under `intents :declared`.
+    """,
+    examples: ["ui_transitions only: [:submit, :approve], placement: :toolbar"],
+    target: AshSDUI.Resource.UiTransitions,
+    schema: [
+      only: [type: {:list, :atom}, doc: "Transitions offered; all when omitted"],
+      except: [type: {:list, :atom}, default: [], doc: "Transitions not offered"],
+      placement: [type: :atom, doc: "Placement of the transition intents"],
+      style: [type: :atom, doc: "Style of the transition intents"]
+    ]
+  }
+
   @sdui %Spark.Dsl.Section{
     name: :sdui,
     describe: "SDUI component registration and UI metadata",
@@ -398,7 +415,8 @@ defmodule AshSDUI.Resource do
       @ui_field,
       @ui_nested_form,
       @ui_binding,
-      @ui_query
+      @ui_query,
+      @ui_transitions
     ]
   }
 

@@ -280,3 +280,16 @@ defmodule AshSDUI.Resource.UiBulkAction do
           __spark_metadata__: any
         }
 end
+
+defmodule AshSDUI.Resource.UiTransitions do
+  @moduledoc false
+  defstruct [:only, :placement, :style, except: [], __spark_metadata__: nil]
+
+  @type t :: %__MODULE__{
+          only: [atom] | nil,
+          except: [atom],
+          placement: atom | nil,
+          style: atom | nil,
+          __spark_metadata__: any
+        }
+end

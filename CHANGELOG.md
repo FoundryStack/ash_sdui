@@ -16,6 +16,9 @@
 
 ### Added
 
+- `ui_transitions only:, except:, placement:, style:` in the `sdui` section: the
+  state machine transitions a screen offers and where; they count as declared,
+  so a declared document keeps them under `intents :declared`.
 - `intents :declared` in the `sdui` section: a declared UI module shows only the
   intents it declares; a name-only `ui_intent(:name)` keeps a derived or recipe
   intent with its shape. The default `:all` keeps the merge.
