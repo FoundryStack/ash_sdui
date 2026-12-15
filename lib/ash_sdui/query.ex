@@ -8,6 +8,10 @@ defmodule AshSDUI.Query do
 
   A `limit` from params is capped at `config :ash_sdui, :max_query_limit`
   (default 100).
+
+  A tree (`put_tree/2`, from `view :index, tree: [parent: :parent_id]`) reads the
+  roots and the children of the expanded rows (`expanded` param, comma-separated
+  ids) while the list is not searched or filtered; a search or filter reads flat.
   """
 
   alias AshSDUI.Runtime.Normalize
@@ -26,6 +30,8 @@ defmodule AshSDUI.Query do
     limit: nil,
     offset: nil,
     source: nil,
+    tree: nil,
+    expanded: [],
     scope: []
   ]
 
@@ -46,6 +52,8 @@ defmodule AshSDUI.Query do
           limit: pos_integer | nil,
           offset: non_neg_integer | nil,
           source: term,
+          tree: %{parent: atom, expanded: :roots | :all} | nil,
+          expanded: [String.t()],
           scope: keyword
         }
 
@@ -75,6 +83,7 @@ defmodule AshSDUI.Query do
         |> normalize_integer(Map.get(schema, :default_limit))
         |> cap_limit(),
       offset: normalize_integer(Map.get(params, "offset") || Map.get(params, :offset), nil),
+      expanded: normalize_ids(Map.get(params, "expanded") || Map.get(params, :expanded)),
       source: schema
     }
   end
@@ -103,10 +112,48 @@ defmodule AshSDUI.Query do
   def put_scope(nil, scope), do: %__MODULE__{scope: scope}
   def put_scope(%__MODULE__{} = query, scope), do: %{query | scope: scope}
 
-  defp keep_scope(%__MODULE__{} = updated, %__MODULE__{scope: scope}),
-    do: %{updated | scope: scope}
+  defp keep_scope(%__MODULE__{} = updated, %__MODULE__{scope: scope, tree: tree}),
+    do: %{updated | scope: scope, tree: tree}
 
   defp keep_scope(updated, _query), do: updated
+
+  @doc """
+  Makes the list a tree by `parent` (`[parent: attr, expanded: :roots | :all]`), building a
+  bare query from `params` when there is none. `nil` leaves the query as it is.
+  """
+  @spec put_tree(t | nil, keyword | nil, map) :: t | nil
+  def put_tree(query, tree, params \\ %{})
+  def put_tree(query, nil, _params), do: query
+
+  def put_tree(nil, tree, params) do
+    params = Normalize.mapify(params)
+    query = %__MODULE__{params: params, expanded: normalize_ids(Map.get(params, "expanded"))}
+    put_tree(query, tree, params)
+  end
+
+  def put_tree(%__MODULE__{} = query, tree, _params) do
+    parent = Keyword.fetch!(tree, :parent)
+    %{query | tree: %{parent: parent, expanded: Keyword.get(tree, :expanded, :roots)}}
+  end
+
+  @doc "True when the list reads level by level: a `:roots` tree, not searched or filtered."
+  @spec by_level?(t | nil) :: boolean
+  def by_level?(%__MODULE__{tree: %{expanded: :roots}} = query),
+    do: query.search in [nil, ""] and map_size(query.filters) == 0
+
+  def by_level?(_query), do: false
+
+  @doc "Returns the query with row `id` expanded or collapsed."
+  @spec toggle_expanded(t, String.t()) :: t
+  def toggle_expanded(%__MODULE__{expanded: expanded} = query, id) do
+    expanded = if id in expanded, do: List.delete(expanded, id), else: expanded ++ [id]
+
+    %{
+      query
+      | expanded: expanded,
+        params: Map.put(query.params, "expanded", Enum.join(expanded, ","))
+    }
+  end
 
   @doc "Converts query state into Ash read options."
   @spec to_ash_opts(t | nil, keyword) :: keyword
@@ -131,7 +178,11 @@ defmodule AshSDUI.Query do
     |> Normalize.maybe_put_map("offset", query.offset)
     |> Normalize.maybe_put_map("sort", sort_query_param(query.sort))
     |> Normalize.maybe_put_map("filters", stringify_keys(query.filters))
+    |> Normalize.maybe_put_map("expanded", expanded_param(query.expanded))
   end
+
+  defp expanded_param([]), do: nil
+  defp expanded_param(ids), do: Enum.join(ids, ",")
 
   @doc "Merges query params into a path while preserving unrelated params."
   @spec merge_path(String.t(), t | nil, map | nil) :: String.t()
@@ -167,14 +218,11 @@ defmodule AshSDUI.Query do
     }
   end
 
-  defp ash_filter(%__MODULE__{search: nil, filters: filters, scope: scope})
-       when map_size(filters) == 0 and scope in [nil, []],
-       do: nil
-
   # `scope` is a fixed filter set by the caller (for example a parent layer's
   # relationship keys). It is not user input and is never dropped.
   defp ash_filter(%__MODULE__{} = query) do
     (query.scope || [])
+    |> Enum.concat(level_filter(query))
     |> maybe_add_search(query.search, query.search_fields)
     |> Enum.concat(
       Enum.flat_map(query.filters, fn {field, value} ->
@@ -186,6 +234,24 @@ defmodule AshSDUI.Query do
       filters -> filters
     end
   end
+
+  defp level_filter(query) do
+    if by_level?(query) do
+      parent = query.tree.parent
+
+      case query.expanded do
+        [] -> [{parent, [is_nil: true]}]
+        ids -> [[or: [[{parent, [is_nil: true]}], [{parent, [in: ids]}]]]]
+      end
+    else
+      []
+    end
+  end
+
+  defp normalize_ids(nil), do: []
+  defp normalize_ids(ids) when is_binary(ids), do: String.split(ids, ",", trim: true)
+  defp normalize_ids(ids) when is_list(ids), do: Enum.map(ids, &to_string/1)
+  defp normalize_ids(_ids), do: []
 
   defp maybe_add_search(filters, nil, _fields), do: filters
   defp maybe_add_search(filters, "", _fields), do: filters

@@ -55,6 +55,19 @@ defmodule AshSDUI.Resource do
       grid: [
         type: {:or, [:atom, :keyword_list]},
         doc: "Grid rendered by `recipe: :grid`: `AshSDUI.Grid` options, or a module using it"
+      ],
+      tree: [
+        type: :keyword_list,
+        keys: [
+          parent: [type: :atom, required: true, doc: "Attribute holding the parent's id"],
+          expanded: [
+            type: {:in, [:roots, :all]},
+            default: :roots,
+            doc:
+              "`:roots` reads the roots and the children of expanded rows (ids in the URL); `:all` reads every row"
+          ]
+        ],
+        doc: "Draws the list as a tree by a parent reference: indent, expand and collapse"
       ]
     ],
     transform: {AshSDUI.Resource.View, :transform, []}

@@ -16,6 +16,9 @@
 
 ### Added
 
+- View option `tree: [parent:, expanded: :roots | :all]`: a list drawn as a tree
+  with indented rows and a toggle per parent; expanded rows live in the URL
+  (`?expanded=`), and a search or filter reads flat.
 - `ui_transitions only:, except:, placement:, style:` in the `sdui` section: the
   state machine transitions a screen offers and where; they count as declared,
   so a declared document keeps them under `intents :declared`.

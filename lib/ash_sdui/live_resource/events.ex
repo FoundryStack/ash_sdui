@@ -88,6 +88,11 @@ defmodule AshSDUI.LiveResource.Events do
      QueryPatch.patch_query(socket, Query.update(query, :paginate, %{"offset" => offset}))}
   end
 
+  def handle(_owner, "tree_toggle", %{"id" => id}, socket) do
+    query = socket.assigns.ash_sdui_view.state.query
+    {:noreply, QueryPatch.patch_query(socket, Query.toggle_expanded(query, id))}
+  end
+
   def handle(_owner, "reset_query", _params, socket) do
     query = socket.assigns.ash_sdui_view.state.query
     {:noreply, QueryPatch.patch_query(socket, Query.update(query, :reset, %{}))}

@@ -250,7 +250,10 @@ defmodule AshSDUI.View do
     query_schema = resolve_query_schema(ui, view_meta, opts)
 
     query =
-      params |> Query.from_params(query_schema) |> Query.put_scope(Keyword.get(opts, :scope))
+      params
+      |> Query.from_params(query_schema)
+      |> Query.put_scope(Keyword.get(opts, :scope))
+      |> Query.put_tree(view_meta && view_meta.tree, params)
 
     fields =
       ui

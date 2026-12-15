@@ -246,3 +246,9 @@ msgstr ""
 
 msgid "There are no screens in this section yet."
 msgstr ""
+
+msgid "Collapse"
+msgstr ""
+
+msgid "Expand"
+msgstr ""

@@ -252,3 +252,9 @@ msgstr "Ресурсы"
 
 msgid "There are no screens in this section yet."
 msgstr "В этом разделе пока нет экранов."
+
+msgid "Collapse"
+msgstr "Свернуть"
+
+msgid "Expand"
+msgstr "Развернуть"

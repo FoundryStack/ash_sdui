@@ -100,6 +100,30 @@ defmodule AshSDUIDaisyUI.SemanticTest do
     assert output =~ "btn-ghost"
   end
 
+  test "a tree list draws children under the parent with an indent and a toggle" do
+    query =
+      %{}
+      |> AshSDUI.Query.from_params(%{name: :default})
+      |> AshSDUI.Query.put_tree(parent: :parent_id)
+      |> Map.put(:expanded, ["1"])
+
+    output =
+      html(
+        Semantic.RecordList.render(%{
+          records: [
+            %{id: "2", title: "Child", parent_id: "1"},
+            %{id: "1", title: "Root", parent_id: nil}
+          ],
+          fields: [%{name: :title, label: "Title"}],
+          state: %AshSDUI.View.State{query: query}
+        })
+      )
+
+    assert output =~ ~r/data-depth="0".*Root.*data-depth="1".*Child/s
+    assert output =~ ~s(aria-expanded="true")
+    assert output =~ "padding-left: 1.25rem"
+  end
+
   test "an empty record list renders the kit empty state" do
     output =
       html(

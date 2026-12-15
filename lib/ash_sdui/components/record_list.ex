@@ -5,6 +5,7 @@ defmodule AshSDUI.Components.RecordList do
 
   use Phoenix.Component
   alias AshSDUI.I18n
+  alias AshSDUI.Query
   alias AshSDUI.Runtime.State
 
   def __ash_sdui_component_name__, do: "AshSDUI.RecordList@v1"
@@ -82,22 +83,24 @@ defmodule AshSDUI.Components.RecordList do
               </tr>
             </thead>
             <tbody>
-              <%= for record <- @records do %>
-                <tr>
-                  <%= for field <- @fields do %>
+              <%= for row <- rows(@records, @query) do %>
+                <tr data-depth={row.depth}>
+                  <%= for {field, index} <- Enum.with_index(@fields) do %>
                     <td>
-                      <AshSDUI.Components.FieldValue.render
-                        subject={record}
-                        field={field}
-                        bindings={@bindings}
-                      />
+                      <.tree_cell row={row} first?={index == 0}>
+                        <AshSDUI.Components.FieldValue.render
+                          subject={row.record}
+                          field={field}
+                          bindings={@bindings}
+                        />
+                      </.tree_cell>
                     </td>
                   <% end %>
                   <td :if={@intents != []} class="text-right">
                     <AshSDUI.Components.IntentBar.render
                       ui={@ui}
                       view={@view}
-                      subject={record}
+                      subject={row.record}
                       intents={@intents}
                       bindings={@bindings}
                       state={@state}
@@ -120,6 +123,107 @@ defmodule AshSDUI.Components.RecordList do
     </div>
     """
   end
+
+  @type row :: %{
+          record: struct,
+          depth: non_neg_integer,
+          tree?: boolean,
+          toggle: :expanded | :collapsed | nil
+        }
+
+  @doc """
+  The rows of a list in display order. Without a tree every record is a row of depth 0. A
+  tree (`view :index, tree: [...]`) puts children under their parent with a depth; read level
+  by level, a row offers a toggle when it has children, and rows whose parent is not shown
+  are left out. A searched or filtered tree is flat.
+  """
+  @spec rows([struct], Query.t() | nil) :: [row]
+  def rows(records, %Query{tree: %{parent: parent}} = query) do
+    if query.tree.expanded == :all or Query.by_level?(query),
+      do: tree_rows(records, parent, query),
+      else: flat_rows(records)
+  end
+
+  def rows(records, _query), do: flat_rows(records)
+
+  defp flat_rows(records),
+    do: Enum.map(records, &%{record: &1, depth: 0, tree?: false, toggle: nil})
+
+  defp tree_rows(records, parent, query) do
+    by_level? = Query.by_level?(query)
+    ids = MapSet.new(records, &record_id/1)
+    children = Enum.group_by(records, &(&1 |> Map.get(parent) |> id_string()))
+
+    roots =
+      Enum.filter(records, fn record ->
+        parent_id = record |> Map.get(parent) |> id_string()
+        is_nil(parent_id) or (not by_level? and not MapSet.member?(ids, parent_id))
+      end)
+
+    walk(roots, 0, children, by_level?, query.expanded)
+  end
+
+  defp walk(records, depth, children, by_level?, expanded) do
+    Enum.flat_map(records, fn record ->
+      id = record_id(record)
+      kids = Map.get(children, id, [])
+      open? = not by_level? or id in expanded
+
+      toggle =
+        cond do
+          not by_level? -> nil
+          open? -> :expanded
+          kids != [] or children?(record) -> :collapsed
+          true -> nil
+        end
+
+      row = %{record: record, depth: depth, tree?: true, toggle: toggle}
+      if open?, do: [row | walk(kids, depth + 1, children, by_level?, expanded)], else: [row]
+    end)
+  end
+
+  defp record_id(record), do: record |> Map.get(primary_key(record)) |> id_string()
+
+  defp primary_key(%module{}) do
+    if Ash.Resource.Info.resource?(module),
+      do: module |> Ash.Resource.Info.primary_key() |> List.first(),
+      else: :id
+  end
+
+  defp primary_key(_record), do: :id
+
+  defp children?(record), do: (Map.get(record, :__metadata__) || %{})[:ash_sdui_children?] == true
+
+  defp id_string(nil), do: nil
+  defp id_string(id), do: to_string(id)
+
+  attr(:row, :map, required: true)
+  attr(:first?, :boolean, default: true)
+  slot(:inner_block, required: true)
+
+  @doc "A list cell; the first cell of a tree row carries the indent and the expand toggle."
+  def tree_cell(%{first?: true, row: %{tree?: true}} = assigns) do
+    ~H"""
+    <div class="flex items-center gap-1" style={"padding-left: #{@row.depth * 1.25}rem"}>
+      <button
+        :if={@row.toggle}
+        type="button"
+        phx-click="tree_toggle"
+        phx-value-id={record_id(@row.record)}
+        aria-expanded={to_string(@row.toggle == :expanded)}
+        aria-label={if(@row.toggle == :expanded, do: I18n.t("Collapse"), else: I18n.t("Expand"))}
+        data-action="tree.toggle"
+        class="btn btn-ghost btn-xs"
+      >
+        {if @row.toggle == :expanded, do: "▾", else: "▸"}
+      </button>
+      <span :if={is_nil(@row.toggle)} class="inline-block w-6"></span>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  def tree_cell(assigns), do: ~H"{render_slot(@inner_block)}"
 
   attr(:query, :any, required: true)
   attr(:filter_fields, :list, required: true)

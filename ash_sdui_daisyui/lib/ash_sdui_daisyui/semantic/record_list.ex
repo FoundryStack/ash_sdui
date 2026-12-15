@@ -75,15 +75,17 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
               </tr>
             </thead>
             <tbody>
-              <tr :for={record <- @records}>
-                <td :for={field <- @fields}>
-                  <FieldValue.render subject={record} field={field} bindings={@bindings} />
+              <tr :for={row <- CoreList.rows(@records, @query)} data-depth={row.depth}>
+                <td :for={{field, index} <- Enum.with_index(@fields)}>
+                  <CoreList.tree_cell row={row} first?={index == 0}>
+                    <FieldValue.render subject={row.record} field={field} bindings={@bindings} />
+                  </CoreList.tree_cell>
                 </td>
                 <td :if={@intents != []} class="text-right">
                   <IntentBar.render
                     ui={@ui}
                     view={@view}
-                    subject={record}
+                    subject={row.record}
                     intents={@intents}
                     bindings={@bindings}
                     state={@state}

@@ -72,8 +72,11 @@ defmodule AshSDUI.Binding.Loader do
         |> apply_query(query)
 
       case Ash.read(resource_query, ash_opts) do
-        {:ok, records} -> {:ok, unwrap_many(records)}
-        {:error, reason} -> {:error, reason}
+        {:ok, records} ->
+          {:ok, records |> unwrap_many() |> mark_children(resource, query, ash_opts)}
+
+        {:error, reason} ->
+          {:error, reason}
       end
     else
       id = (context.record && Map.get(context.record, :id)) || context.record_id
@@ -172,6 +175,39 @@ defmodule AshSDUI.Binding.Loader do
       page -> Ash.Query.page(query, page)
     end
   end
+
+  # A tree read level by level marks each row with whether it has children, in one read.
+  defp mark_children(records, resource, query, ash_opts) do
+    if Query.by_level?(query) and records != [] do
+      parent = query.tree.parent
+      [key] = Ash.Resource.Info.primary_key(resource)
+      ids = Enum.map(records, &Map.get(&1, key))
+
+      parents =
+        resource
+        |> Ash.Query.do_filter([{parent, [in: ids]}])
+        |> scope(query.scope)
+        |> Ash.Query.select([parent])
+        |> Ash.read(ash_opts)
+        |> case do
+          {:ok, children} ->
+            children |> unwrap_many() |> MapSet.new(&to_string(Map.get(&1, parent)))
+
+          {:error, _reason} ->
+            nil
+        end
+
+      Enum.map(records, fn record ->
+        children? = is_nil(parents) or MapSet.member?(parents, to_string(Map.get(record, key)))
+        Ash.Resource.put_metadata(record, :ash_sdui_children?, children?)
+      end)
+    else
+      records
+    end
+  end
+
+  defp scope(ash_query, scope) when scope in [nil, []], do: ash_query
+  defp scope(ash_query, scope), do: Ash.Query.do_filter(ash_query, scope)
 
   defp unwrap_many(%{results: results}) when is_list(results), do: results
   defp unwrap_many(records), do: records
