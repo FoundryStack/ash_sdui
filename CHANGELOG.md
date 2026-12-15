@@ -13,6 +13,10 @@
 
 ### Added
 
+- `ash_sdui_routes ..., screens: %{Resource => [path:, title:, area:, key:]}`:
+  screen metadata as data over what is derived. Menu sections are areas
+  (default: the domain); `AshSDUI.Routes.conflicts/1` reports keys and paths
+  claimed twice, `AshSDUI.Paths` refuses them and `AshSDUI.ScreenTest` tests them.
 - Derived screens (`docs/explanation/derived_screens.md`). With no UI module,
   AshSDUI derives fields, query, views, intents, pickers, and nested forms from
   Ash introspection (FR-DS-1, FR-DS-3..FR-DS-7).

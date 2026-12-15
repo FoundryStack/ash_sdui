@@ -28,6 +28,12 @@ defmodule AshSDUI.Routes do
     * `:except` - resources that get no screens, also not as child layers
     * `:ui` - map of resource to UI module whose declared metadata overrides
       the derived declaration
+    * `:screens` - map of resource to screen metadata that overrides what is derived:
+      `path:` (the URL segment under the scope, default the plural resource name),
+      `title:` (the menu item and list title, default the index view title or the plural
+      resource name), `area:` (the menu section, default the resource's domain), and `key:`
+      (a stable name for docs and tests, default the path). Keys and paths must be unique
+      within one call (`conflicts/1`).
     * `:presentation` - how the layer stack renders: `:stack` (default),
       `:panes`, `:drawer`, `:miller`, or `:panorama`
     * `:presentations` - map of resource to presentation, chosen by the top layer
@@ -53,6 +59,39 @@ defmodule AshSDUI.Routes do
   @spec slug(module) :: String.t()
   def slug(resource) do
     resource |> Module.split() |> List.last() |> Macro.underscore() |> Derive.pluralize()
+  end
+
+  @doc "Returns the URL segment of a resource in a route config: its `screens:` `path:` or `slug/1`."
+  @spec slug(map, module) :: String.t()
+  def slug(config, resource), do: screen(config, resource, :path) || slug(resource)
+
+  @doc "Returns the collection path of a resource in a route config: `\"/admin/blog_posts\"`."
+  @spec collection_path(map, module) :: String.t()
+  def collection_path(config, resource), do: join(config.base, slug(config, resource))
+
+  @doc "Returns the screen key of a resource in a route config: its `screens:` `key:` or its path."
+  @spec key(map, module) :: String.t()
+  def key(config, resource), do: screen(config, resource, :key) || slug(config, resource)
+
+  @doc "Returns one `screens:` value of a resource (`:path`, `:title`, `:area`, `:key`), or `nil`."
+  @spec screen(map, module, atom) :: term
+  def screen(config, resource, key) do
+    config |> Map.get(:screens, %{}) |> Map.get(resource, %{}) |> Map.get(key)
+  end
+
+  @doc """
+  Returns the screen keys and paths that more than one served resource claims, as
+  `[{:key | :path, value, [resource]}]`. `AshSDUI.Paths` refuses to compile with any, and
+  `AshSDUI.ScreenTest` generates a test that fails on them.
+  """
+  @spec conflicts(map) :: [{:key | :path, String.t(), [module]}]
+  def conflicts(config) do
+    served = served_resources(config)
+
+    for {kind, fun} <- [key: &key/2, path: &slug/2],
+        {value, [_, _ | _] = resources} <- Enum.group_by(served, &fun.(config, &1)) do
+      {kind, value, resources}
+    end
   end
 
   @doc "Returns the default base path of a resource's screens: `\"/blog_posts\"`."
@@ -83,7 +122,7 @@ defmodule AshSDUI.Routes do
   @doc "Finds the served resource whose slug is `slug`."
   @spec resolve(map, String.t() | nil) :: {:ok, module} | :error
   def resolve(config, slug) when is_binary(slug) do
-    case Enum.find(served_resources(config), &(slug(&1) == slug)) do
+    case Enum.find(served_resources(config), &(slug(config, &1) == slug)) do
       nil -> :error
       resource -> {:ok, resource}
     end
@@ -111,7 +150,7 @@ defmodule AshSDUI.Routes do
 
       for {resource, mode, live_view} <- Keyword.get(opts, :live, []) do
         Phoenix.LiveView.Router.live(
-          AshSDUI.Routes.screen_path("/" <> AshSDUI.Routes.slug(resource), mode),
+          AshSDUI.Routes.screen_path("/" <> AshSDUI.Routes.slug(config, resource), mode),
           live_view,
           mode
         )
@@ -121,7 +160,17 @@ defmodule AshSDUI.Routes do
     end
   end
 
-  @shell_keys [:live, :except, :ui, :components, :flows, :presentation, :presentations, :layout]
+  @shell_keys [
+    :live,
+    :except,
+    :ui,
+    :screens,
+    :components,
+    :flows,
+    :presentation,
+    :presentations,
+    :layout
+  ]
 
   @doc false
   def __config__(sources, opts, base) do
@@ -129,6 +178,7 @@ defmodule AshSDUI.Routes do
       sources: List.wrap(sources),
       except: List.wrap(Keyword.get(opts, :except, [])),
       ui: Map.new(Keyword.get(opts, :ui, %{})),
+      screens: opts |> Keyword.get(:screens, %{}) |> Map.new(&screen_entry/1),
       components: Keyword.get(opts, :components, []),
       flows: Keyword.get(opts, :flows, []),
       presentation: Keyword.get(opts, :presentation, :stack),
@@ -137,6 +187,26 @@ defmodule AshSDUI.Routes do
       base: base,
       opts: Keyword.drop(opts, @shell_keys)
     }
+  end
+
+  defp screen_entry({resource, meta}) do
+    meta = Map.new(meta)
+
+    case Map.fetch(meta, :path) do
+      {:ok, path} ->
+        segment = String.trim(path, "/")
+
+        if segment == "" or String.contains?(segment, "/") or String.starts_with?(segment, "_") do
+          raise ArgumentError,
+                "screens: path #{inspect(path)} of #{inspect(resource)} must be one URL segment " <>
+                  "that does not start with \"_\""
+        end
+
+        {resource, Map.put(meta, :path, segment)}
+
+      :error ->
+        {resource, meta}
+    end
   end
 
   @doc false

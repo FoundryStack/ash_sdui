@@ -27,6 +27,13 @@ defmodule AshSDUI.ScreenTest do
       @ash_sdui_screen_router Keyword.fetch!(opts, :router)
       @ash_sdui_screen_session Keyword.get(opts, :session, %{})
 
+      test "derived screen keys and paths are unique" do
+        for config <- AshSDUI.Paths.configs(@ash_sdui_screen_router) do
+          assert AshSDUI.Routes.conflicts(config) == [],
+                 AshSDUI.Paths.describe_conflicts(AshSDUI.Routes.conflicts(config))
+        end
+      end
+
       for path <- AshSDUI.ScreenTest.screens(@ash_sdui_screen_router) do
         @ash_sdui_screen_path path
 
@@ -55,7 +62,7 @@ defmodule AshSDUI.ScreenTest do
         Derive.action_of_type(resource, :read),
         mode <- [:index, :new],
         mode == :index or (forms? and Derive.action_of_type(resource, :create) != nil) do
-      Routes.screen_path(Routes.join(config.base, Routes.slug(resource)), mode)
+      Routes.screen_path(Routes.collection_path(config, resource), mode)
     end
   end
 

@@ -75,15 +75,34 @@ defmodule AshSDUI.Paths do
     router
     |> configs()
     |> Enum.flat_map(fn config ->
+      refuse_conflicts!(config)
       served = Routes.served_resources(config)
       Enum.flat_map(served, &resource_helpers(config, served, &1))
     end)
     |> Enum.uniq_by(fn {name, _kind, _path, _extra} -> name end)
   end
 
+  defp refuse_conflicts!(config) do
+    case Routes.conflicts(config) do
+      [] ->
+        :ok
+
+      conflicts ->
+        raise ArgumentError,
+              "ash_sdui_routes under #{inspect(config.base)}: " <> describe_conflicts(conflicts)
+    end
+  end
+
+  @doc false
+  def describe_conflicts(conflicts) do
+    Enum.map_join(conflicts, "; ", fn {kind, value, resources} ->
+      "screen #{kind} #{inspect(value)} is claimed by #{Enum.map_join(resources, ", ", &inspect/1)}"
+    end)
+  end
+
   defp resource_helpers(config, served, resource) do
     singular = Derive.singular(resource)
-    collection = Routes.join(config.base, Routes.slug(resource))
+    collection = Routes.collection_path(config, resource)
     record = collection <> "/:id"
 
     [

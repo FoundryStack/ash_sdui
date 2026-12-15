@@ -373,7 +373,7 @@ defmodule AshSDUI.Shell do
         variant_resolvers: pick_resolvers(layer)
       ]
 
-    Keyword.merge(config.opts, shell_opts)
+    config.opts |> Keyword.merge(shell_opts) |> Keyword.merge(title_overrides(config, layer))
   end
 
   defp scope_value(%Layer{scope: {destination, source}}, parent) when not is_nil(parent),
@@ -388,7 +388,8 @@ defmodule AshSDUI.Shell do
       show: nil,
       edit: nil,
       root: config.base,
-      served: Routes.served_resources(config)
+      served: Routes.served_resources(config),
+      collections: collections(config)
     }
   end
 
@@ -401,9 +402,31 @@ defmodule AshSDUI.Shell do
       show: layer.record_path,
       edit: layer.record_path && layer.record_path <> "/edit",
       root: config.base,
-      served: Routes.served_resources(config)
+      served: Routes.served_resources(config),
+      collections: collections(config)
     }
   end
+
+  defp collections(config) do
+    config
+    |> Routes.served_resources()
+    |> Map.new(&{&1, Routes.collection_path(config, &1)})
+  end
+
+  # A screen title from `screens:` names the resource's lists.
+  defp title_overrides(config, %Layer{resource: resource, mode: mode})
+       when mode in [:index, :pick] do
+    case Routes.screen(config, resource, :title) do
+      nil ->
+        []
+
+      title ->
+        overrides = config.opts |> Keyword.get(:recipe_overrides, %{}) |> Map.new()
+        [recipe_overrides: Map.put(overrides, :title, title)]
+    end
+  end
+
+  defp title_overrides(_config, _layer), do: []
 
   # A pick layer lists candidates with one row intent: pick this record.
   defp pick_resolvers(%Layer{mode: :pick}) do

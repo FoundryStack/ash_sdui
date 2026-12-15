@@ -482,8 +482,14 @@ defmodule AshSDUI.View do
       )
 
     case child do
-      nil -> paths.root <> "/" <> AshSDUI.Routes.slug(other) <> "/new?#{key}=:id"
-      relationship -> paths.show <> "/#{relationship.name}/new"
+      nil ->
+        collection =
+          get_in(paths, [:collections, other]) || paths.root <> "/" <> AshSDUI.Routes.slug(other)
+
+        collection <> "/new?#{key}=:id"
+
+      relationship ->
+        paths.show <> "/#{relationship.name}/new"
     end
   end
 

@@ -2,9 +2,11 @@ defmodule AshSDUI.Shell.Navigation do
   @moduledoc """
   Menu and breadcrumbs derived from the routes config (FR-DS-21).
 
-  There is no navigation registry: a domain is a section, a served resource is
-  an item in domain order, and an item whose read action the actor cannot run
-  (resources with `Ash.Policy.Authorizer`) is hidden.
+  There is no navigation registry: an area is a section, a served resource is
+  an item in area order, and an item whose read action the actor cannot run
+  (resources with `Ash.Policy.Authorizer`) is hidden. A resource's area is its
+  domain unless `screens:` names another; its label is the `screens:` title, else
+  the index view title, else the plural resource name.
   """
 
   alias AshSDUI.Declaration
@@ -12,8 +14,8 @@ defmodule AshSDUI.Shell.Navigation do
   alias AshSDUI.Routes
   alias AshSDUI.Shell.Layer
 
-  @type item :: %{resource: module, label: String.t(), path: String.t()}
-  @type section :: %{title: String.t(), domain: module | nil, items: [item]}
+  @type item :: %{resource: module, key: String.t(), label: String.t(), path: String.t()}
+  @type section :: %{title: String.t(), area: term, domain: module | nil, items: [item]}
 
   @doc "Returns menu sections for `config`, filtered for the actor in `context`."
   @spec menu(map, map) :: [section]
@@ -25,12 +27,13 @@ defmodule AshSDUI.Shell.Navigation do
     config
     |> Routes.served_resources()
     |> Enum.filter(keep?)
-    |> Enum.group_by(&Ash.Resource.Info.domain/1)
-    |> Enum.sort_by(fn {domain, _} -> domain_index(config, domain) end)
-    |> Enum.map(fn {domain, resources} ->
+    |> Enum.group_by(&area(config, &1))
+    |> Enum.sort_by(fn {area, _} -> area_index(config, area) end)
+    |> Enum.map(fn {area, resources} ->
       %{
-        title: domain_title(domain),
-        domain: domain,
+        title: area_title(area),
+        area: area,
+        domain: if(domain?(area), do: area),
         items: Enum.map(resources, &item(config, &1))
       }
     end)
@@ -47,17 +50,25 @@ defmodule AshSDUI.Shell.Navigation do
   def collection_label(config, resource) do
     ui = Map.get(config.ui, resource, resource)
 
-    case Declaration.get(Declaration.for_module(ui), :views, :index) do
-      %{title: title} when is_binary(title) -> title
-      _ -> Derive.pluralize(Derive.resource_name(resource))
+    with nil <- Routes.screen(config, resource, :title) do
+      case Declaration.get(Declaration.for_module(ui), :views, :index) do
+        %{title: title} when is_binary(title) -> title
+        _ -> Derive.pluralize(Derive.resource_name(resource))
+      end
     end
   end
+
+  @doc "Returns the menu area of a resource: its `screens:` area, else its domain."
+  @spec area(map, module) :: term
+  def area(config, resource),
+    do: Routes.screen(config, resource, :area) || Ash.Resource.Info.domain(resource)
 
   defp item(config, resource) do
     %{
       resource: resource,
+      key: Routes.key(config, resource),
       label: collection_label(config, resource),
-      path: Routes.join(config.base, Routes.slug(resource))
+      path: Routes.collection_path(config, resource)
     }
   end
 
@@ -70,7 +81,20 @@ defmodule AshSDUI.Shell.Navigation do
   defp crumb_label(%Layer{resource: resource}),
     do: Derive.pluralize(Derive.resource_name(resource))
 
-  defp domain_title(nil), do: "Resources"
+  defp area_title(nil), do: "Resources"
+  defp area_title(area) when is_binary(area), do: area
+
+  defp area_title(area) when is_atom(area) do
+    if domain?(area), do: domain_title(area), else: area |> to_string() |> Derive.humanize()
+  end
+
+  defp domain?(area) when is_atom(area) and not is_nil(area) do
+    match?({:module, _}, Code.ensure_compiled(area)) and Spark.Dsl.is?(area, Ash.Domain)
+  rescue
+    _ -> false
+  end
+
+  defp domain?(_area), do: false
 
   defp domain_title(domain) do
     description =
@@ -87,8 +111,18 @@ defmodule AshSDUI.Shell.Navigation do
     end
   end
 
-  defp domain_index(config, domain) do
-    Enum.find_index(config.sources, &(&1 == domain)) || length(config.sources)
+  # Domain areas in source order; other areas after them, in first-seen order of the served
+  # resources.
+  defp area_index(config, area) do
+    case Enum.find_index(config.sources, &(&1 == area)) do
+      nil ->
+        resources = Routes.served_resources(config)
+        index = Enum.find_index(resources, &(area(config, &1) == area)) || 0
+        length(config.sources) + index
+
+      index ->
+        index
+    end
   end
 
   defp readable?(resource, context) do

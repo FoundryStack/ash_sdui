@@ -34,7 +34,7 @@ defmodule AshSDUI.Shell.Path do
   def parse(config, ["_flow", name, step]) do
     with {:ok, flow} <- find_flow(config, name),
          {:ok, step} <- AshSDUI.Flow.step(flow, step) do
-      root = Routes.join(config.base, Routes.slug(step.resource))
+      root = Routes.collection_path(config, step.resource)
 
       {:ok,
        [
@@ -183,7 +183,7 @@ defmodule AshSDUI.Shell.Path do
           mode: :show,
           via: relationship.name,
           path: path,
-          collection_path: Routes.join(config.base, Routes.slug(relationship.destination)),
+          collection_path: Routes.collection_path(config, relationship.destination),
           record_path: path
         }
 

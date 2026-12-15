@@ -153,6 +153,9 @@ over its parent.
   from the domain's description or its humanized name), resource = item, in
   domain order. Items whose read action the actor cannot run (`Ash.can?` on
   resources with `Ash.Policy.Authorizer`) are hidden.
+- `screens: %{Resource => [path: "files", title: "Files", area: :documents, key: "files"]}`
+  on `ash_sdui_routes` overrides the derived path segment, list and menu title,
+  menu area (default: the domain) and screen key (default: the path).
 - `AshSDUI.Shell.Navigation.breadcrumbs(layers)`: one crumb per layer.
 - `use AshSDUI.Paths, router: MyAppWeb.Router`: compile-time path helpers for
   every served resource (`orders_path/0`, `order_path/1`, `new_order_path/0`,
@@ -323,6 +326,7 @@ merged entity records its provenance in `source` (`:derived`,
 | FR-DS-26 | Declared flows: `AshSDUI.Flow` with steps as data, path `/_flow/<name>/<step>`. Saving a step patches to the next step with carried values. |
 | FR-DS-27 | Registered components: `components: [{Resource, mode, {Mod, :fun}}]` or `[{:name, {Mod, :fun}}]` renders a function component as a layer inside the shell (`/_name`). |
 | FR-DS-28 | Benchmark test reports processes, mounts, layers loaded and reused, and rendered bytes per navigation step. |
+| FR-DS-29 | Screen metadata: path, title, area and key come from the resource and its domain; `screens: %{Resource => [path:, title:, area:, key:]}` overrides them as data. The shell, menu, docs, path helpers and generated tests follow the override. Two served resources on one key or path are refused (`AshSDUI.Routes.conflicts/1`). |
 
 Deferred, recorded so they are not mistaken for done:
 
