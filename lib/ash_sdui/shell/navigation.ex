@@ -7,6 +7,9 @@ defmodule AshSDUI.Shell.Navigation do
   (resources with `Ash.Policy.Authorizer`) is hidden. A resource's area is its
   domain unless `screens:` names another; its label is the `screens:` title, else
   the index view title, else the plural resource name.
+
+  Areas are data too (`areas:` and `area_state:` of `ash_sdui_routes/2`): their order,
+  title and description, and a state per actor - shown, hidden or locked with a note.
   """
 
   alias AshSDUI.Declaration
@@ -15,28 +18,135 @@ defmodule AshSDUI.Shell.Navigation do
   alias AshSDUI.Shell.Layer
 
   @type item :: %{resource: module, key: String.t(), label: String.t(), path: String.t()}
-  @type section :: %{title: String.t(), area: term, domain: module | nil, items: [item]}
+  @type state :: :ok | :hidden | {:locked, String.t()}
+  @type section :: %{
+          title: String.t(),
+          area: term,
+          key: String.t(),
+          path: String.t(),
+          description: String.t() | nil,
+          domain: module | nil,
+          state: :ok | {:locked, String.t()},
+          items: [item]
+        }
 
-  @doc "Returns menu sections for `config`, filtered for the actor in `context`."
+  @doc """
+  Returns menu sections for `config`, filtered for the actor in `context`: unreadable items
+  are dropped, `:area_state` hides areas or locks them (a locked section has no items).
+  """
   @spec menu(map, map) :: [section]
-  def menu(config, context), do: sections(config, &readable?(&1, context))
+  def menu(config, context) do
+    config
+    |> sections(&readable?(&1, context))
+    |> Enum.flat_map(fn section ->
+      case area_state(config, section.area, context) do
+        :ok -> [section]
+        :hidden -> []
+        {:locked, _note} = locked -> [%{section | state: locked, items: []}]
+      end
+    end)
+  end
 
-  @doc "Returns every section of `config` with every served resource, unfiltered."
+  @doc """
+  Returns every section of `config`: areas listed in `areas:` (even without screens), then
+  the areas of the served resources that `keep?` keeps, unfiltered by `:area_state`.
+  """
   @spec sections(map, (module -> boolean)) :: [section]
   def sections(config, keep? \\ fn _resource -> true end) do
+    grouped =
+      config
+      |> Routes.served_resources()
+      |> Enum.filter(keep?)
+      |> Enum.group_by(&area(config, &1))
+
     config
-    |> Routes.served_resources()
-    |> Enum.filter(keep?)
-    |> Enum.group_by(&area(config, &1))
-    |> Enum.sort_by(fn {area, _} -> area_index(config, area) end)
-    |> Enum.map(fn {area, resources} ->
-      %{
-        title: area_title(area),
-        area: area,
-        domain: if(domain?(area), do: area),
-        items: Enum.map(resources, &item(config, &1))
-      }
-    end)
+    |> areas()
+    |> Enum.filter(&(declared?(config, &1) or Map.has_key?(grouped, &1)))
+    |> Enum.map(&section(config, &1, Map.get(grouped, &1, [])))
+  end
+
+  @doc "Returns every area of `config` in menu order: listed areas, then derived ones."
+  @spec areas(map) :: [term]
+  def areas(config) do
+    derived =
+      config
+      |> Routes.served_resources()
+      |> Enum.map(&area(config, &1))
+      |> Enum.uniq()
+      |> Enum.sort_by(&area_index(config, &1))
+
+    Enum.uniq(Enum.map(Map.get(config, :areas, []), &elem(&1, 0)) ++ derived)
+  end
+
+  @doc "Finds the area whose key is `key`."
+  @spec find_area(map, String.t()) :: {:ok, term} | :error
+  def find_area(config, key) do
+    case Enum.find(areas(config), &(area_key(&1) == key)) do
+      nil -> :error
+      area -> {:ok, area}
+    end
+  end
+
+  @doc "Returns the URL key of an area: a domain's underscored name, an atom or a string."
+  @spec area_key(term) :: String.t()
+  def area_key(area) when is_binary(area), do: area
+
+  def area_key(area) when is_atom(area) and not is_nil(area) do
+    if domain?(area),
+      do: area |> Module.split() |> List.last() |> Macro.underscore(),
+      else: Atom.to_string(area)
+  end
+
+  def area_key(_area), do: "resources"
+
+  @doc "Returns the path of an area's page: `/BASE/_area/KEY`."
+  @spec area_path(map, term) :: String.t()
+  def area_path(config, area), do: Routes.join(config.base, "_area/" <> area_key(area))
+
+  @doc "Returns the title of an area: its `areas:` title, a domain's description or name."
+  @spec area_title(map, term) :: String.t()
+  def area_title(config, area), do: area_meta(config, area, :title) || area_title(area)
+
+  @doc """
+  Returns the state of an area for `context` from the `:area_state` function: `:ok`,
+  `:hidden` or `{:locked, note}`. Without the option every area is `:ok`.
+  """
+  @spec area_state(map, term, map) :: state
+  def area_state(config, area, context) do
+    case Map.get(config, :area_state) do
+      {module, function} ->
+        case apply(module, function, [area, context]) do
+          {:locked, note} -> {:locked, to_string(note)}
+          :hidden -> :hidden
+          _ok -> :ok
+        end
+
+      nil ->
+        :ok
+    end
+  end
+
+  defp section(config, area, resources) do
+    %{
+      title: area_title(config, area),
+      area: area,
+      key: area_key(area),
+      path: area_path(config, area),
+      description: area_meta(config, area, :description),
+      domain: if(domain?(area), do: area),
+      state: :ok,
+      items: Enum.map(resources, &item(config, &1))
+    }
+  end
+
+  defp declared?(config, area),
+    do: Enum.any?(Map.get(config, :areas, []), &(elem(&1, 0) == area))
+
+  defp area_meta(config, area, key) do
+    case List.keyfind(Map.get(config, :areas, []), area, 0) do
+      {_area, meta} -> Map.get(meta, key)
+      nil -> nil
+    end
   end
 
   @doc "Returns `%{label, path}` for every layer of a stack."
@@ -111,8 +221,8 @@ defmodule AshSDUI.Shell.Navigation do
     end
   end
 
-  # Domain areas in source order; other areas after them, in first-seen order of the served
-  # resources.
+  # Derived areas: domains in source order, other areas after them in first-seen order of the
+  # served resources.
   defp area_index(config, area) do
     case Enum.find_index(config.sources, &(&1 == area)) do
       nil ->

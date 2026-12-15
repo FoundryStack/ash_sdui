@@ -1,11 +1,11 @@
 defmodule AshSDUI.Shell.Layer do
   @moduledoc """
   One layer of the shell's stack: a view of one resource, a registered
-  component, or a step of a declared flow.
+  component, a step of a declared flow, or the page of a menu area.
 
   Layers are parsed from the URL by `AshSDUI.Shell.Path` and are plain data:
 
-    * `kind` - `:resource`, `:component`, or `:flow`
+    * `kind` - `:resource`, `:component`, `:flow`, or `:area` (with `area`)
     * `resource`, `mode` (`:index`, `:show`, `:new`, `:edit`, `:pick`), `id`
     * `via` - the to-one relationship of the parent layer this record comes from
     * `scope` - `{destination_attribute, source_attribute}`: the parent
@@ -30,11 +30,12 @@ defmodule AshSDUI.Shell.Layer do
             component: nil,
             flow: nil,
             step: nil,
+            area: nil,
             title: nil,
             assigns: nil
 
   @type t :: %__MODULE__{
-          kind: :resource | :component | :flow,
+          kind: :resource | :component | :flow | :area,
           resource: module | nil,
           mode: :index | :show | :new | :edit | :pick | nil,
           id: String.t() | nil,
@@ -47,6 +48,7 @@ defmodule AshSDUI.Shell.Layer do
           component: {module, atom} | nil,
           flow: AshSDUI.Flow.t() | nil,
           step: atom | nil,
+          area: term,
           title: String.t() | nil,
           assigns: map | nil
         }

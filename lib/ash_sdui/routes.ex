@@ -34,6 +34,15 @@ defmodule AshSDUI.Routes do
       resource name), `area:` (the menu section, default the resource's domain), and `key:`
       (a stable name for docs and tests, default the path). Keys and paths must be unique
       within one call (`conflicts/1`).
+    * `:areas` - menu areas as data, in menu order: `[{area, [title:, description:]}]`, where
+      `area` is a domain module, an atom, or a string (`areas: [sales: [title: "Sales"]]`).
+      A listed area is a menu section even with no screens (its page shows an empty state);
+      areas not listed follow, domains first. Every area has a page at `/_area/KEY`.
+    * `:area_state` - `{module, function}` called as `function(area, context)` for every area
+      on each mount and navigation. It returns `:ok`, `:hidden` (no section, its paths are not
+      found) or `{:locked, note}` (a muted section with `note`; the area page and every screen
+      of the area show the area's title, description and note instead of the screen, and no
+      data is read).
     * `:presentation` - how the layer stack renders: `:stack` (default),
       `:panes`, `:drawer`, `:miller`, or `:panorama`
     * `:presentations` - map of resource to presentation, chosen by the top layer
@@ -165,6 +174,8 @@ defmodule AshSDUI.Routes do
     :except,
     :ui,
     :screens,
+    :areas,
+    :area_state,
     :components,
     :flows,
     :presentation,
@@ -179,6 +190,8 @@ defmodule AshSDUI.Routes do
       except: List.wrap(Keyword.get(opts, :except, [])),
       ui: Map.new(Keyword.get(opts, :ui, %{})),
       screens: opts |> Keyword.get(:screens, %{}) |> Map.new(&screen_entry/1),
+      areas: opts |> Keyword.get(:areas, []) |> Enum.map(&area_entry/1),
+      area_state: Keyword.get(opts, :area_state),
       components: Keyword.get(opts, :components, []),
       flows: Keyword.get(opts, :flows, []),
       presentation: Keyword.get(opts, :presentation, :stack),
@@ -208,6 +221,9 @@ defmodule AshSDUI.Routes do
         {resource, meta}
     end
   end
+
+  defp area_entry({area, meta}), do: {area, Map.new(meta)}
+  defp area_entry(area), do: {area, %{}}
 
   @doc false
   def __live_module__(config) do

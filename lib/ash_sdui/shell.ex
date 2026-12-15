@@ -107,6 +107,7 @@ defmodule AshSDUI.Shell do
        ash_sdui_top: nil,
        ash_sdui_breadcrumbs: [],
        ash_sdui_menu: Navigation.menu(config, context),
+       ash_sdui_shell_context: context,
        ash_sdui_presentation: config.presentation,
        ash_sdui_pending_pick: nil,
        ash_sdui_last_navigation: nil,
@@ -121,6 +122,7 @@ defmodule AshSDUI.Shell do
 
     case Path.parse(config, segments) do
       {:ok, layers} ->
+        layers = gate_areas(config, layers, socket.assigns.ash_sdui_shell_context, segments)
         query = Map.delete(params, "ash_sdui_path")
         {:noreply, socket |> navigate(owner, layers, query) |> assign(:ash_sdui_uri, uri)}
 
@@ -172,6 +174,29 @@ defmodule AshSDUI.Shell do
   end
 
   ## Navigation
+
+  # An area's state is checked on the server at every navigation: a hidden area's paths are
+  # not found, and a locked area's screens are replaced by its page before anything loads.
+  defp gate_areas(config, layers, context, segments) do
+    layers
+    |> Enum.map(&layer_area(config, &1))
+    |> Enum.reject(&(&1 == :none))
+    |> Enum.uniq()
+    |> Enum.reduce_while(layers, fn area, layers ->
+      case Navigation.area_state(config, area, context) do
+        :ok -> {:cont, layers}
+        :hidden -> raise NotFoundError, path: "/" <> Enum.join(segments, "/")
+        {:locked, _note} -> {:halt, [Path.area_layer(config, area)]}
+      end
+    end)
+  end
+
+  defp layer_area(_config, %Layer{kind: :area, area: area}), do: area
+
+  defp layer_area(config, %Layer{resource: resource}) when not is_nil(resource),
+    do: Navigation.area(config, resource)
+
+  defp layer_area(_config, _layer), do: :none
 
   defp navigate(socket, owner, targets, query) do
     previous = socket.assigns.ash_sdui_layers ++ List.wrap(snapshot_top(socket))
@@ -250,7 +275,8 @@ defmodule AshSDUI.Shell do
     end
   end
 
-  defp refresh_top(socket, _owner, %Layer{kind: :component}, _query), do: socket
+  defp refresh_top(socket, _owner, %Layer{kind: kind}, _query) when kind in [:component, :area],
+    do: socket
 
   defp refresh_top(socket, owner, %Layer{}, query) do
     params = Map.merge(socket.assigns.ash_sdui_params || %{}, query)
@@ -293,8 +319,9 @@ defmodule AshSDUI.Shell do
     end
   end
 
-  defp load_layer(_owner, %Layer{kind: :component} = layer, _parent, _query, socket),
-    do: {:ok, assign(socket, :page_title, layer.title), layer}
+  defp load_layer(_owner, %Layer{kind: kind} = layer, _parent, _query, socket)
+       when kind in [:component, :area],
+       do: {:ok, assign(socket, :page_title, layer.title), layer}
 
   defp load_layer(owner, %Layer{} = layer, parent, query, socket) do
     config = socket.assigns.ash_sdui_shell
@@ -483,20 +510,21 @@ defmodule AshSDUI.Shell do
     case Map.get(assigns.ash_sdui_shell, :layout) do
       {module, function} ->
         inner = [%{__slot__: :inner_block, inner_block: fn _changed, _arg -> body(assigns) end}]
-        apply(module, function, [assigns |> assign(:inner_block, inner) |> menu_off()])
+        apply(module, function, [assign(assigns, :inner_block, inner)])
 
       nil ->
         body(assigns)
     end
   end
 
-  defp menu_off(assigns), do: assign(assigns, :ash_sdui_menu, [])
-
+  # With `layout:` the application draws the menu from `@ash_sdui_menu`; the shell draws none.
   defp body(assigns) do
-    assigns = if Map.get(assigns.ash_sdui_shell, :layout), do: menu_off(assigns), else: assigns
-
     assigns =
       assigns
+      |> assign(
+        :own_menu,
+        if(Map.get(assigns.ash_sdui_shell, :layout), do: [], else: assigns.ash_sdui_menu)
+      )
       |> assign(
         :ancestors,
         Enum.map(assigns.ash_sdui_layers, &layer_assigns(&1, assigns.ash_sdui_shell))
@@ -505,9 +533,12 @@ defmodule AshSDUI.Shell do
 
     ~H"""
     <div class="ash-sdui-shell flex gap-6">
-      <nav :if={@ash_sdui_menu != []} class="ash-sdui-menu w-56 shrink-0 space-y-4">
-        <div :for={section <- @ash_sdui_menu}>
-          <h2 class="text-xs font-semibold uppercase opacity-60">{section.title}</h2>
+      <nav :if={@own_menu != []} class="ash-sdui-menu w-56 shrink-0 space-y-4">
+        <div :for={section <- @own_menu} class={section.state != :ok && "opacity-50"}>
+          <h2 class="text-xs font-semibold uppercase opacity-60">
+            <.link patch={section.path}>{section.title}</.link>
+          </h2>
+          <p :if={locked_note(section.state)} class="text-xs">{locked_note(section.state)}</p>
           <ul class="menu">
             <li :for={item <- section.items}><.link patch={item.path}>{item.label}</.link></li>
           </ul>
@@ -539,6 +570,9 @@ defmodule AshSDUI.Shell do
     """
   end
 
+  defp locked_note({:locked, note}), do: note
+  defp locked_note(_state), do: nil
+
   defp children(assigns) do
     case assigns.ash_sdui_top do
       %Layer{} = top ->
@@ -560,6 +594,32 @@ defmodule AshSDUI.Shell do
   @doc false
   def render_layer(%Layer{kind: :component, component: {module, function}} = layer, assigns),
     do: apply(module, function, [Map.put(assigns, :layer, layer)])
+
+  def render_layer(%Layer{kind: :area, area: area} = layer, assigns) do
+    section =
+      Enum.find(assigns.ash_sdui_menu, &(&1.area == area)) ||
+        %{state: :ok, items: [], description: nil}
+
+    assigns =
+      assigns
+      |> Map.put(:layer, layer)
+      |> Map.put(:section, section)
+      |> Map.put(:note, locked_note(section.state))
+
+    ~H"""
+    <section class="ash-sdui-area space-y-2" data-area={@layer.path}>
+      <h1 class="text-xl font-semibold">{@layer.title}</h1>
+      <p :if={@note} class="badge badge-ghost">{@note}</p>
+      <p :if={@section.description} class="opacity-70">{@section.description}</p>
+      <p :if={is_nil(@note) and @section.items == []} class="opacity-60">
+        There are no screens in this section yet.
+      </p>
+      <ul :if={@section.items != []} class="menu">
+        <li :for={item <- @section.items}><.link patch={item.path}>{item.label}</.link></li>
+      </ul>
+    </section>
+    """
+  end
 
   def render_layer(%Layer{resource: resource, mode: mode} = layer, assigns) do
     components = Map.get(assigns.ash_sdui_shell, :components, [])

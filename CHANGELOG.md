@@ -16,6 +16,11 @@
 
 ### Added
 
+- `ash_sdui_routes ..., areas: [...], area_state: {mod, fun}`: menu areas as data
+  (order, title, description, empty areas) and a state per actor (`:ok`,
+  `:hidden`, `{:locked, note}`); every area has a page at `/_area/KEY`, and a
+  locked area's screens show it instead. A `layout:` function now receives the
+  menu in `@ash_sdui_menu`; sections carry `key`, `path`, `description` and `state`.
 - Compile-time verifiers: `ui_field` names a field or action argument; an action
   button has a policy that may apply to it (`AshSDUI.Policies`,
   `config :ash_sdui, require_policies: true` for resources without an

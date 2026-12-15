@@ -15,6 +15,7 @@ defmodule AshSDUI.Shell.Path do
   | `…/ID/customer` | `:show` of a to-one relationship |
   | `…/edit/product` | `:pick` for a `belongs_to` the form accepts |
   | `/_name` | a registered component |
+  | `/_area/KEY` | the page of a menu area |
   | `/_flow/NAME/STEP` | a step of a declared flow |
 
   Everything here is pure: the same config and segments give the same layers.
@@ -54,6 +55,13 @@ defmodule AshSDUI.Shell.Path do
     end
   end
 
+  def parse(config, ["_area", key]) do
+    case AshSDUI.Shell.Navigation.find_area(config, key) do
+      {:ok, area} -> {:ok, [area_layer(config, area)]}
+      :error -> {:error, :not_found}
+    end
+  end
+
   def parse(config, ["_" <> name]) do
     case Enum.find(Map.get(config, :components, []), &match?({^name, _}, stringify_component(&1))) do
       {component_name, component} ->
@@ -81,6 +89,17 @@ defmodule AshSDUI.Shell.Path do
       :error ->
         {:error, :not_found}
     end
+  end
+
+  @doc "Returns the layer of an area's page."
+  @spec area_layer(map, term) :: Layer.t()
+  def area_layer(config, area) do
+    %Layer{
+      kind: :area,
+      area: area,
+      path: AshSDUI.Shell.Navigation.area_path(config, area),
+      title: AshSDUI.Shell.Navigation.area_title(config, area)
+    }
   end
 
   @doc "Returns the path one layer up: the parent layer, or the top layer's collection."
