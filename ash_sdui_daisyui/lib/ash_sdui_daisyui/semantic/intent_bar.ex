@@ -34,6 +34,7 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
         state={@state}
         bindings={@bindings}
         override={Map.get(@overrides, intent.name, %{})}
+        data_action={AshSDUI.Intent.data_action(intent.name, @ui)}
       />
     </div>
     """
@@ -55,7 +56,10 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
       assign(assigns,
         label: label,
         loading?: presentation.loading?,
-        attrs: attrs(presentation, intent, subject, override, label)
+        attrs:
+          presentation
+          |> attrs(intent, subject, override, label)
+          |> stable(assigns.data_action, presentation)
       )
 
     ~H"""
@@ -80,6 +84,17 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
   end
 
   defp attrs(_presentation, _intent, _subject, _override, _label), do: nil
+
+  # The same stable attributes as the core bar: tests and analytics find a control by
+  # `data-action`, and a disabled one says why.
+  defp stable(nil, _data_action, _presentation), do: nil
+
+  defp stable(attrs, data_action, presentation) do
+    Map.merge(attrs, %{
+      "data-action": data_action,
+      "data-disabled-reason": presentation.reason
+    })
+  end
 
   defp behavior(%{kind: :link} = presentation, intent, _subject, _override, _label) do
     target_key =
@@ -112,7 +127,8 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
       "phx-value-intent": intent_value,
       "phx-value-id": override[:id] || (subject && Map.get(subject, :id)),
       "phx-disable-with": CoreIntentBar.loading_text(intent, label),
-      "data-confirm": presentation.confirm,
+      # An action intent asks in its dialog, as in the core bar.
+      "data-confirm": !match?({:ash_action, _}, Map.get(intent, :target)) && presentation.confirm,
       disabled: !presentation.enabled?
     }
   end

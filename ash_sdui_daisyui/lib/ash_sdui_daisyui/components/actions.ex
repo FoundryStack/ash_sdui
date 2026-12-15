@@ -16,7 +16,7 @@ defmodule AshSDUIDaisyUI.Components.Actions do
 
     ~H"""
     <%= if item_kind(@target_item) == :link do %>
-      <.item_link item={@target_item} class={@classes}>
+      <.item_link item={@target_item} class={@classes} rest={Map.drop(@rest, [:navigate, :patch])}>
         <.body slot={@inner_block} text={@text} nodes={@nodes} />
       </.item_link>
     <% else %>

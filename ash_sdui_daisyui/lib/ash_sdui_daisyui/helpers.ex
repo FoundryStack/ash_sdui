@@ -151,6 +151,7 @@ defmodule AshSDUIDaisyUI.Helpers do
   """
   attr(:item, :map, required: true)
   attr(:class, :any, default: nil)
+  attr(:rest, :map, default: %{}, doc: "Extra attributes of a link, such as `data-action`")
   slot(:inner_block)
 
   def item_link(assigns) do
@@ -159,7 +160,7 @@ defmodule AshSDUIDaisyUI.Helpers do
     ~H"""
     <%= case @kind do %>
       <% :link -> %>
-        <.link navigate={@item[:navigate]} patch={@item[:patch]} href={@item[:href]} class={@class}>
+        <.link navigate={@item[:navigate]} patch={@item[:patch]} href={@item[:href]} class={@class} {@rest}>
           {render_slot(@inner_block)}
         </.link>
       <% :event -> %>

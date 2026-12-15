@@ -181,6 +181,24 @@ defmodule AshSDUIDaisyUI.SemanticTest do
     assert output =~ ~s(phx-value-id="7")
   end
 
+  test "intent bar controls carry data-action and the disabled reason, links too" do
+    output =
+      html(
+        Semantic.IntentBar.render(%{
+          ui: Article,
+          intents: [
+            %{name: :publish, label: "Publish", target: {:event, "publish"}},
+            %{name: :open, label: "Open", target: {:patch, "/articles/7"}}
+          ],
+          subject: %Article{id: "7"}
+        })
+      )
+
+    assert output =~ ~r/<button[^>]*data-action="sdui:publish"/
+    assert output =~ ~r/<a[^>]*data-action="sdui:open"/
+    assert output =~ ~r/<a[^>]*aria-disabled="false"/
+  end
+
   test "record form renders fieldsets and widget inputs" do
     form = Phoenix.Component.to_form(%{"title" => "Hi", "body" => "Long", "kind" => "b"})
 

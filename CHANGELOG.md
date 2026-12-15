@@ -16,6 +16,9 @@
 
 ### Added
 
+- ash_sdui_daisyui: IntentBar controls carry `data-action` and
+  `data-disabled-reason` like the core bar, link buttons keep their extra
+  attributes, and an action intent asks in its dialog, not by `data-confirm`.
 - `ui_section` and `ui_tab`: card and form fields in titled sections, card
   tabs in `?tab=`, and a `related:` tab listing a relationship's rows with the
   screen intents it names.
