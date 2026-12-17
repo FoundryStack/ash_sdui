@@ -15,6 +15,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordForm do
   def render(assigns) do
     assigns =
       defaults(assigns,
+        id: nil,
         fields: nil,
         nested_forms: [],
         change_event: "validate",
@@ -31,7 +32,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordForm do
       assign(assigns, fields: fields, groups: AshSDUI.Sections.form_groups(assigns[:ui], fields))
 
     ~H"""
-    <form phx-change={@change_event} phx-submit={@submit_event} class={["space-y-5", @class]} data-testid="record-form">
+    <form id={@id} phx-change={@change_event} phx-submit={@submit_event} class={["space-y-5", @class]} data-testid="record-form">
       <div :for={group <- @groups} class="space-y-5" data-section={group.name}>
         <h2 :if={group.label} class="text-lg font-semibold">{group.label}</h2>
         <DataInput.fieldset :for={field <- group.fields} legend={legend(field)}>
