@@ -69,7 +69,12 @@ defmodule AshSDUIDaisyUI.Components.DataInput do
     ~H"""
     <fieldset class={@classes} {@rest}>
       <legend :if={part?(@legend)} class="fieldset-legend"><.body {@legend} /></legend>
-      <.body slot={@inner_block} text={@text} nodes={@nodes} />
+      <%!-- Keep slot change tracking here so a form-only update reaches its inputs. --%>
+      <%= if @inner_block == [] do %>
+        <.body slot={[]} text={@text} nodes={@nodes} />
+      <% else %>
+        {render_slot(@inner_block)}
+      <% end %>
       <p :if={part?(@hint)} class="label"><.body {@hint} /></p>
     </fieldset>
     """

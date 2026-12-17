@@ -7,6 +7,8 @@
 - Shell forms have a stable LiveView recovery id scoped to the route, tenant
   and actor. An explicit host id still wins. Recovery runs form validation,
   never an automatic submission.
+- Fieldsets keep the LiveView slot change metadata so validated inputs
+  reach the browser even when the field definitions stay the same.
 - The daisyUI renderer forwards the form id, and passes the resolved Phoenix
   input and class to custom field components just like the core renderer.
 

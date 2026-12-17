@@ -199,6 +199,34 @@ defmodule AshSDUIDaisyUI.SemanticTest do
     assert output =~ ~r/<a[^>]*aria-disabled="false"/
   end
 
+  test "validated values reach the browser when only the form changed" do
+    alias Phoenix.LiveView.{Diff, Socket}
+    socket = %Socket{assigns: %{__changed__: %{}}, private: %{live_temp: %{}}}
+
+    assigns = %{
+      form: Phoenix.Component.to_form(%{"title" => ""}),
+      ui: Article,
+      action: :create,
+      fields: [%{name: :title, label: "Title", required: true}]
+    }
+
+    {_, prints, components} =
+      Diff.render(
+        socket,
+        Semantic.RecordForm.render(assigns),
+        Diff.new_fingerprints(),
+        Diff.new_components()
+      )
+
+    updated =
+      assigns
+      |> Map.put(:__changed__, %{form: assigns.form})
+      |> Map.put(:form, Phoenix.Component.to_form(%{"title" => "Recovered"}))
+
+    {patch, _, _} = Diff.render(socket, Semantic.RecordForm.render(updated), prints, components)
+    assert Phoenix.json_library().encode!(patch) =~ "Recovered"
+  end
+
   defmodule CustomField do
     use Phoenix.Component
 
