@@ -261,3 +261,15 @@ msgstr "Развернуть"
 
 msgid "Show archived"
 msgstr "Показать помеченные"
+
+msgid "Move up"
+msgstr "Выше"
+
+msgid "Move down"
+msgstr "Ниже"
+
+msgid "Order saved"
+msgstr "Порядок сохранён"
+
+msgid "This row cannot be moved there"
+msgstr "Эту строку нельзя переместить туда"

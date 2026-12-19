@@ -124,6 +124,26 @@ defmodule AshSDUIDaisyUI.SemanticTest do
     assert output =~ "padding-left: 1.25rem"
   end
 
+  # FR-DS-44
+  test "a reorderable list draws move controls on movable rows only" do
+    output =
+      html(
+        Semantic.RecordList.render(%{
+          records: [
+            %{id: "1", title: "A"},
+            %{id: "2", title: "B"},
+            %{id: "9", title: "Z", final: true}
+          ],
+          fields: [%{name: :title, label: "Title"}],
+          view: %AshSDUI.View{assigns: %{reorder: %{action: :reorder, fixed: :final}}}
+        })
+      )
+
+    assert [_, _] = Regex.scan(~r/data-action="reorder.up"/, output)
+    assert output =~ ~s(data-fixed="9")
+    refute output =~ ~s(phx-value-id="9")
+  end
+
   test "a list with archived rows shown mutes them and draws the toggle pressed" do
     query =
       AshSDUI.Query.from_params(%{"archived" => "true"}, %{

@@ -79,6 +79,7 @@ defmodule AshSDUI.Components.RecordList do
                     <% end %>
                   </th>
                 <% end %>
+                <th :if={@reorder}></th>
                 <th :if={@intents != []}></th>
               </tr>
             </thead>
@@ -100,6 +101,9 @@ defmodule AshSDUI.Components.RecordList do
                       </.tree_cell>
                     </td>
                   <% end %>
+                  <td :if={@reorder}>
+                    <.reorder_cell record={row.record} reorder={@reorder} />
+                  </td>
                   <td :if={@intents != []} class="text-right">
                     <AshSDUI.Components.IntentBar.render
                       ui={@ui}
@@ -236,6 +240,56 @@ defmodule AshSDUI.Components.RecordList do
   end
 
   def tree_cell(assigns), do: ~H"{render_slot(@inner_block)}"
+
+  @doc """
+  The move-control state of a list (FR-DS-44): the view's `reorder:` with the first and last
+  movable row of the page, or nil when the view has none or the actor may not reorder.
+  """
+  def reorder(%{assigns: %{reorder: %{} = reorder}}, records) do
+    movable = for record <- records, not fixed?(record, reorder), do: record_id(record)
+    Map.merge(reorder, %{first: List.first(movable), last: List.last(movable)})
+  end
+
+  def reorder(_view, _records), do: nil
+
+  attr(:record, :any, required: true)
+  attr(:reorder, :map, required: true)
+
+  @doc "Move up and move down controls of a row; a fixed row keeps its place and has none."
+  def reorder_cell(assigns) do
+    assigns =
+      assign(assigns,
+        id: record_id(assigns.record),
+        fixed?: fixed?(assigns.record, assigns.reorder)
+      )
+
+    ~H"""
+    <span :if={@fixed?} data-fixed={@id}></span>
+    <span :if={!@fixed?} class="join">
+      <button
+        :for={
+          {to, edge, label, sign} <- [
+            {"up", @reorder.first, I18n.t("Move up"), "↑"},
+            {"down", @reorder.last, I18n.t("Move down"), "↓"}
+          ]
+        }
+        type="button"
+        phx-click="reorder"
+        phx-value-id={@id}
+        phx-value-to={to}
+        data-action={"reorder." <> to}
+        aria-label={label}
+        disabled={@id == edge}
+        class="btn btn-ghost btn-xs join-item"
+      >
+        {sign}
+      </button>
+    </span>
+    """
+  end
+
+  defp fixed?(record, %{fixed: fixed}) when is_atom(fixed), do: Map.get(record, fixed) == true
+  defp fixed?(_record, _reorder), do: false
 
   attr(:query, :any, required: true)
   attr(:class, :string, default: "btn btn-ghost btn-sm")
@@ -378,7 +432,8 @@ defmodule AshSDUI.Components.RecordList do
       loading?: State.pending_count(state) > 0,
       offline?: State.offline?(state),
       column_count: length(fields) + if(intents != [], do: 1, else: 0),
-      filter_fields: filter_fields(fields, query)
+      filter_fields: filter_fields(fields, query),
+      reorder: reorder(assigns[:view], assigns[:records] || [])
     }
   end
 

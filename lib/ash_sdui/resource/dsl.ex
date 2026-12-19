@@ -68,6 +68,7 @@ defmodule AshSDUI.Resource.View do
     :optimistic_lock,
     :grid,
     :tree,
+    :reorder,
     :__spark_metadata__
   ]
 
@@ -86,6 +87,7 @@ defmodule AshSDUI.Resource.View do
           optimistic_lock: atom | keyword | nil,
           grid: module | AshSDUI.Grid.t() | nil,
           tree: keyword | nil,
+          reorder: keyword | nil,
           __spark_metadata__: any
         }
 

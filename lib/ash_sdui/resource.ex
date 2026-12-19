@@ -68,6 +68,21 @@ defmodule AshSDUI.Resource do
           ]
         ],
         doc: "Draws the list as a tree by a parent reference: indent, expand and collapse"
+      ],
+      reorder: [
+        type: :keyword_list,
+        keys: [
+          action: [
+            type: :atom,
+            required: true,
+            doc: "Generic action taking `ids`: the movable rows' ids in their new order"
+          ],
+          fixed: [
+            type: :atom,
+            doc: "Boolean field; a row where it is true keeps its place and is no destination"
+          ]
+        ],
+        doc: "Move up and move down controls on list rows (FR-DS-44)"
       ]
     ],
     transform: {AshSDUI.Resource.View, :transform, []}

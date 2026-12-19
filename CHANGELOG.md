@@ -16,6 +16,8 @@
 
 ### Added
 
+- `view :index, reorder: [action:, fixed:]`: move up and move down controls on list
+  rows run a generic action with the new order; a `fixed` row keeps its place.
 - Generic Ash actions (arguments, no `accept` or `changes`) open the intent
   dialog: `AshSDUI.Form.action_fields/3` returns their arguments.
 - `config :ash_sdui, :formatter`: an application module formats card and list

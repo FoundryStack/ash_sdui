@@ -71,6 +71,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
                     {field.label}
                   <% end %>
                 </th>
+                <th :if={@reorder}></th>
                 <th :if={@intents != []}></th>
               </tr>
             </thead>
@@ -85,6 +86,9 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
                   <CoreList.tree_cell row={row} first?={index == 0}>
                     <FieldValue.render subject={row.record} field={field} bindings={@bindings} />
                   </CoreList.tree_cell>
+                </td>
+                <td :if={@reorder}>
+                  <CoreList.reorder_cell record={row.record} reorder={@reorder} />
                 </td>
                 <td :if={@intents != []} class="text-right">
                   <IntentBar.render

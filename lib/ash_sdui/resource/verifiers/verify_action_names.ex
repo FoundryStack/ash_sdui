@@ -21,6 +21,9 @@ defmodule AshSDUI.Resource.Verifiers.VerifyActionNames do
         %AshSDUI.Resource.UiQuery{archived: archived} when is_list(archived) ->
           [Keyword.fetch!(archived, :read_action)]
 
+        %AshSDUI.Resource.View{reorder: reorder} when is_list(reorder) ->
+          [Keyword.fetch!(reorder, :action)]
+
         _other ->
           []
       end)

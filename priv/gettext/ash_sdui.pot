@@ -255,3 +255,15 @@ msgstr ""
 
 msgid "Show archived"
 msgstr ""
+
+msgid "Move up"
+msgstr ""
+
+msgid "Move down"
+msgstr ""
+
+msgid "Order saved"
+msgstr ""
+
+msgid "This row cannot be moved there"
+msgstr ""

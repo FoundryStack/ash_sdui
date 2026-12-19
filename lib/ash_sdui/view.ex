@@ -289,7 +289,10 @@ defmodule AshSDUI.View do
         workflow: normalize_workflow(view_meta)
       },
       relationships: Ash.Resource.Info.relationships(resource),
-      assigns: view_assigns(view_meta, recipe_overrides, Keyword.get(opts, :assigns, %{}), query),
+      assigns:
+        view_meta
+        |> view_assigns(recipe_overrides, Keyword.get(opts, :assigns, %{}), query)
+        |> Map.put(:reorder, reorder(view_meta, resource, context)),
       refresh: normalize_refresh(view_meta),
       workflow: normalize_workflow(view_meta),
       optimistic_lock:
@@ -518,6 +521,13 @@ defmodule AshSDUI.View do
        do: Intent.app_availability(resource, action, nil, context) != :ok
 
   defp unavailable?(_intent, _resource, _context), do: false
+
+  # FR-DS-44: the list offers move controls only to an actor the policies may let reorder.
+  defp reorder(%{reorder: [_ | _] = reorder}, resource, context) do
+    if can_run?(%{action: reorder[:action]}, resource, context), do: Map.new(reorder)
+  end
+
+  defp reorder(_view_meta, _resource, _context), do: nil
 
   # Display-only availability check; Ash still authorizes the action when it runs.
   defp can_run?(%{action: nil}, _resource, _context), do: true

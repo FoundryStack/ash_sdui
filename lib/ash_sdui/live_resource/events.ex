@@ -99,6 +99,10 @@ defmodule AshSDUI.LiveResource.Events do
     {:noreply, push_patch(socket, to: (uri.path || "/") <> "?" <> URI.encode_query(params))}
   end
 
+  def handle(owner, "reorder", %{"id" => id, "to" => to}, socket) do
+    {:noreply, AshSDUI.LiveResource.Reorder.run(owner, socket, id, to)}
+  end
+
   def handle(_owner, "archived_toggle", _params, socket) do
     query = socket.assigns.ash_sdui_view.state.query
     {:noreply, QueryPatch.patch_query(socket, Query.toggle_archived(query))}
