@@ -285,7 +285,8 @@ defmodule AshSDUI.Form do
       multiple?: relationship[:multiple?] || false,
       visible_when: Map.get(field, :visible_when),
       editable_when: Map.get(field, :editable_when),
-      required_when: Map.get(field, :required_when)
+      required_when: Map.get(field, :required_when),
+      warning: Map.get(field, :warning)
     }
     |> then(&%{&1 | field_component: AshSDUI.FieldComponents.for_field(&1)})
   end

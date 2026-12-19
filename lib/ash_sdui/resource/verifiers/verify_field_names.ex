@@ -39,7 +39,15 @@ defmodule AshSDUI.Resource.Verifiers.VerifyFieldNames do
           problem <- tab_problems(entity, resource, sections),
           do: {[:ui_tab, tab], "ui_tab #{inspect(tab)} #{problem}"}
 
-    section_fields ++ tabs
+    warnings =
+      for %AshSDUI.Resource.UiField{name: name, warning: warning} <- entities,
+          warning,
+          is_nil(Ash.Resource.Info.field(resource, warning)),
+          do:
+            {[:ui_field, name],
+             "ui_field #{inspect(name)} warning: names unknown field #{inspect(warning)}"}
+
+    section_fields ++ tabs ++ warnings
   end
 
   defp tab_problems(tab, resource, sections) do

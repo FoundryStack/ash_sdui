@@ -48,6 +48,14 @@ defmodule AshSDUI.DeclarationVerifiersTest do
       assert stderr =~ "AshSDUI.VerifiersFixture.#{name}"
     end
 
+    # FR-DS-45
+    test "a ui_field warning naming no field fails" do
+      stderr =
+        compile(resource(unique(), "sdui do\n ui_field(:title, warning: :titel_warning)\n end"))
+
+      assert stderr =~ "ui_field :title warning: names unknown field :titel_warning"
+    end
+
     test "attributes and action arguments pass" do
       stderr =
         compile(resource(unique(), "sdui do\n ui_field(:title)\n ui_field(:reason)\n end"))

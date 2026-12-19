@@ -16,6 +16,8 @@
 
 ### Added
 
+- `ui_field ..., warning: :calc`: an attribute or calculation's text shows beside the
+  field on the card, in the list and in the form (a write warning, not a refusal).
 - `view :index, reorder: [action:, fixed:]`: move up and move down controls on list
   rows run a generic action with the new order; a `fixed` row keeps its place.
 - Generic Ash actions (arguments, no `accept` or `changes`) open the intent

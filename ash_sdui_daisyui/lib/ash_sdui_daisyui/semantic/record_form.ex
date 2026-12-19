@@ -36,6 +36,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordForm do
         <h2 :if={group.label} class="text-lg font-semibold">{group.label}</h2>
         <DataInput.fieldset :for={field <- group.fields} legend={legend(field)}>
           <FieldInput.render form={@form} field={field} />
+          <AshSDUI.Components.FieldValue.warning record={@form.data} field={field} />
           <p :for={error <- @form[field.name].errors} class="label text-error text-xs">
             {CoreForm.translate_error(error)}
           </p>

@@ -267,6 +267,11 @@ defmodule AshSDUI.Resource do
       ],
       format: [type: :atom, doc: "Named formatter hint"],
       empty_state: [type: :string, doc: "Fallback text when this field is blank"],
+      warning: [
+        type: :atom,
+        doc:
+          "Attribute or calculation whose text, when present, shows beside the field on the card and in the form (FR-DS-45)"
+      ],
       badge?: [
         type: :boolean,
         doc: "Whether this field prefers badge-style rendering (derived for atom attributes)"

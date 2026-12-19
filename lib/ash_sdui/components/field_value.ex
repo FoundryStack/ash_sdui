@@ -14,7 +14,7 @@ defmodule AshSDUI.Components.FieldValue do
     record = subject_for_field(assigns.subject, assigns.field, assigns.bindings)
     value = value(record, assigns.field.name)
     display = host_format(value, assigns.field, record) || format_value(value, assigns.field)
-    assigns = assign(assigns, :display_value, display)
+    assigns = assign(assigns, display_value: display, record: record)
 
     ~H"""
     <%= if Map.get(@field, :badge?, false) do %>
@@ -22,8 +22,36 @@ defmodule AshSDUI.Components.FieldValue do
     <% else %>
       <span>{@display_value}</span>
     <% end %>
+    <.warning record={@record} field={@field} />
     """
   end
+
+  attr(:record, :any, required: true)
+  attr(:field, :map, required: true)
+
+  @doc """
+  FR-DS-45: the text of the field's `warning:` attribute or calculation on `record`, beside the
+  field; nothing when the record has none. Cards and lists show it after the value, forms after
+  the input.
+  """
+  def warning(assigns) do
+    assigns = assign(assigns, :text, warning_text(assigns.record, assigns.field))
+
+    ~H"""
+    <span :if={@text} role="status" class="block text-xs text-warning" data-warning={@field.name}>
+      {@text}
+    </span>
+    """
+  end
+
+  defp warning_text(%{} = record, %{warning: warning}) when is_atom(warning) and warning != nil do
+    case Map.get(record, warning) do
+      text when is_binary(text) and text != "" -> text
+      _none -> nil
+    end
+  end
+
+  defp warning_text(_record, _field), do: nil
 
   # FR-DS-42: `config :ash_sdui, :formatter, Mod` formats every present value first;
   # `Mod.format(value, hint, %{field: field, record: record})` returns iodata, or

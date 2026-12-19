@@ -46,6 +46,7 @@ defmodule AshSDUI.View do
       :sortable?,
       :format,
       :empty_state,
+      :warning,
       :badge?,
       :binding,
       :source,
@@ -372,6 +373,7 @@ defmodule AshSDUI.View do
         sortable?: false,
         format: nil,
         empty_state: nil,
+        warning: Map.get(field, :warning),
         badge?: false,
         binding: (source && source.binding) || default_field_binding(mode),
         source: source || field,
@@ -415,6 +417,7 @@ defmodule AshSDUI.View do
         sortable?: field.sortable?,
         format: field.format,
         empty_state: field.empty_state,
+        warning: field.warning,
         badge?: field.badge?,
         binding: field.binding || default_field_binding(mode),
         source: field
@@ -580,7 +583,9 @@ defmodule AshSDUI.View do
 
   defp field_loads(resource, fields) do
     fields
-    |> Enum.map(& &1.name)
+    |> Enum.flat_map(&[&1.name, &1.warning])
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
     |> Enum.filter(fn name ->
       Ash.Resource.Info.calculation(resource, name) || Ash.Resource.Info.aggregate(resource, name)
     end)

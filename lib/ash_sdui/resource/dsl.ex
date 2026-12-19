@@ -125,6 +125,7 @@ defmodule AshSDUI.Resource.UiField do
     :sortable?,
     :format,
     :empty_state,
+    :warning,
     :badge?,
     :binding,
     :source,

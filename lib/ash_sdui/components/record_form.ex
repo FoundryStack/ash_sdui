@@ -81,6 +81,7 @@ defmodule AshSDUI.Components.RecordForm do
               data-testid="option-search"
             />
             <AshSDUI.Components.FieldInput.render form={@form} field={field} />
+            <AshSDUI.Components.FieldValue.warning record={@form.data} field={field} />
             <p
               :if={Map.get(field, :options_error)}
               class="label text-error text-xs"
