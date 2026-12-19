@@ -58,6 +58,27 @@ defmodule AshSDUI.LiveResource.ActionIntentTest do
     assert fields == %{assignee: true, status: false}
   end
 
+  # FR-DS-43: a generic action has arguments but no `accept` or `changes`.
+  test "a generic action's arguments become dialog fields" do
+    assert [%{name: :reason, required: true, input_source: :argument}] =
+             AshSDUI.Form.action_fields(Ticket, :escalate)
+  end
+
+  test "a generic action intent collects its arguments and runs", %{ticket: ticket} do
+    socket = ticket |> mount() |> intent("escalate", ticket)
+
+    assert %{fields: [%{name: :reason}]} = dialog(socket)
+
+    socket = event(socket, "intent_submit", %{"intent" => %{"reason" => ""}})
+    assert dialog(socket).form[:reason].errors != []
+    refute_received {:escalated, _}
+
+    socket = event(socket, "intent_submit", %{"intent" => %{"reason" => "urgent"}})
+    assert dialog(socket) == nil
+    assert flash(socket, :info) == "Escalate: done."
+    assert_received {:escalated, "urgent"}
+  end
+
   test "cancel closes the dialog without running the action", %{ticket: ticket} do
     socket = ticket |> mount() |> intent("close", ticket) |> event("intent_cancel", %{})
 

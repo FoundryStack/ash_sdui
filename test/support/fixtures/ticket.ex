@@ -85,6 +85,12 @@ defmodule AshSDUI.TestFixtures.Ticket do
       target: {:ash_action, :relabel}
     )
 
+    ui_intent(:escalate,
+      label: "Escalate",
+      placement: :form,
+      target: {:ash_action, :escalate}
+    )
+
     ui_intent(:ping, label: "Ping", target: {:event, "ping"})
   end
 
@@ -155,6 +161,16 @@ defmodule AshSDUI.TestFixtures.Ticket do
       argument(:assignee, :string, allow_nil?: false)
       argument(:status, :atom, constraints: [one_of: [:open, :closed]])
       change(set_attribute(:assignee, arg(:assignee)))
+    end
+
+    # FR-DS-43: a generic action - arguments, no `accept`, no `changes`.
+    action :escalate do
+      argument(:reason, :string, allow_nil?: false)
+
+      run(fn input, _context ->
+        send(self(), {:escalated, input.arguments.reason})
+        :ok
+      end)
     end
   end
 end

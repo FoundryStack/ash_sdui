@@ -340,6 +340,7 @@ merged entity records its provenance in `source` (`:derived`,
 | FR-DS-40 | Every semantic block of a derived screen resolves its component through `AshSDUI.Registry` by its built-in name: list, card, form, intent bar, runtime banner (`AshSDUI.RuntimeBanner@v1`), selection bar (`AshSDUI.SelectionBar@v1`) and intent dialog (`AshSDUI.IntentDialog@v1`). A host that registers its own module for one of these names sees it on derived screens; a layout tree (`layout: :sdui`) also draws the intent dialog. |
 | FR-DS-41 | `config :ash_sdui, :field_components, %{relationship: Mod, {:widget, w} => Mod, {:type, T} => Mod}` sets input components for the whole application. A field's own `field_component:` wins; otherwise a relationship field takes `:relationship`, then the `{:widget, w}` entry, then `{:type, T}`. Fields no entry matches keep the built-in input. |
 | FR-DS-42 | `config :ash_sdui, :formatter, Mod` formats every present card and list value first: `Mod.format(value, hint, %{field: field, record: record})` returns iodata, or `:default` for the built-in display. `hint` is the field's `ui_field ..., format:` (for example `:money`) or nil. Empty values keep the field's empty state. |
+| FR-DS-43 | A generic Ash action (`action :name`, arguments but no `accept` or `changes`) works as an `{:ash_action, name}` intent: `AshSDUI.Form.action_fields/3` returns its public arguments, and the intent dialog collects them, keeps their errors and runs the action with the view's actor and tenant. |
 
 Deferred, recorded so they are not mistaken for done:
 

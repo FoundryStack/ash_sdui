@@ -16,6 +16,8 @@
 
 ### Added
 
+- Generic Ash actions (arguments, no `accept` or `changes`) open the intent
+  dialog: `AshSDUI.Form.action_fields/3` returns their arguments.
 - `config :ash_sdui, :formatter`: an application module formats card and list
   values, with the field's `format:` hint (`:money`) as an argument.
 - `config :ash_sdui, :field_components`: application-wide form inputs by

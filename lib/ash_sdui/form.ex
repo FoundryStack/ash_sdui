@@ -750,8 +750,8 @@ defmodule AshSDUI.Form do
       not is_nil(Map.get(managed_relationships, field.name))
   end
 
-  defp accepted_fields(nil), do: MapSet.new()
-  defp accepted_fields(%{accept: accept}), do: MapSet.new(accept || [])
+  # FR-DS-43: a generic action (`type: :action`) has neither `accept` nor `changes`.
+  defp accepted_fields(action), do: MapSet.new(Map.get(action || %{}, :accept) || [])
 
   defp action_arguments(nil), do: MapSet.new()
   defp action_arguments(%{arguments: arguments}), do: MapSet.new(Enum.map(arguments, & &1.name))
@@ -762,10 +762,8 @@ defmodule AshSDUI.Form do
     Enum.find(arguments || [], &(&1.name == name))
   end
 
-  defp managed_relationships(nil), do: %{}
-
-  defp managed_relationships(%{changes: changes}) do
-    Enum.reduce(changes || [], %{}, fn
+  defp managed_relationships(action) do
+    Enum.reduce(Map.get(action || %{}, :changes) || [], %{}, fn
       %{change: {Ash.Resource.Change.ManageRelationship, opts}}, acc ->
         Map.put(acc, opts[:argument], opts[:relationship])
 
@@ -775,6 +773,7 @@ defmodule AshSDUI.Form do
   end
 
   defp managed_relationship_specs(nil), do: %{}
+  defp managed_relationship_specs(%{type: :action}), do: %{}
 
   defp managed_relationship_specs(%{changes: changes, type: type} = action) do
     Enum.reduce(changes || [], %{}, fn
