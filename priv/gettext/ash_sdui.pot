@@ -267,3 +267,9 @@ msgstr ""
 
 msgid "This row cannot be moved there"
 msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "First page"
+msgstr ""

@@ -144,6 +144,27 @@ defmodule AshSDUIDaisyUI.SemanticTest do
     refute output =~ ~s(phx-value-id="9")
   end
 
+  # FR-DS-50
+  test "a list with lines draws each record on one table row per line" do
+    output =
+      html(
+        Semantic.RecordList.render(%{
+          records: [%{id: "1", date: "Mon", debit: "D1", amount: 5, credit: "C1"}],
+          fields: [
+            %{name: :date, label: "Date"},
+            %{name: :debit, label: "Debit"},
+            %{name: :amount, label: "Sum"},
+            %{name: :credit, label: "Credit"}
+          ],
+          view: %AshSDUI.View{assigns: %{lines: [[:date, :debit, :amount], [:credit]]}}
+        })
+      )
+
+    assert [_] = Regex.scan(~r/<tr[^>]*data-line="2"/, output)
+    assert output =~ ~r/<th[^>]*colspan="3"[^>]*>\s*Credit/
+    assert output =~ ~r/<td[^>]*colspan="3"[^>]*>\s*<span>C1/
+  end
+
   test "a list with archived rows shown mutes them and draws the toggle pressed" do
     query =
       AshSDUI.Query.from_params(%{"archived" => "true"}, %{

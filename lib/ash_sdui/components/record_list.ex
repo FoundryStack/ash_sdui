@@ -59,9 +59,9 @@ defmodule AshSDUI.Components.RecordList do
         <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
           <table class="table">
             <thead>
-              <tr>
-                <%= for field <- @fields do %>
-                  <th>
+              <tr :for={{line, n} <- Enum.with_index(@lines)}>
+                <%= for {field, span} <- line do %>
+                  <th colspan={span > 1 && span}>
                     <%= if sortable?(field, @query) do %>
                       <button
                         type="button"
@@ -79,20 +79,21 @@ defmodule AshSDUI.Components.RecordList do
                     <% end %>
                   </th>
                 <% end %>
-                <th :if={@reorder}></th>
-                <th :if={@intents != []}></th>
+                <th :if={n == 0 && @reorder} rowspan={rowspan(@lines)}></th>
+                <th :if={n == 0 && @intents != []} rowspan={rowspan(@lines)}></th>
               </tr>
             </thead>
             <tbody>
-              <%= for row <- rows(@records, @query) do %>
+              <%= for {row, line, n} <- table_rows(@records, @query, @lines) do %>
                 <tr
+                  data-line={rowspan(@lines) && n + 1}
                   data-depth={row.depth}
                   data-archived={row.archived? && "true"}
                   class={row.archived? && "opacity-60"}
                 >
-                  <%= for {field, index} <- Enum.with_index(@fields) do %>
-                    <td>
-                      <.tree_cell row={row} first?={index == 0}>
+                  <%= for {{field, span}, index} <- Enum.with_index(line) do %>
+                    <td colspan={span > 1 && span}>
+                      <.tree_cell row={row} first?={n == 0 and index == 0}>
                         <AshSDUI.Components.FieldValue.render
                           subject={row.record}
                           field={field}
@@ -101,10 +102,10 @@ defmodule AshSDUI.Components.RecordList do
                       </.tree_cell>
                     </td>
                   <% end %>
-                  <td :if={@reorder}>
+                  <td :if={n == 0 && @reorder} rowspan={rowspan(@lines)}>
                     <.reorder_cell record={row.record} reorder={@reorder} />
                   </td>
-                  <td :if={@intents != []} class="text-right">
+                  <td :if={n == 0 && @intents != []} rowspan={rowspan(@lines)} class="text-right">
                     <AshSDUI.Components.IntentBar.render
                       ui={@ui}
                       view={@view}
@@ -433,9 +434,42 @@ defmodule AshSDUI.Components.RecordList do
       offline?: State.offline?(state),
       column_count: length(fields) + if(intents != [], do: 1, else: 0),
       filter_fields: filter_fields(fields, query),
+      lines: lines(assigns[:view], fields),
       reorder: reorder(assigns[:view], assigns[:records] || [])
     }
   end
+
+  @doc """
+  The table rows of one list row, each a list of `{field, colspan}`: one row of every field, or
+  one per list of names in the view's `lines:` (FR-DS-50), a shorter line's last cell spanning
+  the rest.
+  """
+  def lines(%{assigns: %{lines: [_ | _] = lines}}, fields) do
+    by_name = Map.new(fields, &{&1.name, &1})
+
+    lines =
+      for names <- lines,
+          line <- [Enum.flat_map(names, &List.wrap(by_name[&1]))],
+          line != [],
+          do: line
+
+    width = lines |> Enum.map(&length/1) |> Enum.max(fn -> 0 end)
+
+    Enum.map(lines, fn line ->
+      {head, [last]} = Enum.split(line, -1)
+      Enum.map(head, &{&1, 1}) ++ [{last, width - length(line) + 1}]
+    end)
+  end
+
+  def lines(_view, fields), do: [Enum.map(fields, &{&1, 1})]
+
+  @doc "Every table row of a list: `{row, line, n}`, one per line of each row (`lines/2`)."
+  def table_rows(records, query, lines),
+    do: for(row <- rows(records, query), {line, n} <- Enum.with_index(lines), do: {row, line, n})
+
+  @doc "The rowspan of a cell beside a row drawn on several lines; nil for one line."
+  def rowspan([_, _ | _] = lines), do: length(lines)
+  def rowspan(_lines), do: nil
 
   @doc "Offsets for the previous and next page buttons."
   def page_offsets(query) do

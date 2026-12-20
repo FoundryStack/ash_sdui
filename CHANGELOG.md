@@ -16,6 +16,14 @@
 
 ### Added
 
+- `view :name, report: [action: :generic_action, tabs:, refresh_on:, refresh_messages:, throttle:]`:
+  a report over a generic action instead of a read of the resource. The action gets the URL
+  filters (its public arguments, drawn by `Form.action_fields/3`), the active tab, the cursor,
+  the actor and the tenant, and returns `%{rows: [...], next: cursor}`; paging is by cursor.
+  Tabs show by the read right on other resources; PubSub topics of other resources re-read the
+  report on the same page, at most once per `throttle` (FR-DS-46 to FR-DS-49).
+- `view ..., lines: [[...], [...]]`: a list row drawn on several table rows, for example a
+  debit and a credit line (FR-DS-50).
 - `ui_field ..., warning: :calc`: an attribute or calculation's text shows beside the
   field on the card, in the list and in the form (a write warning, not a refusal).
 - `view :index, reorder: [action:, fixed:]`: move up and move down controls on list

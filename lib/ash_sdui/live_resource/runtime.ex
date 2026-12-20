@@ -297,6 +297,9 @@ defmodule AshSDUI.LiveResource.Runtime do
     |> Keyword.put(:params, params)
   end
 
+  defp data_assigns(%View{assigns: %{report: %{}}} = view, _bindings, _opts, params),
+    do: {:ok, AshSDUI.Report.load(view, params)}
+
   defp data_assigns(%View{mode: :index} = view, bindings, _opts, _params) do
     {:ok,
      %{records: BindingSet.primary_collection(view, bindings) || [], subject: nil, form: nil}}

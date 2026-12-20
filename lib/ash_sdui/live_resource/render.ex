@@ -271,6 +271,95 @@ defmodule AshSDUI.LiveResource.Render do
     """
   end
 
+  # A report (FR-DS-46 to FR-DS-49): the action's filters, the tabs the actor may read, the
+  # rows through the list, and cursor paging.
+  def render_report(assigns) do
+    report = assigns.ash_sdui_view.assigns.report
+    params = assigns.ash_sdui_params || %{}
+
+    assigns =
+      assigns
+      |> assign(:report, report)
+      |> assign(:filter_form, to_form(Map.take(params, report.filters), as: :filter))
+      |> assign(:cursor?, params["after"] not in [nil, ""])
+      |> assign_runtime_defaults()
+
+    ~H"""
+    <div class="space-y-6">
+      <.semantic_node
+        name="AshSDUI.RuntimeBanner@v1"
+        default={AshSDUI.Components.RuntimeBanner}
+        state={@ash_sdui_state}
+      />
+      <.form
+        :if={@report.fields != []}
+        for={@filter_form}
+        id="report-filters"
+        phx-submit="report"
+        class="flex flex-wrap items-end gap-3"
+      >
+        <fieldset :for={field <- @report.fields} class="fieldset">
+          <legend class="fieldset-legend">{field.label}</legend>
+          <AshSDUI.Components.FieldInput.render form={@filter_form} field={field} />
+        </fieldset>
+        <button type="submit" class="btn btn-primary btn-sm" data-action="report.filter">
+          {I18n.t("Apply")}
+        </button>
+      </.form>
+      <div :if={@report.tabs != []} role="tablist" class="tabs tabs-border">
+        <button
+          :for={tab <- @report.tabs}
+          type="button"
+          role="tab"
+          phx-click="report"
+          phx-value-tab={tab.name}
+          aria-selected={to_string(tab.name == @report.tab)}
+          data-action={"tab.#{tab.name}"}
+          class={["tab", tab.name == @report.tab && "tab-active"]}
+        >
+          {tab.label}
+        </button>
+      </div>
+      <div :if={@report_error} role="alert" class="alert alert-error">{@report_error}</div>
+      <.semantic_node
+        name="AshSDUI.RecordList@v1"
+        default={AshSDUI.Components.RecordList}
+        records={@records}
+        fields={@ash_sdui_view.fields}
+        ui={@ash_sdui_ui}
+        view={@ash_sdui_view}
+        bindings={%{}}
+        state={@ash_sdui_state}
+        context={@ash_sdui_context}
+        empty_title={@ash_sdui_view.assigns[:empty_state] || I18n.t("No records")}
+        empty_body={@ash_sdui_view.assigns[:empty_state_body]}
+      />
+      <div :if={@cursor? or @report_next} class="join">
+        <button
+          :if={@cursor?}
+          type="button"
+          class="btn btn-sm join-item"
+          phx-click="report"
+          phx-value-after=""
+          data-action="report.first"
+        >
+          {I18n.t("First page")}
+        </button>
+        <button
+          :if={@report_next}
+          type="button"
+          class="btn btn-sm join-item"
+          phx-click="report"
+          phx-value-after={@report_next}
+          data-action="report.next"
+        >
+          {I18n.t("Next")}
+        </button>
+      </div>
+    </div>
+    """
+  end
+
   # Sections and tabs of a card (FR-DS-39): untitled and untabbed groups, then the tab bar
   # and the active tab's groups or related rows.
   defp card_layout(assigns) do

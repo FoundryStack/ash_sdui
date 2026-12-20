@@ -99,6 +99,9 @@ defmodule AshSDUI.LiveResource.Events do
     {:noreply, push_patch(socket, to: (uri.path || "/") <> "?" <> URI.encode_query(params))}
   end
 
+  def handle(_owner, "report", params, socket),
+    do: {:noreply, AshSDUI.Report.patch(socket, params)}
+
   def handle(owner, "reorder", %{"id" => id, "to" => to}, socket) do
     {:noreply, AshSDUI.LiveResource.Reorder.run(owner, socket, id, to)}
   end

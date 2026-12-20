@@ -69,6 +69,8 @@ defmodule AshSDUI.Resource.View do
     :grid,
     :tree,
     :reorder,
+    :lines,
+    :report,
     :__spark_metadata__
   ]
 
@@ -88,6 +90,8 @@ defmodule AshSDUI.Resource.View do
           grid: module | AshSDUI.Grid.t() | nil,
           tree: keyword | nil,
           reorder: keyword | nil,
+          lines: [[atom]] | nil,
+          report: keyword | nil,
           __spark_metadata__: any
         }
 

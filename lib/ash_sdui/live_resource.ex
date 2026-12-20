@@ -133,6 +133,10 @@ defmodule AshSDUI.LiveResource do
     AshSDUI.LiveResource.Render.render_tree(assigns)
   end
 
+  def render_resource(%{ash_sdui_view: %{assigns: %{report: %{}}}} = assigns) do
+    AshSDUI.LiveResource.Render.render_report(assigns)
+  end
+
   def render_resource(%{ash_sdui_mode: mode} = assigns) when mode in [:new, :edit] do
     AshSDUI.LiveResource.Render.render_form(assigns)
   end

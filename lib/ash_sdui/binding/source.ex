@@ -130,9 +130,11 @@ defmodule AshSDUI.Binding.Source do
 
   defp build_subscription(_source, _context), do: nil
 
-  defp resolve_topic(topic, context) when is_function(topic, 1), do: topic.(context)
+  @doc false
+  # A topic: a function of the context, or a string whose `{tenant}` takes the tenant (nil without one).
+  def resolve_topic(topic, context) when is_function(topic, 1), do: topic.(context)
 
-  defp resolve_topic(topic, %Context{tenant: tenant}) when is_binary(topic) do
+  def resolve_topic(topic, %Context{tenant: tenant}) when is_binary(topic) do
     cond do
       not String.contains?(topic, "{tenant}") -> topic
       is_nil(tenant) -> nil
@@ -140,7 +142,7 @@ defmodule AshSDUI.Binding.Source do
     end
   end
 
-  defp resolve_topic(topic, _context), do: topic
+  def resolve_topic(topic, _context), do: topic
 
   defp normalize_refresh({:interval, ms}) when is_integer(ms) and ms > 0, do: {:interval, ms}
   defp normalize_refresh(ms) when is_integer(ms) and ms > 0, do: {:interval, ms}

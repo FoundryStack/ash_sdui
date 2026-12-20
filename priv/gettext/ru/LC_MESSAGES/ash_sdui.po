@@ -273,3 +273,9 @@ msgstr "Порядок сохранён"
 
 msgid "This row cannot be moved there"
 msgstr "Эту строку нельзя переместить туда"
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "First page"
+msgstr "Первая страница"

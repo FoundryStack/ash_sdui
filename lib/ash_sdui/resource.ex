@@ -83,6 +83,46 @@ defmodule AshSDUI.Resource do
           ]
         ],
         doc: "Move up and move down controls on list rows (FR-DS-44)"
+      ],
+      lines: [
+        type: {:list, {:list, :atom}},
+        doc:
+          "Draws each list row on several table rows, one per list of field names, for example a debit and a credit line (FR-DS-50)"
+      ],
+      report: [
+        type: :keyword_list,
+        keys: [
+          action: [
+            type: :atom,
+            required: true,
+            doc:
+              "Generic action returning `%{rows: [...], next: cursor | nil}`; its public arguments are the URL filters, `tab` gets the active tab and `after` the cursor"
+          ],
+          tabs: [
+            type: :keyword_list,
+            default: [],
+            doc:
+              "`[name: Resource]`: a tab shows only to an actor who may read `Resource`; the active one is `?tab=`"
+          ],
+          refresh_on: [
+            type: {:list, :any},
+            default: [],
+            doc:
+              "PubSub topics (a string with `{tenant}`, or a remote capture `&Mod.fun/1` of the context returning a topic or topics) whose messages re-read the report"
+          ],
+          refresh_messages: [
+            type: {:list, :atom},
+            default: [],
+            doc: "Tags of `{tag, payload}` messages on those topics that re-read the report"
+          ],
+          throttle: [
+            type: :pos_integer,
+            default: 1000,
+            doc: "The report is re-read at most once in this many milliseconds"
+          ]
+        ],
+        doc:
+          "Draws a report over a generic action instead of a read of the resource (FR-DS-46 to FR-DS-49)"
       ]
     ],
     transform: {AshSDUI.Resource.View, :transform, []}

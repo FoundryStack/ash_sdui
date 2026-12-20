@@ -250,15 +250,23 @@ defmodule AshSDUI.View do
 
     query_schema = resolve_query_schema(ui, view_meta, opts)
 
+    # A report pages and filters through its action (FR-DS-46), not a query of the resource.
     query =
-      params
-      |> Query.from_params(query_schema)
-      |> Query.put_scope(Keyword.get(opts, :scope))
-      |> Query.put_tree(view_meta && view_meta.tree, params)
+      unless view_meta && view_meta.report do
+        params
+        |> Query.from_params(query_schema)
+        |> Query.put_scope(Keyword.get(opts, :scope))
+        |> Query.put_tree(view_meta && view_meta.tree, params)
+      end
 
     fields =
-      ui
-      |> fields(resource, mode, action)
+      case view_meta do
+        %{report: [_ | _]} ->
+          ui |> AshSDUI.Report.fields(view_meta) |> display_fields(ui, resource, :index)
+
+        _ ->
+          fields(ui, resource, mode, action)
+      end
       |> apply_overrides(field_overrides)
 
     bindings =
@@ -281,7 +289,7 @@ defmodule AshSDUI.View do
         ui
         |> intents(resource, mode, context, opts)
         |> apply_overrides(intent_overrides),
-      bindings: bindings,
+      bindings: if(view_meta && view_meta.report, do: [], else: bindings),
       queries: Enum.reject([query], &is_nil/1),
       state: %State{
         query: query,
@@ -293,7 +301,9 @@ defmodule AshSDUI.View do
       assigns:
         view_meta
         |> view_assigns(recipe_overrides, Keyword.get(opts, :assigns, %{}), query)
-        |> Map.put(:reorder, reorder(view_meta, resource, context)),
+        |> Map.put(:reorder, reorder(view_meta, resource, context))
+        |> Map.put(:lines, view_meta && view_meta.lines)
+        |> Map.put(:report, AshSDUI.Report.config(ui, resource, view_meta, context, params)),
       refresh: normalize_refresh(view_meta),
       workflow: normalize_workflow(view_meta),
       optimistic_lock:
@@ -385,9 +395,11 @@ defmodule AshSDUI.View do
     end)
   end
 
-  defp fields(ui, resource, mode, _action) do
-    ui
-    |> Info.ui_fields()
+  defp fields(ui, resource, mode, _action),
+    do: ui |> Info.ui_fields() |> display_fields(ui, resource, mode)
+
+  defp display_fields(ui_fields, ui, resource, mode) do
+    ui_fields
     |> Enum.reject(&hidden_for_mode?(&1, mode))
     |> Enum.sort_by(& &1.order)
     |> Enum.map(fn field ->

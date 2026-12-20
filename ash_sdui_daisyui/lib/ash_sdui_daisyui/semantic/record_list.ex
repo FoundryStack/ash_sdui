@@ -55,8 +55,8 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
         <% true -> %>
           <DataDisplay.table>
             <thead>
-              <tr>
-                <th :for={field <- @fields}>
+              <tr :for={{line, n} <- Enum.with_index(@lines)}>
+                <th :for={{field, span} <- line} colspan={span > 1 && span}>
                   <%= if CoreList.sortable?(field, @query) do %>
                     <button
                       type="button"
@@ -71,26 +71,27 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
                     {field.label}
                   <% end %>
                 </th>
-                <th :if={@reorder}></th>
-                <th :if={@intents != []}></th>
+                <th :if={n == 0 && @reorder} rowspan={CoreList.rowspan(@lines)}></th>
+                <th :if={n == 0 && @intents != []} rowspan={CoreList.rowspan(@lines)}></th>
               </tr>
             </thead>
             <tbody>
               <tr
-                :for={row <- CoreList.rows(@records, @query)}
+                :for={{row, line, n} <- CoreList.table_rows(@records, @query, @lines)}
+                data-line={CoreList.rowspan(@lines) && n + 1}
                 data-depth={row.depth}
                 data-archived={row.archived? && "true"}
                 class={row.archived? && "opacity-60"}
               >
-                <td :for={{field, index} <- Enum.with_index(@fields)}>
-                  <CoreList.tree_cell row={row} first?={index == 0}>
+                <td :for={{{field, span}, index} <- Enum.with_index(line)} colspan={span > 1 && span}>
+                  <CoreList.tree_cell row={row} first?={n == 0 and index == 0}>
                     <FieldValue.render subject={row.record} field={field} bindings={@bindings} />
                   </CoreList.tree_cell>
                 </td>
-                <td :if={@reorder}>
+                <td :if={n == 0 && @reorder} rowspan={CoreList.rowspan(@lines)}>
                   <CoreList.reorder_cell record={row.record} reorder={@reorder} />
                 </td>
-                <td :if={@intents != []} class="text-right">
+                <td :if={n == 0 && @intents != []} rowspan={CoreList.rowspan(@lines)} class="text-right">
                   <IntentBar.render
                     ui={@ui}
                     view={@view}

@@ -16,12 +16,44 @@ defmodule AshSDUI.LiveResource.Subscriptions do
 
     if connected?(socket) do
       Enum.each(specs, &register_subscription(socket, &1))
+
+      AshSDUI.Report.subscribe(
+        socket,
+        Keyword.get(opts, :pubsub_server) || endpoint_pubsub_server(socket),
+        view
+      )
     end
 
     Phoenix.Component.assign(socket, :ash_sdui_subscription_specs, specs)
   end
 
   def handle_info(owner, message, socket) do
+    case AshSDUI.Report.handle_info(&reload_report(owner, &1), message, socket) do
+      {:ok, socket} -> {:noreply, socket}
+      :ignore -> handle_live_message(owner, message, socket)
+    end
+  end
+
+  # A report re-reads with the current params, so it stays on its page (FR-DS-49).
+  defp reload_report(owner, socket) do
+    %{ash_sdui_ui: ui, ash_sdui_mode: mode, ash_sdui_opts: opts, ash_sdui_params: params} =
+      socket.assigns
+
+    case Runtime.refresh(
+           owner,
+           ui,
+           mode,
+           opts,
+           params,
+           socket.assigns[:ash_sdui_session] || %{},
+           socket
+         ) do
+      {:ok, socket} -> socket
+      {:error, _reason, stale} -> stale
+    end
+  end
+
+  defp handle_live_message(owner, message, socket) do
     case apply_live_message(owner, socket, message) do
       {:ok, socket} ->
         {:noreply, socket}

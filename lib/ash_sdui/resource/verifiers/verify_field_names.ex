@@ -86,9 +86,17 @@ defmodule AshSDUI.Resource.Verifiers.VerifyFieldNames do
       |> Enum.flat_map(fn action -> Enum.map(action.arguments, & &1.name) end)
       |> MapSet.new()
 
+    # A report row is a map the action returns (FR-DS-50): its line fields need not be the resource's.
+    report_columns =
+      for %AshSDUI.Resource.View{report: [_ | _], lines: lines} <- entities(dsl_state),
+          name <- List.flatten(lines || []),
+          into: MapSet.new(),
+          do: name
+
     for %AshSDUI.Resource.UiField{name: name} <- entities(dsl_state),
         is_nil(Ash.Resource.Info.field(resource, name)),
         not MapSet.member?(arguments, name),
+        not MapSet.member?(report_columns, name),
         uniq: true,
         do: name
   end

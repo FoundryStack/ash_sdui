@@ -21,8 +21,9 @@ defmodule AshSDUI.Resource.Verifiers.VerifyActionNames do
         %AshSDUI.Resource.UiQuery{archived: archived} when is_list(archived) ->
           [Keyword.fetch!(archived, :read_action)]
 
-        %AshSDUI.Resource.View{reorder: reorder} when is_list(reorder) ->
-          [Keyword.fetch!(reorder, :action)]
+        %AshSDUI.Resource.View{reorder: reorder, report: report}
+        when is_list(reorder) or is_list(report) ->
+          Enum.map(Enum.filter([reorder, report], &is_list/1), &Keyword.fetch!(&1, :action))
 
         _other ->
           []
