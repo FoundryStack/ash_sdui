@@ -25,6 +25,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
         bindings: %{},
         state: nil,
         context: nil,
+        url: nil,
         empty_title: "No records",
         empty_body: nil,
         class: nil
@@ -100,6 +101,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
                     bindings={@bindings}
                     state={@state}
                     context={@context}
+                    url={@url}
                     placement={:row}
                   />
                 </td>

@@ -8,6 +8,7 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
   use AshSDUIDaisyUI.Semantic, name: "AshSDUI.IntentBar@v1"
 
   alias AshSDUI.Components.IntentBar, as: CoreIntentBar
+  alias AshSDUI.Components.Native, as: CoreNative
   alias AshSDUIDaisyUI.Components.{Actions, Feedback}
 
   def render(assigns) do
@@ -20,6 +21,7 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
         state: nil,
         overrides: %{},
         placement: nil,
+        url: nil,
         class: nil
       )
 
@@ -35,6 +37,7 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
         bindings={@bindings}
         override={Map.get(@overrides, intent.name, %{})}
         data_action={AshSDUI.Intent.data_action(intent.name, @ui)}
+        url={@url}
       />
     </div>
     """
@@ -56,6 +59,7 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
       assign(assigns,
         label: label,
         loading?: presentation.loading?,
+        kind: presentation.kind,
         attrs:
           presentation
           |> attrs(intent, subject, override, label)
@@ -63,7 +67,23 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
       )
 
     ~H"""
-    <Actions.button :if={@attrs} {@attrs}>
+    <CoreNative.press
+      :if={@attrs && @kind == :intent}
+      url={@url}
+      event="intent"
+      values={CoreIntentBar.press_values(@intent, @subject, @override)}
+      id={CoreIntentBar.press_id(@data_action, @subject, @override)}
+      control={%{intent: @intent, subject: @subject, data_action: @data_action}}
+    >
+      <.control attrs={@attrs} loading?={@loading?} label={@label} />
+    </CoreNative.press>
+    <.control :if={@attrs && @kind != :intent} attrs={@attrs} loading?={@loading?} label={@label} />
+    """
+  end
+
+  defp control(assigns) do
+    ~H"""
+    <Actions.button {@attrs}>
       <Feedback.loading :if={@loading?} size="xs" />
       {@label}
     </Actions.button>
@@ -106,6 +126,16 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
     %{target_key => presentation.to, "aria-disabled": to_string(not presentation.enabled?)}
   end
 
+  # An intent press is the submit button of its form (`AshSDUI.Components.Native.press/1`).
+  defp behavior(%{kind: :intent} = presentation, intent, _subject, _override, label) do
+    %{
+      type: "submit",
+      "phx-disable-with": CoreIntentBar.loading_text(intent, label),
+      "data-confirm": !match?({:ash_action, _}, Map.get(intent, :target)) && presentation.confirm,
+      disabled: !presentation.enabled?
+    }
+  end
+
   defp behavior(%{kind: :submit} = presentation, intent, _subject, _override, label) do
     %{
       type: "submit",
@@ -114,17 +144,10 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
     }
   end
 
-  defp behavior(%{kind: kind} = presentation, intent, subject, override, label) do
-    {event, intent_value} =
-      case kind do
-        :event -> {presentation.event, nil}
-        :intent -> {"intent", intent.name}
-      end
-
+  defp behavior(%{kind: :event} = presentation, intent, subject, override, label) do
     %{
       type: "button",
-      "phx-click": event,
-      "phx-value-intent": intent_value,
+      "phx-click": presentation.event,
       "phx-value-id": override[:id] || (subject && Map.get(subject, :id)),
       "phx-disable-with": CoreIntentBar.loading_text(intent, label),
       # An action intent asks in its dialog, as in the core bar.

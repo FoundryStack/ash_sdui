@@ -10,6 +10,7 @@ defmodule AshSDUI.Components.IntentBar do
   def __ash_sdui_fragment__, do: ""
   def __ash_sdui_subject_types__, do: []
 
+  alias AshSDUI.Components.Native
   alias AshSDUI.Components.Unavailable
   alias AshSDUI.Intent
   alias AshSDUI.Resource.Info
@@ -23,6 +24,12 @@ defmodule AshSDUI.Components.IntentBar do
   attr(:context, :any, default: nil)
   attr(:overrides, :map, default: %{})
   attr(:placement, :any, default: nil, doc: "placement or list of placements to render")
+
+  attr(:url, :string,
+    default: nil,
+    doc: "the screen's own address: presses also post without scripts"
+  )
+
   attr(:class, :string, default: nil)
 
   def render(assigns) do
@@ -39,6 +46,7 @@ defmodule AshSDUI.Components.IntentBar do
           bindings={@bindings}
           context={@context}
           override={Map.get(@overrides, intent.name, %{})}
+          url={@url}
         />
       <% end %>
     </div>
@@ -75,6 +83,7 @@ defmodule AshSDUI.Components.IntentBar do
   attr(:bindings, :map, default: %{})
   attr(:context, :any, default: nil)
   attr(:override, :map, default: %{})
+  attr(:url, :string, default: nil)
 
   def intent(assigns) do
     label = label(assigns.intent)
@@ -107,6 +116,7 @@ defmodule AshSDUI.Components.IntentBar do
         label={@label}
         presentation={@presentation}
         data_action={@data_action}
+        url={@url}
       />
     </Unavailable.tip>
     <.control
@@ -117,6 +127,7 @@ defmodule AshSDUI.Components.IntentBar do
       label={@label}
       presentation={@presentation}
       data_action={@data_action}
+      url={@url}
     />
     """
   end
@@ -127,6 +138,7 @@ defmodule AshSDUI.Components.IntentBar do
   attr(:label, :string, required: true)
   attr(:presentation, :map, required: true)
   attr(:data_action, :string, required: true)
+  attr(:url, :string, default: nil)
 
   defp control(assigns) do
     assigns =
@@ -186,25 +198,43 @@ defmodule AshSDUI.Components.IntentBar do
           {@label}
         </button>
       <% :intent -> %>
-        <button
-          type="button"
-          phx-click="intent"
-          phx-value-intent={@intent.name}
-          phx-value-id={@override[:id] || (@subject && @subject.id)}
-          phx-disable-with={loading_text(@intent, @label)}
-          data-confirm={!match?({:ash_action, _}, @intent.target) && @presentation.confirm}
-          aria-busy={@loading?}
-          class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
-          disabled={!@enabled?}
-          data-disabled-reason={@presentation.reason}
-          data-action={@data_action}
+        <Native.press
+          url={@url}
+          event="intent"
+          values={press_values(@intent, @subject, @override)}
+          id={press_id(@data_action, @subject, @override)}
+          control={%{intent: @intent, subject: @subject, data_action: @data_action}}
         >
-          {@label}
-        </button>
+          <button
+            type="submit"
+            phx-disable-with={loading_text(@intent, @label)}
+            data-confirm={!match?({:ash_action, _}, @intent.target) && @presentation.confirm}
+            aria-busy={@loading?}
+            class={button_class(Map.get(@intent, :style), @override[:class], @loading?, @enabled?)}
+            disabled={!@enabled?}
+            data-disabled-reason={@presentation.reason}
+            data-action={@data_action}
+          >
+            {@label}
+          </button>
+        </Native.press>
       <% _ -> %>
     <% end %>
     """
   end
+
+  @doc """
+  The hidden fields of an intent press: the intent's name and the record id, the values a
+  socket sends to `"intent"` (`AshSDUI.LiveResource.IntentDispatch`).
+  """
+  def press_values(intent, subject, override),
+    do: %{"intent" => intent.name, "id" => press_record_id(subject, override)}
+
+  @doc "The form id of an intent press (`AshSDUI.Components.Native.press_id/2`)."
+  def press_id(data_action, subject, override),
+    do: Native.press_id(data_action, press_record_id(subject, override))
+
+  defp press_record_id(subject, override), do: override[:id] || (subject && Map.get(subject, :id))
 
   defp button_class(style, class, loading?, enabled?) do
     [

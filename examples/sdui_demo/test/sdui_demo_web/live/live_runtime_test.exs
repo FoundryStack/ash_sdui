@@ -59,8 +59,8 @@ defmodule SduiDemoWeb.Live.LiveRuntimeTest do
 
       html =
         view
-        |> element("button[phx-value-intent='queue_review']")
-        |> render_click()
+        |> element("form[id$='queue_review']")
+        |> render_submit()
 
       assert html =~ "review"
     end
@@ -89,8 +89,8 @@ defmodule SduiDemoWeb.Live.LiveRuntimeTest do
 
       html =
         view
-        |> element("button[phx-value-intent='queue_review']")
-        |> render_click()
+        |> element("form[id$='queue_review']")
+        |> render_submit()
 
       assert html =~ "review"
     end

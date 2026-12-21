@@ -32,7 +32,7 @@ defmodule AshSDUI.LiveResource.Render do
       context={@ash_sdui_view.context}
       domain={AshSDUI.LiveResource.root_domain(@ash_sdui_resource, @ash_sdui_opts)}
     />
-    <.intent_dialog dialog={@ash_sdui_intent_dialog} />
+    <.intent_dialog dialog={@ash_sdui_intent_dialog} url={@ash_sdui_url} />
     """
   end
 
@@ -43,6 +43,7 @@ defmodule AshSDUI.LiveResource.Render do
       name="AshSDUI.IntentDialog@v1"
       default={AshSDUI.Components.IntentDialog}
       dialog={@dialog}
+      url={@url}
     />
     """
   end
@@ -100,8 +101,9 @@ defmodule AshSDUI.LiveResource.Render do
         bindings={@ash_sdui_bindings}
         state={@ash_sdui_state}
         context={@ash_sdui_context}
+        url={@ash_sdui_url}
       />
-      <.intent_dialog dialog={@ash_sdui_intent_dialog} />
+      <.intent_dialog dialog={@ash_sdui_intent_dialog} url={@ash_sdui_url} />
       <.semantic_node
         name="AshSDUI.RecordForm@v1"
         default={AshSDUI.Components.RecordForm}
@@ -115,6 +117,7 @@ defmodule AshSDUI.LiveResource.Render do
         bindings={@ash_sdui_bindings}
         state={@ash_sdui_state}
         context={@ash_sdui_context}
+        url={@ash_sdui_url}
         class={@content_class}
         line_items_state={@ash_sdui_line_items}
       >
@@ -135,6 +138,7 @@ defmodule AshSDUI.LiveResource.Render do
     |> assign_new(:ash_sdui_intent_dialog, fn -> nil end)
     |> assign_new(:ash_sdui_presences, fn -> [] end)
     |> assign_new(:ash_sdui_line_items, fn -> %{} end)
+    |> assign(:ash_sdui_url, AshSDUI.Components.Native.url(assigns[:ash_sdui_uri]))
   end
 
   def render_show(assigns) do
@@ -172,10 +176,11 @@ defmodule AshSDUI.LiveResource.Render do
         bindings={@ash_sdui_bindings}
         state={@ash_sdui_state}
         context={@ash_sdui_context}
+        url={@ash_sdui_url}
         placement={[:toolbar, :row]}
         class={@toolbar_class}
       />
-      <.intent_dialog dialog={@ash_sdui_intent_dialog} />
+      <.intent_dialog dialog={@ash_sdui_intent_dialog} url={@ash_sdui_url} />
       <.semantic_node
         :if={is_nil(@card_layout)}
         name="AshSDUI.RecordDetail@v1"
@@ -230,6 +235,7 @@ defmodule AshSDUI.LiveResource.Render do
         bindings={@ash_sdui_bindings}
         state={@ash_sdui_state}
         context={@ash_sdui_context}
+        url={@ash_sdui_url}
         placement={:toolbar}
         class={@toolbar_class}
       />
@@ -251,7 +257,7 @@ defmodule AshSDUI.LiveResource.Render do
           {bulk.label}
         </button>
       </.semantic_node>
-      <.intent_dialog dialog={@ash_sdui_intent_dialog} />
+      <.intent_dialog dialog={@ash_sdui_intent_dialog} url={@ash_sdui_url} />
       <.semantic_node
         name="AshSDUI.RecordList@v1"
         default={AshSDUI.Components.RecordList}
@@ -263,6 +269,7 @@ defmodule AshSDUI.LiveResource.Render do
         bindings={@ash_sdui_bindings}
         state={@ash_sdui_state}
         context={@ash_sdui_context}
+        url={@ash_sdui_url}
         empty_title={@ash_sdui_view.assigns[:empty_state] || I18n.t("No records")}
         empty_body={@ash_sdui_view.assigns[:empty_state_body]}
         class={@content_class}
@@ -440,6 +447,7 @@ defmodule AshSDUI.LiveResource.Render do
       bindings={@ash_sdui_bindings}
       state={@ash_sdui_state}
       context={@ash_sdui_context}
+      url={@ash_sdui_url}
     />
     <.semantic_node
       name="AshSDUI.RecordList@v1"

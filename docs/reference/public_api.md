@@ -56,6 +56,7 @@ Compatibility-only path:
 | `AshSDUI.LiveScreen` | Helper for assigning ephemeral runtime layouts |
 | `AshSDUI.Form` | Metadata-driven form field introspection |
 | `AshSDUI.Components.NestedForm` | Recursive renderer for generated nested relationship forms |
+| `AshSDUI.Components.Native` | Controls that work without scripts: `press/1` and `fields/1` draw a POST form on the screen's own address (CSRF, `_event`, hidden values) that LiveView also submits through `phx-submit`; `config :ash_sdui, :control_attrs, {mod, fun}` adds attributes (for example `live_optimistic`) to every press and form |
 | `AshSDUI.Components.SDUIRoot` | Runtime bridge for layout-rendered components |
 | `AshSDUI.Grid` | Grid and pivot recipe spec: tree rows, runtime columns, cell edit, drag and drop, item actions, commands, all mapped to Ash actions |
 | `AshSDUI.Components.Grid` | `AshSDUI.Grid@v1` node; its `GridLive` component owns grid state and events (JS hook `AshSDUIGrid` in `priv/static/ash_sdui_grid.js`) |
@@ -88,7 +89,7 @@ Compatibility-only path:
 
 | Function | Purpose |
 | --- | --- |
-| `ash_sdui_routes/2` | Mount the shell for a domain or resource list behind one catch-all route (`except:`, `ui:`, `presentation:`, `presentations:`, `components:`, `flows:`, `live:`) |
+| `ash_sdui_routes/2` | Mount the shell for a domain or resource list behind one catch-all route (`except:`, `ui:`, `presentation:`, `presentations:`, `components:`, `flows:`, `live:`); its `post` twin runs a form or press sent without scripts through the same `handle_event/3` and answers 303 See Other, or the page with the form errors or the open dialog |
 | `slug/1` | Route slug of a resource (`MyApp.Blog.BlogPost` -> `"blog_posts"`) |
 | `base_path/1` | Default screen base path (`"/blog_posts"`) |
 | `screen_path/2` | Path pattern of a screen mode under a base path |

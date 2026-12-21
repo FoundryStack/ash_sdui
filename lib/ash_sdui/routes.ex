@@ -18,7 +18,10 @@ defmodule AshSDUI.Routes do
       end
 
   The macro emits one route, `live "/*ash_sdui_path"`, served by one shell
-  LiveView (`AshSDUI.Shell`). The shell resolves every path below the scope
+  LiveView (`AshSDUI.Shell`), and its `post "/*ash_sdui_path"` twin: the forms and presses
+  of a screen post to the screen's own address without scripts, and the shell runs the same
+  event (`AshSDUI.Components.Native`). Keep the call in a scope whose pipeline protects
+  from forgery (`protect_from_forgery`). The shell resolves every path below the scope
   into a stack of layers (`AshSDUI.Shell.Path`), and navigation inside it is
   `push_patch`, so a tab mounts once. The router takes no compile-time
   dependency on resources.
@@ -166,6 +169,18 @@ defmodule AshSDUI.Routes do
       end
 
       Phoenix.LiveView.Router.live("/*ash_sdui_path", relative, :shell, as: helper)
+
+      # A form or press sent without scripts: the same shell in the same live_session,
+      # rendered statically with the POST (`AshSDUI.Components.Native`).
+      {post_action, post_opts} =
+        Phoenix.LiveView.Router.__live__(__MODULE__, relative, :shell, as: helper)
+
+      Phoenix.Router.post(
+        "/*ash_sdui_path",
+        Phoenix.LiveView.Plug,
+        post_action,
+        Keyword.put(post_opts, :as, nil)
+      )
     end
   end
 

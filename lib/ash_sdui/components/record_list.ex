@@ -20,6 +20,7 @@ defmodule AshSDUI.Components.RecordList do
   attr(:bindings, :map, default: %{})
   attr(:state, :any, default: nil)
   attr(:context, :any, default: nil)
+  attr(:url, :string, default: nil, doc: "the screen's own address for row presses")
   attr(:empty_title, :string, default: nil)
   attr(:empty_body, :string, default: nil)
   attr(:class, :string, default: nil)
@@ -114,6 +115,7 @@ defmodule AshSDUI.Components.RecordList do
                       bindings={@bindings}
                       state={@state}
                       context={@context}
+                      url={@url}
                       placement={:row}
                     />
                   </td>

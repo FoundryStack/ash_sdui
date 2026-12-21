@@ -86,11 +86,15 @@ defmodule AshSDUI.LiveResource do
   import Phoenix.LiveView
 
   alias AshSDUI.LiveResource.Events
+  alias AshSDUI.LiveResource.NativePost
   alias AshSDUI.LiveResource.Presence
   alias AshSDUI.LiveResource.Runtime
   alias AshSDUI.LiveResource.Subscriptions
 
   def mount_resource(owner, ui, mode, opts, params, session, socket) do
+    socket = NativePost.mount(socket)
+    params = NativePost.params(socket, params)
+
     owner
     |> Runtime.mount(ui, mode, opts, params, session, socket)
     |> Presence.track()
@@ -98,13 +102,14 @@ defmodule AshSDUI.LiveResource do
 
   def handle_resource_params(owner, params, uri, %{assigns: %{ash_sdui_ui: ui}} = socket)
       when not is_nil(ui) do
+    params = NativePost.params(socket, params)
     mode = socket.assigns.ash_sdui_mode
     opts = socket.assigns.ash_sdui_opts
     session = socket.assigns[:ash_sdui_session] || %{}
 
     case Runtime.refresh(owner, ui, mode, opts, params, session, socket) do
       {:ok, refreshed} ->
-        {:noreply, assign(refreshed, :ash_sdui_uri, uri)}
+        {:noreply, refreshed |> assign(:ash_sdui_uri, uri) |> then(&NativePost.run(owner, &1))}
 
       {:error, _reason, stale} ->
         {:noreply, assign(stale, :ash_sdui_uri, uri)}

@@ -29,7 +29,7 @@ defmodule AshSDUI.Components.IntentDialogTest do
     assert html =~ "Close it?"
     assert html =~ ~s(id="intent-dialog-close")
     assert html =~ ~s(phx-submit="intent_submit")
-    assert html =~ ~s(phx-click="intent_cancel")
+    assert html =~ ~s(phx-submit="intent_cancel")
   end
 
   test "renders argument inputs, marks required ones and shows their errors" do
