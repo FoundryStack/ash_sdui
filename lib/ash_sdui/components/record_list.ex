@@ -23,6 +23,8 @@ defmodule AshSDUI.Components.RecordList do
   attr(:empty_title, :string, default: nil)
   attr(:empty_body, :string, default: nil)
   attr(:class, :string, default: nil)
+  attr(:totals, :map, default: %{}, doc: "Values of the totals row by field (FR-DS-53)")
+  attr(:selectable?, :boolean, default: false, doc: "Rows carry a selection box (FR-DS-54)")
 
   def render(assigns) do
     assigns = assign(assigns, list_state(assigns))
@@ -79,6 +81,7 @@ defmodule AshSDUI.Components.RecordList do
                     <% end %>
                   </th>
                 <% end %>
+                <th :if={n == 0 && @selectable?} rowspan={rowspan(@lines)}></th>
                 <th :if={n == 0 && @reorder} rowspan={rowspan(@lines)}></th>
                 <th :if={n == 0 && @intents != []} rowspan={rowspan(@lines)}></th>
               </tr>
@@ -91,6 +94,9 @@ defmodule AshSDUI.Components.RecordList do
                   data-archived={row.archived? && "true"}
                   class={row.archived? && "opacity-60"}
                 >
+                  <td :if={n == 0 && @selectable?} rowspan={rowspan(@lines)}>
+                    <.select_box record={row.record} state={@state} />
+                  </td>
                   <%= for {{field, span}, index} <- Enum.with_index(line) do %>
                     <td colspan={span > 1 && span}>
                       <.tree_cell row={row} first?={n == 0 and index == 0}>
@@ -120,11 +126,27 @@ defmodule AshSDUI.Components.RecordList do
                 </tr>
               <% end %>
             </tbody>
+            <tfoot :if={@totals != %{}}>
+              <tr data-totals>
+                <td :if={@selectable?}></td>
+                <td :for={{field, span} <- hd(@lines)} colspan={span > 1 && span}>
+                  <AshSDUI.Components.FieldValue.render
+                    :if={Map.has_key?(@totals, field.name)}
+                    subject={@totals}
+                    field={field}
+                    bindings={%{}}
+                  />
+                </td>
+                <td :if={@reorder}></td>
+                <td :if={@intents != []}></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
 
+        <.keyset_pagination :if={Query.keyset?(@query)} query={@query} records={@records} />
         <.pagination
-          :if={show_pagination?(@query, @records)}
+          :if={!Query.keyset?(@query) && show_pagination?(@query, @records)}
           query={@query}
           record_count={length(@records)}
         />
@@ -383,6 +405,68 @@ defmodule AshSDUI.Components.RecordList do
       </div>
     </form>
     """
+  end
+
+  attr(:record, :any, required: true)
+  attr(:state, :any, default: nil)
+
+  # A row's selection box; its click adds or removes the row (the `select` event).
+  defp select_box(assigns) do
+    assigns =
+      assign(assigns,
+        id: record_id(assigns.record),
+        selected: Enum.map((assigns.state && assigns.state.selected) || [], &to_string/1)
+      )
+
+    ~H"""
+    <input
+      type="checkbox"
+      class="checkbox checkbox-sm"
+      phx-click="select"
+      phx-value-operation={if(@id in @selected, do: "remove", else: "add")}
+      phx-value-id={@id}
+      checked={@id in @selected}
+      aria-label={I18n.t("Select")}
+      data-action="row.select"
+    />
+    """
+  end
+
+  attr(:query, :any, required: true)
+  attr(:records, :list, required: true)
+
+  # Paging by key (FR-DS-51): plain links carrying the cursor, so they work without scripts.
+  defp keyset_pagination(assigns) do
+    assigns = assign(assigns, :next, Query.next_cursor(assigns.query, assigns.records))
+
+    ~H"""
+    <div :if={@query.after || @next} class="join" data-paging="keyset">
+      <.link
+        :if={@query.after}
+        patch={page_path(@query, nil)}
+        class="btn btn-sm join-item"
+        data-action="page.first"
+      >
+        {I18n.t("First page")}
+      </.link>
+      <.link
+        :if={@next}
+        patch={page_path(@query, @next)}
+        class="btn btn-sm join-item"
+        data-action="page.next"
+      >
+        {I18n.t("Show more")}
+      </.link>
+    </div>
+    """
+  end
+
+  @doc "The relative URL of the list page after `cursor` (nil: the first page)."
+  def page_path(query, cursor) do
+    case Query.merge_path("", %{query | after: cursor}, query.params) do
+      "" -> "?"
+      path -> path
+    end
   end
 
   attr(:query, :any, required: true)

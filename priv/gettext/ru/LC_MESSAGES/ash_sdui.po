@@ -279,3 +279,9 @@ msgstr "Применить"
 
 msgid "First page"
 msgstr "Первая страница"
+
+msgid "Show more"
+msgstr "Показать ещё"
+
+msgid "Select"
+msgstr "Выбрать"

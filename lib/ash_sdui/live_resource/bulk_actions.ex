@@ -1,5 +1,11 @@
 defmodule AshSDUI.LiveResource.BulkActions do
-  @moduledoc "Runs a `ui_bulk_action` over the records selected on a generated index view."
+  @moduledoc """
+  Runs a `ui_bulk_action` over the records selected on a generated index view.
+
+  The bar offers the bulk actions the actor may run (`Ash.can?`); Ash authorizes each selected
+  row when the action runs, and the summary names every refused row with its reason
+  (`refused`, FR-DS-54).
+  """
 
   import Phoenix.LiveView, only: [put_flash: 3]
 
@@ -10,10 +16,13 @@ defmodule AshSDUI.LiveResource.BulkActions do
   alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.State, as: RuntimeState
 
-  @spec presentations(module) :: [map]
-  def presentations(ui) do
+  @spec presentations(module, AshSDUI.Context.t() | map) :: [map]
+  def presentations(ui, context) do
+    resource = Info.for_resource(ui)
+
     ui
     |> Info.ui_bulk_actions()
+    |> Enum.filter(&AshSDUI.View.can_run?(&1, resource, context))
     |> Enum.map(fn bulk ->
       label = Info.resolve_label(bulk, ui)
       %{name: bulk.name, label: label, style: bulk.style, confirm: confirm(bulk.confirm, label)}
@@ -47,7 +56,7 @@ defmodule AshSDUI.LiveResource.BulkActions do
       [key] ->
         {ok_ids, errors} = call(resource, bulk, key, ids, opts)
         failed_ids = ids -- ok_ids
-        result = summary(bulk, ok_ids, failed_ids, errors)
+        result = summary(bulk, key, ok_ids, failed_ids, errors)
 
         socket
         |> Phoenix.Component.assign(:ash_sdui_bulk_result, result)
@@ -86,7 +95,7 @@ defmodule AshSDUI.LiveResource.BulkActions do
     error -> {[], [error]}
   end
 
-  defp summary(bulk, ok_ids, failed_ids, errors) do
+  defp summary(bulk, key, ok_ids, failed_ids, errors) do
     if failed_ids != [],
       do: Errors.log("AshSDUI bulk action #{inspect(bulk.name)} had failures", errors)
 
@@ -100,8 +109,18 @@ defmodule AshSDUI.LiveResource.BulkActions do
       action: bulk.name,
       ok: length(ok_ids),
       failed: length(failed_ids),
-      reasons: if(failed_ids == [], do: [], else: Enum.uniq(reasons))
+      reasons: if(failed_ids == [], do: [], else: Enum.uniq(reasons)),
+      refused: refused(errors, key, failed_ids)
     }
+  end
+
+  # The failed rows whose error names its changeset's record, each with its reason.
+  defp refused(errors, key, failed_ids) do
+    for error <- errors,
+        %{data: data} <- [Map.get(error, :changeset)],
+        id = to_string(Map.get(data, key)),
+        id in failed_ids,
+        do: %{id: id, reason: reason(error)}
   end
 
   defp reason(:unsupported), do: I18n.t("This action cannot run on a selection.")

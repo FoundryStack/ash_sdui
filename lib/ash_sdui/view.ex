@@ -257,6 +257,7 @@ defmodule AshSDUI.View do
         |> Query.from_params(query_schema)
         |> Query.put_scope(Keyword.get(opts, :scope))
         |> Query.put_tree(view_meta && view_meta.tree, params)
+        |> Query.put_keyset(resource, action)
       end
 
     fields =
@@ -544,10 +545,12 @@ defmodule AshSDUI.View do
 
   defp reorder(_view_meta, _resource, _context), do: nil
 
-  # Display-only availability check; Ash still authorizes the action when it runs.
-  defp can_run?(%{action: nil}, _resource, _context), do: true
+  @doc false
+  # Display-only availability check; Ash still authorizes the action when it runs. Bulk
+  # actions (FR-DS-54) show by it too.
+  def can_run?(%{action: nil}, _resource, _context), do: true
 
-  defp can_run?(%{action: action}, resource, context) do
+  def can_run?(%{action: action}, resource, context) do
     # Update/destroy checks need a record; a blank one answers "could this actor ever".
     subject =
       case Ash.Resource.Info.action(resource, action) do

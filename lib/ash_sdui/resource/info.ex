@@ -49,10 +49,18 @@ defmodule AshSDUI.Resource.Info do
   @doc "Returns the effective `ui_intent` entities (derived, recipes, then declared)."
   def ui_intents(module), do: AshSDUI.Declaration.for_module(module).intents
 
-  @doc "Reads all `ui_bulk_action` entities from the sdui block, or []."
-  def ui_bulk_actions(resource) do
-    (Spark.Dsl.Extension.get_entities(resource, [:sdui]) || [])
-    |> Enum.filter(&is_struct(&1, AshSDUI.Resource.UiBulkAction))
+  @doc """
+  Returns the effective `ui_bulk_action` entities: derived from the resource's update and
+  destroy actions that take no input (FR-DS-54), then declared. A derived one whose action a
+  declared one runs is left out.
+  """
+  def ui_bulk_actions(module) do
+    bulk_actions = AshSDUI.Declaration.for_module(module).bulk_actions
+
+    declared =
+      for %{source: source, action: action} <- bulk_actions, source != :derived, do: action
+
+    Enum.reject(bulk_actions, &(&1.source == :derived and &1.action in declared))
   end
 
   @doc "Returns the effective `ui_field` entities (derived, recipes, then declared)."

@@ -92,7 +92,8 @@ defmodule AshSDUI.BulkActionTest do
              action: :archive,
              ok: 2,
              failed: 0,
-             reasons: []
+             reasons: [],
+             refused: []
            }
 
     assert socket.assigns.flash["info"] == "Archive: 2 records succeeded."
@@ -128,7 +129,8 @@ defmodule AshSDUI.BulkActionTest do
              action: :archive,
              ok: 1,
              failed: 1,
-             reasons: ["You are not allowed to do that."]
+             reasons: ["You are not allowed to do that."],
+             refused: [%{id: locked.id, reason: "You are not allowed to do that."}]
            }
 
     assert socket.assigns.flash["error"] ==
@@ -152,7 +154,8 @@ defmodule AshSDUI.BulkActionTest do
              action: :archive,
              ok: 1,
              failed: 1,
-             reasons: ["The record was not found."]
+             reasons: ["The record was not found."],
+             refused: []
            }
   end
 

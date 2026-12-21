@@ -27,6 +27,7 @@ defmodule AshSDUI.Declaration do
   """
 
   alias AshSDUI.Resource.UiBinding
+  alias AshSDUI.Resource.UiBulkAction
   alias AshSDUI.Resource.UiField
   alias AshSDUI.Resource.UiIntent
   alias AshSDUI.Resource.UiNestedForm
@@ -46,6 +47,7 @@ defmodule AshSDUI.Declaration do
     nested_forms: [],
     queries: [],
     bindings: [],
+    bulk_actions: [],
     sections: [],
     tabs: []
   ]
@@ -61,11 +63,12 @@ defmodule AshSDUI.Declaration do
           nested_forms: [UiNestedForm.t()],
           queries: [UiQuery.t()],
           bindings: [UiBinding.t()],
+          bulk_actions: [UiBulkAction.t()],
           sections: [UiSection.t()],
           tabs: [UiTab.t()]
         }
 
-  @collections [:fields, :intents, :views, :nested_forms, :queries, :bindings]
+  @collections [:fields, :intents, :views, :nested_forms, :queries, :bindings, :bulk_actions]
 
   # Recipes for ecosystem extensions whose DSL already says what the UI needs.
   # They match on DSL data, not on the package, and run before app recipes.
@@ -249,7 +252,8 @@ defmodule AshSDUI.Declaration do
       views: Enum.filter(entities, &is_struct(&1, ViewEntity)),
       nested_forms: Enum.filter(entities, &is_struct(&1, UiNestedForm)),
       queries: Enum.filter(entities, &is_struct(&1, UiQuery)),
-      bindings: Enum.filter(entities, &is_struct(&1, UiBinding))
+      bindings: Enum.filter(entities, &is_struct(&1, UiBinding)),
+      bulk_actions: Enum.filter(entities, &is_struct(&1, UiBulkAction))
     }
   end
 

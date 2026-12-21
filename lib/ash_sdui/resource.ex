@@ -443,6 +443,14 @@ defmodule AshSDUI.Resource do
           field: [type: :atom, default: :archived_at, doc: "Set on archived rows"],
           toggle: [type: :boolean, default: true, doc: "Draw the show-archived toggle"]
         ]
+      ],
+      totals: [
+        type: :keyword_list,
+        doc: """
+        A totals row under the list, `[amount: :sum]`: each field's aggregate (`:sum`, `:count`,
+        `:avg`, `:min`, `:max`) over every row the list's filters match, computed in the data
+        layer (`Ash.aggregate/3`), not over the page.
+        """
       ]
     ]
   }

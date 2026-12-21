@@ -13,8 +13,20 @@
 - Declarations in extension mode (the `sdui` section on the Ash resource) are
   now verified like standalone UI modules: unknown action names, unknown
   `ui_field` names and action buttons no policy may apply to fail to compile.
+- A resource's public aggregates and calculations are now derived list and card columns, and
+  its no-input update and destroy actions derived bulk actions; a list with bulk actions draws
+  row selection boxes. `ash_sdui_bulk_result` gains `refused` (FR-DS-52, FR-DS-54).
 
 ### Added
+
+- Derived lists of a growing table: paging by key when the read action allows keyset (and
+  `config :ash, :default_page_type, :keyset` when it also allows offset), with the cursor in
+  the URL and next and first page as plain links (FR-DS-51); public aggregates and calculations
+  as columns, sortable where the data layer can sort by them (FR-DS-52);
+  `ui_query ..., totals: [field: :sum]`, a totals row aggregated in the data layer over the
+  filtered rows, not the page (FR-DS-53); bulk actions derived from the resource's no-input
+  update and destroy actions, row selection boxes, buttons shown by `Ash.can?`, and a summary
+  naming each refused row with its reason (FR-DS-54).
 
 - `view :name, report: [action: :generic_action, tabs:, refresh_on:, refresh_messages:, throttle:]`:
   a report over a generic action instead of a read of the resource. The action gets the URL

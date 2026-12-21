@@ -135,6 +135,7 @@ defmodule AshSDUI.LiveResource.Render do
     |> assign_new(:ash_sdui_intent_dialog, fn -> nil end)
     |> assign_new(:ash_sdui_presences, fn -> [] end)
     |> assign_new(:ash_sdui_line_items, fn -> %{} end)
+    |> assign_new(:list_totals, fn -> %{} end)
   end
 
   def render_show(assigns) do
@@ -206,7 +207,10 @@ defmodule AshSDUI.LiveResource.Render do
       assigns
       |> assign(
         :bulk_actions,
-        AshSDUI.LiveResource.BulkActions.presentations(assigns.ash_sdui_ui)
+        AshSDUI.LiveResource.BulkActions.presentations(
+          assigns.ash_sdui_ui,
+          assigns.ash_sdui_view.context
+        )
       )
       |> assign(:toolbar_hidden?, RecipeOverrides.recipe_hidden?(assigns.ash_sdui_view, :toolbar))
       |> assign(:toolbar_class, RecipeOverrides.recipe_class(assigns.ash_sdui_view, :toolbar))
@@ -266,6 +270,8 @@ defmodule AshSDUI.LiveResource.Render do
         empty_title={@ash_sdui_view.assigns[:empty_state] || I18n.t("No records")}
         empty_body={@ash_sdui_view.assigns[:empty_state_body]}
         class={@content_class}
+        totals={@list_totals}
+        selectable?={@bulk_actions != []}
       />
     </div>
     """

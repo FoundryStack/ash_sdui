@@ -8,6 +8,7 @@ defmodule AshSDUI.LiveResource.Runtime do
   alias AshSDUI.Binding.Loader
   alias AshSDUI.Context
   alias AshSDUI.LiveResource.Subscriptions
+  alias AshSDUI.Query
   alias AshSDUI.Runtime.BindingSet
   alias AshSDUI.Runtime.Errors
   alias AshSDUI.Runtime.Normalize
@@ -300,9 +301,20 @@ defmodule AshSDUI.LiveResource.Runtime do
   defp data_assigns(%View{assigns: %{report: %{}}} = view, _bindings, _opts, params),
     do: {:ok, AshSDUI.Report.load(view, params)}
 
-  defp data_assigns(%View{mode: :index} = view, bindings, _opts, _params) do
+  defp data_assigns(%View{mode: :index} = view, bindings, opts, _params) do
+    query = view.state.query
+
+    ash_opts =
+      [action: Query.read_action(query, view.action)] ++
+        ash_opts(view.resource, view.context, opts)
+
     {:ok,
-     %{records: BindingSet.primary_collection(view, bindings) || [], subject: nil, form: nil}}
+     %{
+       records: BindingSet.primary_collection(view, bindings) || [],
+       subject: nil,
+       form: nil,
+       list_totals: Query.totals(query, view.resource, ash_opts)
+     }}
   end
 
   defp data_assigns(%View{mode: :show} = view, bindings, _opts, _params) do

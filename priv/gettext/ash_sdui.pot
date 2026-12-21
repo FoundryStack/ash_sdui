@@ -273,3 +273,9 @@ msgstr ""
 
 msgid "First page"
 msgstr ""
+
+msgid "Show more"
+msgstr ""
+
+msgid "Select"
+msgstr ""

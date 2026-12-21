@@ -7,6 +7,7 @@ defmodule AshSDUI.Declaration.Derive do
   `docs/explanation/derived_screens.md` for the rules.
   """
 
+  alias AshSDUI.Resource.UiBulkAction
   alias AshSDUI.Resource.UiField
   alias AshSDUI.Resource.UiIntent
   alias AshSDUI.Resource.UiNestedForm
@@ -48,19 +49,30 @@ defmodule AshSDUI.Declaration.Derive do
       foreign_keys = foreign_keys(resource)
       attributes = attributes(resource)
       read = action_of_type(resource, :read)
+      computed = computed(resource)
 
       %{
         fields:
           field_entities(attributes, identity_keys, foreign_keys, gettext?) ++
+            computed_entities(computed, gettext?) ++
             picker_entities(resource, gettext?),
-        queries: query_entities(read, attributes, identity_keys),
+        queries: query_entities(read, attributes, identity_keys, computed),
         views: view_entities(resource),
         intents: intent_entities(resource),
         nested_forms: nested_form_entities(resource, gettext?),
-        bindings: []
+        bindings: [],
+        bulk_actions: bulk_entities(resource)
       }
     else
-      %{fields: [], queries: [], views: [], intents: [], nested_forms: [], bindings: []}
+      %{
+        fields: [],
+        queries: [],
+        views: [],
+        intents: [],
+        nested_forms: [],
+        bindings: [],
+        bulk_actions: []
+      }
     end
   end
 
@@ -124,6 +136,44 @@ defmodule AshSDUI.Declaration.Derive do
     end)
   end
 
+  # FR-DS-52: public aggregates and calculations without required arguments are list and card
+  # columns. An aggregate sorts when the data layer sorts by aggregates; a calculation only
+  # when it is an expression the data layer can sort by.
+  defp computed(resource) do
+    aggregates =
+      for aggregate <- Ash.Resource.Info.public_aggregates(resource),
+          do: {aggregate, Ash.DataLayer.data_layer_can?(resource, :aggregate_sort)}
+
+    calculations =
+      for calculation <- Ash.Resource.Info.public_calculations(resource),
+          not requires_input?(calculation),
+          do: {calculation, expression_sort?(resource, calculation)}
+
+    aggregates ++ calculations
+  end
+
+  defp expression_sort?(resource, %{calculation: {module, _opts}}) do
+    Ash.Resource.Calculation.has_expression?(module) and
+      Ash.DataLayer.data_layer_can?(resource, :expression_calculation_sort)
+  end
+
+  defp computed_entities(computed, gettext?) do
+    computed
+    |> Enum.with_index(1)
+    |> Enum.map(fn {{field, sortable?}, index} ->
+      label(
+        %UiField{
+          name: field.name,
+          order: @derived_order_base + 300 + index,
+          sortable?: if(sortable?, do: true)
+        },
+        field.name,
+        Map.get(field, :description),
+        gettext?
+      )
+    end)
+  end
+
   # Id-typed managed-relationship arguments of the primary create/update become
   # relationship pickers. Map-typed ones become nested forms instead.
   defp picker_entities(resource, gettext?) do
@@ -181,15 +231,18 @@ defmodule AshSDUI.Declaration.Derive do
 
   ## Query
 
-  defp query_entities(nil, _attributes, _identity_keys), do: []
+  defp query_entities(nil, _attributes, _identity_keys, _computed), do: []
 
-  defp query_entities(_read, attributes, identity_keys) do
+  defp query_entities(_read, attributes, identity_keys, computed) do
     search =
       attributes
       |> Enum.filter(&(base_type(&1.type) in @string_types))
       |> Enum.map(& &1.name)
 
-    sort = attributes |> Enum.filter(&sortable?/1) |> Enum.map(& &1.name)
+    sort =
+      Enum.map(Enum.filter(attributes, &sortable?/1), & &1.name) ++
+        for {field, true} <- computed, do: field.name
+
     filters = attributes |> Enum.filter(&filterable?(&1, identity_keys)) |> Enum.map(& &1.name)
 
     [%UiQuery{name: :default, search: search, sort: sort, filters: filters}]
@@ -351,6 +404,26 @@ defmodule AshSDUI.Declaration.Derive do
     Enum.any?(Map.get(action, :arguments) || [], fn argument ->
       argument.allow_nil? == false and is_nil(Map.get(argument, :default))
     end)
+  end
+
+  ## Bulk actions
+
+  # FR-DS-54: an update that takes no input (it accepts nothing and needs no argument) and a
+  # destroy that needs no argument run over the selected rows of the list.
+  defp bulk_entities(resource) do
+    for action <- Ash.Resource.Info.actions(resource),
+        action.type == :destroy or (action.type == :update and action.accept == []),
+        Map.get(action, :public?, true),
+        not requires_input?(action) do
+      %UiBulkAction{
+        name: action.name,
+        action: action.name,
+        label: humanize(action.name),
+        style: if(action.type == :destroy, do: :destructive, else: :secondary),
+        confirm: true,
+        input: %{}
+      }
+    end
   end
 
   ## Nested forms

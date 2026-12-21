@@ -16,6 +16,14 @@ defmodule AshSDUI.Query do
   A schema with `archived: [read_action: action, field: :archived_at]` shows records
   marked for deletion on `archived=true`: the list reads through `read_action`, and
   `archived?/2` tells a muted row.
+
+  A list whose read action pages by key (`put_keyset/3`: the action allows keyset and either
+  not offset or `config :ash, :default_page_type, :keyset`) reads the page after the `after`
+  cursor (`next_cursor/2`), so rows inserted meanwhile neither repeat nor skip. A sort by an
+  aggregate or a calculation pages by offset (FR-DS-51).
+
+  A schema with `totals: [amount: :sum]` gives the list a totals row: `totals/3` aggregates the
+  filtered rows in the data layer, whatever the page (FR-DS-53).
   """
 
   alias AshSDUI.Runtime.Normalize
@@ -33,6 +41,9 @@ defmodule AshSDUI.Query do
     sort: [],
     limit: nil,
     offset: nil,
+    after: nil,
+    keyset: nil,
+    totals: [],
     source: nil,
     tree: nil,
     expanded: [],
@@ -57,6 +68,9 @@ defmodule AshSDUI.Query do
           sort: [sort_entry],
           limit: pos_integer | nil,
           offset: non_neg_integer | nil,
+          after: String.t() | nil,
+          keyset: [atom] | nil,
+          totals: keyword,
           source: term,
           tree: %{parent: atom, expanded: :roots | :all} | nil,
           expanded: [String.t()],
@@ -96,6 +110,8 @@ defmodule AshSDUI.Query do
         |> normalize_integer(Map.get(schema, :default_limit))
         |> cap_limit(),
       offset: normalize_integer(Map.get(params, "offset") || Map.get(params, :offset), nil),
+      after: normalize_search(Map.get(params, "after") || Map.get(params, :after)),
+      totals: Map.get(schema, :totals) || [],
       expanded: normalize_ids(Map.get(params, "expanded") || Map.get(params, :expanded)),
       source: schema
     }
@@ -125,8 +141,8 @@ defmodule AshSDUI.Query do
   def put_scope(nil, scope), do: %__MODULE__{scope: scope}
   def put_scope(%__MODULE__{} = query, scope), do: %{query | scope: scope}
 
-  defp keep_scope(%__MODULE__{} = updated, %__MODULE__{scope: scope, tree: tree}),
-    do: %{updated | scope: scope, tree: tree}
+  defp keep_scope(%__MODULE__{} = updated, %__MODULE__{} = query),
+    do: %{updated | scope: query.scope, tree: query.tree, keyset: query.keyset}
 
   defp keep_scope(updated, _query), do: updated
 
@@ -148,6 +164,68 @@ defmodule AshSDUI.Query do
     parent = Keyword.fetch!(tree, :parent)
     %{query | tree: %{parent: parent, expanded: Keyword.get(tree, :expanded, :roots)}}
   end
+
+  @doc """
+  Pages the list by key when `action` of `resource` does (see the moduledoc): remembers the
+  attributes a keyset may sort by and takes the action's default page size.
+  """
+  @spec put_keyset(t | nil, module, atom | nil) :: t | nil
+  def put_keyset(%__MODULE__{} = query, resource, action) do
+    case action && Ash.Resource.Info.action(resource, action) do
+      %{pagination: %{keyset?: true} = pagination} ->
+        if pagination.offset? and Application.get_env(:ash, :default_page_type) != :keyset do
+          query
+        else
+          attributes = Enum.map(Ash.Resource.Info.attributes(resource), & &1.name)
+          %{query | keyset: attributes, limit: query.limit || pagination.default_limit}
+        end
+
+      _other ->
+        query
+    end
+  end
+
+  def put_keyset(query, _resource, _action), do: query
+
+  @doc "True when the list pages by key: a keyset read sorted by attributes only."
+  @spec keyset?(t | nil) :: boolean
+  def keyset?(%__MODULE__{keyset: [_ | _] = attributes, sort: sort}),
+    do: Enum.all?(sort, &(sort_field(&1) in attributes))
+
+  def keyset?(_query), do: false
+
+  defp sort_field({field, _dir}), do: field
+  defp sort_field(field), do: field
+
+  @doc "The cursor of the page after `records`, or nil when the page is not full."
+  @spec next_cursor(t | nil, [struct]) :: String.t() | nil
+  def next_cursor(%__MODULE__{limit: limit} = query, records) when is_integer(limit) do
+    if keyset?(query) and length(records) >= limit,
+      do: records |> List.last() |> Map.get(:__metadata__, %{}) |> Map.get(:keyset)
+  end
+
+  def next_cursor(_query, _records), do: nil
+
+  @doc """
+  The values of the totals row: each `totals` aggregate over the rows the list's scope, search
+  and filters match, in one `Ash.aggregate/3` call; `%{}` without totals.
+  """
+  @spec totals(t | nil, module, keyword) :: map
+  def totals(%__MODULE__{totals: [_ | _] = totals} = query, resource, opts) do
+    aggregates = for {field, kind} <- totals, do: {field, kind, field: field}
+    filter = ash_filter(query)
+
+    resource
+    |> Ash.Query.new()
+    |> then(&if(filter, do: Ash.Query.do_filter(&1, filter), else: &1))
+    |> Ash.aggregate(aggregates, opts)
+    |> case do
+      {:ok, values} -> values
+      {:error, _reason} -> %{}
+    end
+  end
+
+  def totals(_query, _resource, _opts), do: %{}
 
   @doc "True when the list reads level by level: a `:roots` tree, not searched or filtered."
   @spec by_level?(t | nil) :: boolean
@@ -212,6 +290,7 @@ defmodule AshSDUI.Query do
     |> Normalize.maybe_put_map("search", query.search)
     |> Normalize.maybe_put_map("limit", query.limit)
     |> Normalize.maybe_put_map("offset", query.offset)
+    |> Normalize.maybe_put_map("after", query.after)
     |> Normalize.maybe_put_map("sort", sort_query_param(query.sort))
     |> Normalize.maybe_put_map("filters", stringify_keys(query.filters))
     |> Normalize.maybe_put_map("expanded", expanded_param(query.expanded))
@@ -252,7 +331,8 @@ defmodule AshSDUI.Query do
       sort: query.sort_fields,
       default_sort: query.default_sort,
       default_limit: query.default_limit,
-      archived: query.archived
+      archived: query.archived,
+      totals: query.totals
     }
   end
 
@@ -321,6 +401,12 @@ defmodule AshSDUI.Query do
   defp ash_page(%__MODULE__{limit: nil, offset: nil}), do: nil
 
   defp ash_page(%__MODULE__{} = query) do
+    if keyset?(query),
+      do: Normalize.maybe_put_keyword([limit: query.limit], :after, query.after),
+      else: offset_page(query)
+  end
+
+  defp offset_page(query) do
     []
     |> Normalize.maybe_put_keyword(:limit, query.limit)
     |> Normalize.maybe_put_keyword(:offset, query.offset)
@@ -549,8 +635,7 @@ defmodule AshSDUI.Query do
   end
 
   defp maybe_reset_offset(params, event) when event in [:search, :filter, :sort] do
-    Map.delete(params, "offset")
-    |> Map.delete(:offset)
+    Map.drop(params, ["offset", :offset, "after", :after])
   end
 
   defp maybe_reset_offset(params, _event), do: params
@@ -562,6 +647,7 @@ defmodule AshSDUI.Query do
       "sort",
       "limit",
       "offset",
+      "after",
       "filters",
       :search,
       :sort,

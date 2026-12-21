@@ -259,6 +259,7 @@ defmodule AshSDUI.Resource.UiQuery do
     :default_sort,
     :default_limit,
     :archived,
+    :totals,
     :source,
     :__spark_metadata__
   ]
@@ -271,6 +272,7 @@ defmodule AshSDUI.Resource.UiQuery do
           default_sort: atom | [atom | {atom, atom}] | nil,
           default_limit: pos_integer | nil,
           archived: keyword | nil,
+          totals: keyword | nil,
           source: AshSDUI.Declaration.source() | nil,
           __spark_metadata__: any
         }
@@ -278,7 +280,17 @@ end
 
 defmodule AshSDUI.Resource.UiBulkAction do
   @moduledoc false
-  defstruct [:name, :action, :label, :label_key, :style, :confirm, :input, :__spark_metadata__]
+  defstruct [
+    :name,
+    :action,
+    :label,
+    :label_key,
+    :style,
+    :confirm,
+    :input,
+    :source,
+    :__spark_metadata__
+  ]
 
   @type t :: %__MODULE__{
           name: atom,
@@ -288,6 +300,7 @@ defmodule AshSDUI.Resource.UiBulkAction do
           style: atom,
           confirm: boolean | String.t(),
           input: map,
+          source: AshSDUI.Declaration.source() | nil,
           __spark_metadata__: any
         }
 end
