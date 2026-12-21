@@ -4,6 +4,7 @@ defmodule AshSDUI.Components.RecordForm do
   """
 
   use Phoenix.Component
+  alias AshSDUI.Components.Native
   alias AshSDUI.I18n
 
   def __ash_sdui_component_name__, do: "AshSDUI.RecordForm@v1"
@@ -26,6 +27,12 @@ defmodule AshSDUI.Components.RecordForm do
   # LiveView needs a form id to perform form recovery after a disconnect, and
   # hosts need one to target the form from tests.
   attr(:id, :string, default: nil)
+
+  attr(:url, :string,
+    default: nil,
+    doc: "the screen's own address: the form also posts without scripts"
+  )
+
   attr(:show_default_footer, :boolean, default: true)
   attr(:submit_label, :string, default: nil)
   attr(:translate_error, :any, default: &__MODULE__.translate_error/1)
@@ -48,10 +55,14 @@ defmodule AshSDUI.Components.RecordForm do
     ~H"""
     <form
       id={@id}
+      action={@url}
+      method={@url && "post"}
       phx-change={@change_event}
       phx-submit={@submit_event}
       class={["space-y-5", @class]}
+      {Native.attrs(%{kind: :form, event: @submit_event, id: @id, intent: nil, subject: nil, data_action: nil})}
     >
+      <Native.fields url={@url} event={@submit_event} />
       <div
         :for={message <- @form_errors}
         role="alert"

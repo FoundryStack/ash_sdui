@@ -27,6 +27,19 @@
   filtered rows, not the page (FR-DS-53); bulk actions derived from the resource's no-input
   update and destroy actions, row selection boxes, buttons shown by `Ash.can?`, and a summary
   naming each refused row with its reason (FR-DS-54).
+- Derived forms and record presses work without scripts: the `:new` and `:edit` form and
+  every `{:ash_action, _}` or dispatched intent press is a `<form method="post">` on the
+  screen's own address with the CSRF token, `_event` and its values as hidden fields; with a
+  socket LiveView submits the same form through `phx-submit`. `ash_sdui_routes/2` adds a
+  `post` route that renders the same shell statically and runs the same `handle_event/3`
+  under the same actor and policies: a done event or a navigation answers 303 See Other with
+  the flash, a form with errors comes back with its typed values, and an intent with a
+  confirm or arguments answers its dialog, which posts again (RESHER change 271, items 21-22).
+- `config :ash_sdui, :control_attrs, {mod, fun}`: attributes on every press and form
+  (`AshSDUI.Components.Native.attrs/1`), for example `live_optimistic` hooks.
+- ash_sdui_daisyui: IntentBar and RecordForm draw the same native forms (`url`, `id`).
+- Bulk actions work without scripts: the checked rows post with the action's name to the
+  same `bulk_action` event, a confirm is a second step on the page.
 
 - `view :name, report: [action: :generic_action, tabs:, refresh_on:, refresh_messages:, throttle:]`:
   a report over a generic action instead of a read of the resource. The action gets the URL
@@ -141,6 +154,11 @@
 
 ### Changed
 
+- IntentBar intent presses are `type="submit"` buttons in a `phx-submit="intent"` form with
+  hidden `intent` and `id` fields instead of `phx-click="intent"` with `phx-value-*`; the
+  intent dialog's cancel is a `phx-submit="intent_cancel"` form. `AshSDUI.ScreenTest.Buttons.press/4`
+  presses both shapes. The derived delete (`{:event, "delete"}`, confirmed in the browser),
+  nested form rows, line items, bulk actions and list query controls still need scripts.
 - `AshSDUI.Resource.Info` entity readers return the effective declaration. A UI
   module now merges over the derived declaration instead of replacing it: derived
   fields, intents, and views appear unless declared `hidden: true` (fields,

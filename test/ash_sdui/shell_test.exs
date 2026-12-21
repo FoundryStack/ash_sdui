@@ -31,12 +31,15 @@ defmodule AshSDUI.ShellTest do
   defp intent(socket, name),
     do: Enum.find(socket.assigns.ash_sdui_view.intents, &(&1.name == name))
 
-  test "the router macro emits one catch-all live route" do
+  test "the router macro emits one catch-all live route and its post twin" do
     live_routes =
       ShopRouter.__routes__()
       |> Enum.filter(&match?(%{metadata: %{phoenix_live_view: _}}, &1))
 
-    assert [%{path: "/shop/*ash_sdui_path"}] = live_routes
+    assert [
+             %{verb: :get, path: "/shop/*ash_sdui_path"},
+             %{verb: :post, path: "/shop/*ash_sdui_path"}
+           ] = live_routes
   end
 
   test "an index layer mounts with patch intents", %{order: order} do

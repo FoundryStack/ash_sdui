@@ -90,13 +90,7 @@ defmodule AshSDUI.ScreenTest.Buttons do
 
     case Regex.run(pattern, html) do
       [tag] ->
-        attrs =
-          ~r/([\w:-]+)(?:="([^"]*)")?/
-          |> Regex.scan(tag |> String.trim_leading("<") |> String.trim_trailing(">"))
-          |> Map.new(fn
-            [_, name] -> {name, ""}
-            [_, name, value] -> {name, unescape(value)}
-          end)
+        attrs = attrs(tag)
 
         %{
           attrs: attrs,
@@ -111,36 +105,45 @@ defmodule AshSDUI.ScreenTest.Buttons do
 
   @doc """
   Presses the control with `data-action` on a mounted screen: sends its `phx-click` event with
-  its `phx-value-*` values, and submits the action dialog with `inputs` when one opens.
+  its `phx-value-*` values, or the `phx-submit` event of its press form with its hidden fields, and submits the action dialog with `inputs` when one opens.
   Returns `{:ok, socket}` or `{:error, :absent | {:disabled, reason} | :not_an_event}`.
   """
   @spec press(module, Phoenix.LiveView.Socket.t(), String.t(), map) ::
           {:ok, Phoenix.LiveView.Socket.t()} | {:error, term}
   def press(live_view, socket, data_action, inputs \\ %{}) do
-    case find(ScreenTest.render(live_view, socket), data_action) do
-      nil ->
+    html = ScreenTest.render(live_view, socket)
+
+    case {find(html, data_action), form_of(html, data_action)} do
+      {nil, _form} ->
         {:error, :absent}
 
-      %{disabled?: true, reason: reason} ->
+      {%{disabled?: true, reason: reason}, _form} ->
         {:error, {:disabled, reason}}
 
-      %{attrs: %{"phx-click" => event} = attrs} ->
+      {%{attrs: %{"phx-click" => event} = attrs}, _form} ->
         values =
           for {"phx-value-" <> name, value} <- attrs, into: %{}, do: {name, value}
 
-        {:noreply, socket} = live_view.handle_event(event, values, socket)
+        submit_dialog(live_view, event, values, socket, inputs)
 
-        if socket.assigns[:ash_sdui_intent_dialog] do
-          {:noreply, socket} =
-            live_view.handle_event("intent_submit", %{"intent" => inputs}, socket)
-
-          {:ok, socket}
-        else
-          {:ok, socket}
-        end
+      {%{attrs: %{"type" => "submit"}}, {event, values}} ->
+        submit_dialog(live_view, event, values, socket, inputs)
 
       _link ->
         {:error, :not_an_event}
+    end
+  end
+
+  defp submit_dialog(live_view, event, values, socket, inputs) do
+    {:noreply, socket} = live_view.handle_event(event, values, socket)
+
+    if socket.assigns[:ash_sdui_intent_dialog] do
+      {:noreply, socket} =
+        live_view.handle_event("intent_submit", %{"intent" => inputs}, socket)
+
+      {:ok, socket}
+    else
+      {:ok, socket}
     end
   end
 
@@ -236,6 +239,36 @@ defmodule AshSDUI.ScreenTest.Buttons do
       {^ref, resource, action} -> collect(ref, [{resource, action} | acc])
     after
       0 -> Enum.reverse(acc)
+    end
+  end
+
+  defp attrs(tag) do
+    ~r/([\w:-]+)(?:="([^"]*)")?/
+    |> Regex.scan(tag |> String.trim_leading("<") |> String.trim_trailing(">"))
+    |> Map.new(fn
+      [_, name] -> {name, ""}
+      [_, name, value] -> {name, unescape(value)}
+    end)
+  end
+
+  # The form a press submits (`AshSDUI.Components.Native.press/1`): its `phx-submit` and
+  # hidden fields, without the CSRF token and `_event` a socket does not send.
+  defp form_of(html, data_action) do
+    pattern =
+      ~r/<form\b([^>]*)>((?:(?!<\/form>).)*?\bdata-action="#{Regex.escape(data_action)}".*?)<\/form>/s
+
+    with [_, form, body] <- Regex.run(pattern, html),
+         %{"phx-submit" => event} <- attrs(form) do
+      values =
+        for [input] <- Regex.scan(~r/<input\b[^>]*type="hidden"[^>]*>/, body),
+            %{"name" => name} = input_attrs = attrs(input),
+            name not in ["_csrf_token", "_event"],
+            into: %{},
+            do: {name, input_attrs["value"] || ""}
+
+      {event, values}
+    else
+      _none -> nil
     end
   end
 

@@ -221,7 +221,14 @@ defmodule AshSDUI.LiveResource.Events do
     end
   end
 
-  def handle(_owner, "bulk_action", %{"name" => name}, socket) do
+  def handle(_owner, "bulk_action", %{"name" => name} = params, socket) do
+    # A post without scripts brings the checked rows with it; a socket selected them before.
+    socket =
+      case params do
+        %{"ids" => ids} when is_list(ids) -> Runtime.update_selection(socket, %{"ids" => ids})
+        _selected -> socket
+      end
+
     {:noreply, AshSDUI.LiveResource.BulkActions.run(socket, name)}
   end
 

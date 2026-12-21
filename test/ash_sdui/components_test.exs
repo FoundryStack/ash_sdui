@@ -132,7 +132,8 @@ defmodule AshSDUI.ComponentsTest do
 
     output = html(rendered)
 
-    assert output =~ ~s(phx-click="intent")
+    assert output =~ ~s(phx-submit="intent")
+    assert output =~ ~s(name="intent" value="approve")
     assert output =~ "Approve this item?"
     assert output =~ "loading"
   end

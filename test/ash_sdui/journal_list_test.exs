@@ -33,9 +33,17 @@ defmodule AshSDUI.JournalListTest do
   setup do
     AshSDUI.TestHelper.reset_ets([JournalEntry, JournalLine])
     # The read allows offset and keyset pages; the application's choice decides.
-    previous = Application.get_env(:ash, :default_page_type)
+    # Unset stays unset: a nil left behind breaks every later read.
+    previous = Application.fetch_env(:ash, :default_page_type)
     Application.put_env(:ash, :default_page_type, :keyset)
-    on_exit(fn -> Application.put_env(:ash, :default_page_type, previous) end)
+
+    on_exit(fn ->
+      case previous do
+        {:ok, type} -> Application.put_env(:ash, :default_page_type, type)
+        :error -> Application.delete_env(:ash, :default_page_type)
+      end
+    end)
+
     :ok
   end
 

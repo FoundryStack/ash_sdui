@@ -34,6 +34,7 @@ defmodule AshSDUI.Shell do
 
   alias AshSDUI.Flow
   alias AshSDUI.I18n
+  alias AshSDUI.LiveResource.NativePost
   alias AshSDUI.LiveResource.Runtime
   alias AshSDUI.Routes
   alias AshSDUI.Shell.Layer
@@ -96,6 +97,8 @@ defmodule AshSDUI.Shell do
 
   @doc false
   def mount(owner, config, params, session, socket) do
+    socket = NativePost.mount(socket)
+    params = NativePost.params(socket, params)
     context = Runtime.context_from(owner, config.opts, params, session, socket)
     I18n.put_locale(context.locale)
 
@@ -120,13 +123,15 @@ defmodule AshSDUI.Shell do
   @doc false
   def handle_params(owner, params, uri, socket) do
     config = socket.assigns.ash_sdui_shell
+    params = NativePost.params(socket, params)
     segments = List.wrap(params["ash_sdui_path"])
 
     case Path.parse(config, segments) do
       {:ok, layers} ->
         layers = gate_areas(config, layers, socket.assigns.ash_sdui_shell_context, segments)
         query = Map.delete(params, "ash_sdui_path")
-        {:noreply, socket |> navigate(owner, layers, query) |> assign(:ash_sdui_uri, uri)}
+        socket = socket |> navigate(owner, layers, query) |> assign(:ash_sdui_uri, uri)
+        {:noreply, NativePost.run(owner, socket)}
 
       {:error, :not_found} ->
         raise NotFoundError, path: "/" <> Enum.join(segments, "/")

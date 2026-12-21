@@ -235,6 +235,9 @@ defmodule AshSDUI.Runtime.State do
 
   defp next_selection(_current, %{"operation" => "clear"}), do: []
 
+  defp next_selection(_current, %{"ids" => ids}) when is_list(ids),
+    do: Enum.filter(ids, &is_binary/1)
+
   defp next_selection(current, %{"operation" => operation, "id" => id}) do
     current_ids = Enum.map(current || [], &to_string/1)
 

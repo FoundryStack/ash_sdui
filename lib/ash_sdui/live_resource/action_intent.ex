@@ -44,6 +44,7 @@ defmodule AshSDUI.LiveResource.ActionIntent do
 
     dialog = %{
       intent: intent,
+      id: Map.get(command.payload, "id") || Map.get(command.payload, :id),
       label: label(intent),
       action: action_name,
       fields: fields,

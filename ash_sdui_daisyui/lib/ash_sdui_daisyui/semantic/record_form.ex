@@ -8,6 +8,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordForm do
 
   use AshSDUIDaisyUI.Semantic, name: "AshSDUI.RecordForm@v1"
 
+  alias AshSDUI.Components.Native
   alias AshSDUI.Components.RecordForm, as: CoreForm
   alias AshSDUIDaisyUI.Components.DataInput
   alias AshSDUIDaisyUI.Semantic.FieldInput
@@ -22,7 +23,9 @@ defmodule AshSDUIDaisyUI.Semantic.RecordForm do
         field_overrides: %{},
         class: nil,
         extra_fields: [],
-        footer: []
+        footer: [],
+        id: nil,
+        url: nil
       )
 
     fields = CoreForm.resolve_fields(assigns)
@@ -31,7 +34,17 @@ defmodule AshSDUIDaisyUI.Semantic.RecordForm do
       assign(assigns, fields: fields, groups: AshSDUI.Sections.form_groups(assigns[:ui], fields))
 
     ~H"""
-    <form phx-change={@change_event} phx-submit={@submit_event} class={["space-y-5", @class]} data-testid="record-form">
+    <form
+      id={@id}
+      action={@url}
+      method={@url && "post"}
+      phx-change={@change_event}
+      phx-submit={@submit_event}
+      class={["space-y-5", @class]}
+      data-testid="record-form"
+      {Native.attrs(%{kind: :form, event: @submit_event, id: @id, intent: nil, subject: nil, data_action: nil})}
+    >
+      <Native.fields url={@url} event={@submit_event} />
       <div :for={group <- @groups} class="space-y-5" data-section={group.name}>
         <h2 :if={group.label} class="text-lg font-semibold">{group.label}</h2>
         <DataInput.fieldset :for={field <- group.fields} legend={legend(field)}>
