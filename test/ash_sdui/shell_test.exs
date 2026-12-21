@@ -42,6 +42,28 @@ defmodule AshSDUI.ShellTest do
            ] = live_routes
   end
 
+  test "generated forms recover only in the same layer and context", %{order: order} do
+    path = "/shop/shop_orders/new"
+    {live_view, socket} = ScreenTest.visit(ShopRouter, path)
+    id = recovery_id(live_view, socket)
+    {reloaded, again} = ScreenTest.visit(ShopRouter, path)
+    assert recovery_id(reloaded, again) == id
+
+    {edit, editing} = ScreenTest.visit(ShopRouter, "/shop/shop_orders/#{order.id}/edit")
+    refute recovery_id(edit, editing) == id
+
+    tenant = put_in(socket.assigns.ash_sdui_context.tenant, "another-company")
+    actor = put_in(socket.assigns.ash_sdui_context.actor, %{id: "another-person"})
+    refute recovery_id(live_view, tenant) == id
+    refute recovery_id(live_view, actor) == id
+  end
+
+  defp recovery_id(live_view, socket) do
+    html = ScreenTest.render(live_view, socket)
+    assert [_, id] = Regex.run(~r/<form[^>]*id="(ash-sdui-form-[^"]+)"/, html)
+    id
+  end
+
   test "an index layer mounts with patch intents", %{order: order} do
     {_live_view, socket} = ScreenTest.visit(ShopRouter, "/shop/shop_orders")
 

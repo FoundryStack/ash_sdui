@@ -16,6 +16,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordForm do
   def render(assigns) do
     assigns =
       defaults(assigns,
+        id: nil,
         fields: nil,
         nested_forms: [],
         change_event: "validate",
@@ -24,7 +25,6 @@ defmodule AshSDUIDaisyUI.Semantic.RecordForm do
         class: nil,
         extra_fields: [],
         footer: [],
-        id: nil,
         url: nil
       )
 

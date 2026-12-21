@@ -31,6 +31,8 @@ defmodule AshSDUIDaisyUI.Semantic.FieldInput do
         {@field.field_component.render(%{
           form: @form,
           field: @field,
+          input: @input,
+          class: @class,
           value: @input.value,
           errors: @input.errors,
           __changed__: nil

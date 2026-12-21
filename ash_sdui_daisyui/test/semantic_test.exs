@@ -240,12 +240,68 @@ defmodule AshSDUIDaisyUI.SemanticTest do
     assert output =~ ~r/<a[^>]*aria-disabled="false"/
   end
 
+  test "validated values reach the browser when only the form changed" do
+    alias Phoenix.LiveView.{Diff, Socket}
+    socket = %Socket{assigns: %{__changed__: %{}}, private: %{live_temp: %{}}}
+
+    assigns = %{
+      form: Phoenix.Component.to_form(%{"title" => ""}),
+      ui: Article,
+      action: :create,
+      fields: [%{name: :title, label: "Title", required: true}]
+    }
+
+    {_, prints, components} =
+      Diff.render(
+        socket,
+        Semantic.RecordForm.render(assigns),
+        Diff.new_fingerprints(),
+        Diff.new_components()
+      )
+
+    updated =
+      assigns
+      |> Map.put(:__changed__, %{form: assigns.form})
+      |> Map.put(:form, Phoenix.Component.to_form(%{"title" => "Recovered"}))
+
+    {patch, _, _} = Diff.render(socket, Semantic.RecordForm.render(updated), prints, components)
+    assert Phoenix.json_library().encode!(patch) =~ "Recovered"
+  end
+
+  defmodule CustomField do
+    use Phoenix.Component
+
+    def render(assigns) do
+      ~H"""
+      <input name={@input.name} class={@class} value={@value} />
+      """
+    end
+  end
+
+  test "custom fields receive the resolved input and host classes just like the core renderer" do
+    form = Phoenix.Component.to_form(%{"title" => "Hi"}, as: :post)
+
+    output =
+      html(
+        Semantic.FieldInput.render(%{
+          form: form,
+          field: %{name: :title, field_component: CustomField},
+          class: "wide"
+        })
+      )
+
+    assert output =~ ~s(name="post[title]")
+    assert output =~ ~s(class="wide")
+    assert output =~ ~s(value="Hi")
+  end
+
   test "record form renders fieldsets and widget inputs" do
     form = Phoenix.Component.to_form(%{"title" => "Hi", "body" => "Long", "kind" => "b"})
 
     output =
       html(
         Semantic.RecordForm.render(%{
+          id: "host-form",
           form: form,
           ui: Article,
           action: :create,
@@ -263,6 +319,7 @@ defmodule AshSDUIDaisyUI.SemanticTest do
         })
       )
 
+    assert output =~ ~r/<form[^>]*id="host-form"/
     assert output =~ ~s(class="fieldset")
     assert output =~ "Title *"
     assert output =~ ~s(name="title")

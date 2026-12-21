@@ -55,9 +55,8 @@ defmodule AshSDUI.LiveResource.Render do
         :content_class,
         RecipeOverrides.recipe_class(assigns.ash_sdui_view, :content)
       )
-      # Optional so hosts embedding the generated form can address it; the
-      # component omits the attribute entirely when it is nil.
-      |> assign_new(:form_id, fn -> nil end)
+      # LiveView recovers inputs only for forms with a stable id and phx-change.
+      |> assign_new(:form_id, fn -> recovery_id(assigns) end)
       |> assign_runtime_defaults()
       |> then(fn assigns ->
         assign(
@@ -132,6 +131,19 @@ defmodule AshSDUI.LiveResource.Render do
     </div>
     """
   end
+
+  # Distinct records, nested routes and signed-in contexts must never share
+  # recovery targets. A host embedding a form outside the shell owns its id.
+  defp recovery_id(%{ash_sdui_top: %{path: path}, ash_sdui_context: context}) do
+    scope = {path, identity(context.tenant), identity(context.actor)}
+    digest = :crypto.hash(:sha256, :erlang.term_to_binary(scope))
+    "ash-sdui-form-" <> Base.url_encode64(digest, padding: false)
+  end
+
+  defp recovery_id(_assigns), do: nil
+
+  defp identity(%{__struct__: module, id: id}) when not is_nil(id), do: {module, id}
+  defp identity(value), do: value
 
   defp assign_runtime_defaults(assigns) do
     assigns
