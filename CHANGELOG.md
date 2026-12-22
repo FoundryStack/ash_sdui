@@ -45,6 +45,11 @@
   under the same actor and policies: a done event or a navigation answers 303 See Other with
   the flash, a form with errors comes back with its typed values, and an intent with a
   confirm or arguments answers its dialog, which posts again (RESHER change 271, items 21-22).
+- `AshSDUI.NativeEvents`: a `components:` module of the shell that declares its events
+  (`native_events/0`) takes them by POST without scripts; the shell calls its
+  `handle_native_event/3` with the screen's socket (same actor, tenant and record) and
+  answers 303 with the flash, or draws the screen for `{:invalid, socket}`. Other events
+  run nothing (RESHER change 271, item 24).
 - `config :ash_sdui, :control_attrs, {mod, fun}`: attributes on every press and form
   (`AshSDUI.Components.Native.attrs/1`), for example `live_optimistic` hooks.
 - ash_sdui_daisyui: IntentBar and RecordForm draw the same native forms (`url`, `id`).

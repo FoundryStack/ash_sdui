@@ -5,6 +5,10 @@ defmodule AshSDUI.LiveResource.NativePost do
   # `run/2` passes the POST to the screen's own `handle_event/3`, the same code a socket
   # runs. A navigation the event asked for, or a finished event, answers 303 See Other
   # (with the flash); a form with errors or an open dialog is drawn in the answer.
+  #
+  # A shell screen drawn by an application component also takes the events that component
+  # declares (`AshSDUI.NativeEvents`): `mount/2` accepts them, `run/3` passes them to the
+  # component's `handle_native_event/3`, never to the screen's `handle_event/3`.
 
   import Phoenix.LiveView, only: [redirect: 2]
 
@@ -12,21 +16,27 @@ defmodule AshSDUI.LiveResource.NativePost do
   @dropped ~w(_csrf_token _event _method)
 
   @doc false
-  # Called in mount, while the static render still holds its conn.
-  def mount(socket) do
+  # Called in mount, while the static render still holds its conn. `extra` are the events
+  # the shell's components declare.
+  def mount(socket, extra \\ []) do
     case socket.private[:connect_info] do
-      %Plug.Conn{method: "POST", body_params: %{"_event" => event} = body} = conn
-      when event in @events ->
-        Phoenix.Component.assign(socket, :ash_sdui_post, %{
-          event: event,
-          params: Map.drop(body, @dropped),
-          drop: Map.keys(body) -- Map.keys(conn.path_params),
-          back: back(conn)
-        })
+      %Plug.Conn{method: "POST", body_params: %{"_event" => event} = body} = conn ->
+        if event in @events or event in extra,
+          do: capture(socket, conn, event, body),
+          else: socket
 
       _other ->
         socket
     end
+  end
+
+  defp capture(socket, conn, event, body) do
+    Phoenix.Component.assign(socket, :ash_sdui_post, %{
+      event: event,
+      params: Map.drop(body, @dropped),
+      drop: Map.keys(body) -- Map.keys(conn.path_params),
+      back: back(conn)
+    })
   end
 
   @doc false
@@ -35,14 +45,28 @@ defmodule AshSDUI.LiveResource.NativePost do
   def params(_socket, params), do: params
 
   @doc false
-  def run(owner, %{assigns: %{ash_sdui_post: %{} = post}} = socket) do
-    socket
-    |> Phoenix.Component.assign(:ash_sdui_post, nil)
-    |> dispatch(owner, post)
-    |> answer(post.back)
+  # `component` is the `AshSDUI.NativeEvents` module of the screen, or nil.
+  def run(owner, socket, component \\ nil)
+
+  def run(owner, %{assigns: %{ash_sdui_post: %{} = post}} = socket, component) do
+    socket = Phoenix.Component.assign(socket, :ash_sdui_post, nil)
+
+    cond do
+      post.event in @events ->
+        socket |> dispatch(owner, post) |> answer(post.back)
+
+      component && post.event in component.native_events() ->
+        case component.handle_native_event(post.event, post.params, socket) do
+          {:noreply, socket} -> answer(socket, post.back)
+          {:invalid, socket} -> socket
+        end
+
+      true ->
+        socket
+    end
   end
 
-  def run(_owner, socket), do: socket
+  def run(_owner, socket, _component), do: socket
 
   # The dialog lives in the socket, so its POST names the intent and the record and opens
   # the dialog again before submitting it.

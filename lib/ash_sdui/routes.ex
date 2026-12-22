@@ -54,7 +54,9 @@ defmodule AshSDUI.Routes do
       the shell draws no menu of its own.
     * `:components` - registered function components: `{name, {Mod, :fun}}`
       for a layer at `/_name`, or `{resource, mode, {Mod, :fun}}` to render one
-      resource screen with a component (the layer is still loaded)
+      resource screen with a component (the layer is still loaded). A component module that
+      implements `AshSDUI.NativeEvents` also takes the events it declares by POST without
+      scripts.
     * `:flows` - `AshSDUI.Flow` modules, served at `/_flow/NAME/STEP`
     * `:live` - `{resource, mode, live_view}` tuples for unique screens that are
       full LiveViews. They are mounted before the shell route and leave the shell.

@@ -25,6 +25,16 @@ defmodule AshSDUI.NativeControlsTest.Router do
     pipe_through(:browser)
     ash_sdui_routes(AshSDUI.TestFixtures.Native.Domain)
   end
+
+  scope "/c" do
+    pipe_through(:browser)
+
+    ash_sdui_routes(AshSDUI.TestFixtures.Native.Domain,
+      components: [
+        {AshSDUI.TestFixtures.Native.Note, :show, {AshSDUI.TestFixtures.Native.NoteCard, :card}}
+      ]
+    )
+  end
 end
 
 defmodule AshSDUI.NativeControlsTest.ErrorHTML do
@@ -42,7 +52,8 @@ end
 
 defmodule AshSDUI.NativeControlsTest do
   # protects: derived forms and record presses work as plain HTML form posts with CSRF
-  # (RESHER app-shell/FR-046, change 271 items 21-22), and the same markup drives the
+  # (RESHER app-shell/FR-046, change 271 items 21-22), an application component on a card
+  # takes the events it declares (item 24), and the same markup drives the
   # LiveView events when a socket is connected. Plain ExUnit with a real endpoint: the
   # oracle is a browser without scripts (POST by the form's own action and fields, CSRF
   # checked, 303 followed), which no screen-level helper models.
@@ -249,6 +260,65 @@ defmodule AshSDUI.NativeControlsTest do
       assert reload(plain).archived
       refute reload(locked).archived
       refute reload(unchecked).archived
+    end
+  end
+
+  describe "an application component's own event without scripts" do
+    test "runs the component's handler under the screen's actor and answers 303", %{conn: conn} do
+      note = note("Plain")
+      {conn, html} = visit(conn, "/c/notes/#{note.id}")
+
+      conn = submit(conn, html, ~s(id="note-rename"), %{"rename[title]" => "Renamed note"})
+
+      assert redirected_to(conn, 303) == "/c/notes/#{note.id}"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) == "Renamed"
+      assert reload(note).title == "Renamed note"
+    end
+
+    test "a refused event draws the card with the component's error and the typed value",
+         %{conn: conn} do
+      note = note("Plain")
+      {conn, html} = visit(conn, "/c/notes/#{note.id}")
+
+      conn = submit(conn, html, ~s(id="note-rename"), %{"rename[title]" => ""})
+
+      html = html_response(conn, 200)
+      assert html =~ "The title is required"
+      assert html =~ ~s(name="rename[title]" value="")
+      assert reload(note).title == "Plain"
+    end
+
+    test "an event the component does not declare runs nothing", %{conn: conn} do
+      note = note("Plain")
+      {conn, html} = visit(conn, "/c/notes/#{note.id}")
+
+      conn =
+        submit(conn, html, ~s(id="note-rename"), %{
+          "_event" => "rename_all",
+          "rename[title]" => "Sneaked"
+        })
+
+      assert html_response(conn, 200) =~ ~s(id="note-title")
+      assert reload(note).title == "Plain"
+    end
+
+    test "a screen without the component does not take its event", %{conn: conn} do
+      note = note("Plain")
+      {conn, html} = visit(conn, "/c/notes/#{note.id}")
+      [_, token] = Regex.run(~r/name="_csrf_token" value="([^"]+)"/, html)
+
+      conn =
+        conn
+        |> recycle()
+        |> Plug.Conn.put_private(:plug_skip_csrf_protection, false)
+        |> post("/n/notes/#{note.id}", %{
+          "_csrf_token" => token,
+          "_event" => "rename",
+          "rename" => %{"title" => "Sneaked"}
+        })
+
+      assert html_response(conn, 200)
+      assert reload(note).title == "Plain"
     end
   end
 

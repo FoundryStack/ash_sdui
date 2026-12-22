@@ -57,6 +57,7 @@ Compatibility-only path:
 | `AshSDUI.Form` | Metadata-driven form field introspection |
 | `AshSDUI.Components.NestedForm` | Recursive renderer for generated nested relationship forms |
 | `AshSDUI.Components.Native` | Controls that work without scripts: `press/1` and `fields/1` draw a POST form on the screen's own address (CSRF, `_event`, hidden values) that LiveView also submits through `phx-submit`; `config :ash_sdui, :control_attrs, {mod, fun}` adds attributes (for example `live_optimistic`) to every press and form |
+| `AshSDUI.NativeEvents` | Behaviour for a `components:` module of the shell: `native_events/0` lists the events its own controls POST without scripts, `handle_native_event/3` runs one on the screen's socket and returns `{:noreply, socket}` (303 with the flash) or `{:invalid, socket}` (the screen drawn with its errors); undeclared events run nothing |
 | `AshSDUI.Components.SDUIRoot` | Runtime bridge for layout-rendered components |
 | `AshSDUI.Grid` | Grid and pivot recipe spec: tree rows, runtime columns, cell edit, drag and drop, item actions, commands, all mapped to Ash actions |
 | `AshSDUI.Components.Grid` | `AshSDUI.Grid@v1` node; its `GridLive` component owns grid state and events (JS hook `AshSDUIGrid` in `priv/static/ash_sdui_grid.js`) |
