@@ -16,6 +16,7 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
       defaults(assigns,
         ui: nil,
         subject: nil,
+        context: nil,
         intents: nil,
         bindings: %{},
         state: nil,
@@ -33,6 +34,8 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
         :for={intent <- @intents}
         intent={intent}
         subject={@subject}
+        ui={@ui}
+        context={@context}
         state={@state}
         bindings={@bindings}
         override={Map.get(@overrides, intent.name, %{})}
@@ -50,7 +53,9 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
       AshSDUI.Intent.presentation(intent, subject,
         override: override,
         bindings: assigns.bindings,
-        state: assigns.state
+        state: assigns.state,
+        ui: assigns.ui,
+        context: assigns.context
       )
 
     label = CoreIntentBar.label(intent)
@@ -89,6 +94,8 @@ defmodule AshSDUIDaisyUI.Semantic.IntentBar do
     </Actions.button>
     """
   end
+
+  defp attrs(%{hidden?: true}, _, _, _, _), do: nil
 
   defp attrs(%{kind: kind} = presentation, intent, subject, override, label)
        when kind in [:link, :event, :submit, :intent] do
