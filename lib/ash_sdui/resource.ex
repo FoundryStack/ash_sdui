@@ -427,6 +427,14 @@ defmodule AshSDUI.Resource do
     schema: [
       name: [type: :atom, required: true, doc: "Query schema name"],
       search: [type: {:list, :atom}, doc: "Fields supported by full-text search"],
+      search_action: [
+        type: {:or, [:atom, {:tuple, [:atom, :atom]}]},
+        doc: """
+        A read action that searches, `{:search, :query}` (or `:search`, argument `:query`): a
+        typed string reads the list through it with the string as that argument, in the action's
+        order and under its limit, instead of a `contains` filter over `search` (FR-DS-55).
+        """
+      ],
       sort: [type: {:list, :atom}, doc: "Fields supported by generated sorting"],
       filters: [type: {:list, :atom}, doc: "Fields supported by generated filtering"],
       default_sort: [type: :any, doc: "Default sort specification"],

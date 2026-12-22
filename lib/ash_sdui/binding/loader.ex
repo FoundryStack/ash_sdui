@@ -156,6 +156,14 @@ defmodule AshSDUI.Binding.Loader do
     |> maybe_filter(state)
     |> maybe_sort(state)
     |> maybe_page(state)
+    |> put_arguments(state)
+  end
+
+  # A search through a read action passes the string as the action's argument (FR-DS-55).
+  defp put_arguments(query, state) do
+    Enum.reduce(Query.arguments(state), query, fn {name, value}, acc ->
+      Ash.Query.set_argument(acc, name, value)
+    end)
   end
 
   defp maybe_filter(query, nil), do: query

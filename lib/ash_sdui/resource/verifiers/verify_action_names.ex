@@ -18,8 +18,9 @@ defmodule AshSDUI.Resource.Verifiers.VerifyActionNames do
         %AshSDUI.Resource.UiTransitions{only: only, except: except} ->
           List.wrap(only) ++ except
 
-        %AshSDUI.Resource.UiQuery{archived: archived} when is_list(archived) ->
-          [Keyword.fetch!(archived, :read_action)]
+        %AshSDUI.Resource.UiQuery{archived: archived, search_action: search} ->
+          List.wrap(archived && Keyword.fetch!(archived, :read_action)) ++
+            List.wrap(search_action_name(search))
 
         %AshSDUI.Resource.View{reorder: reorder, report: report}
         when is_list(reorder) or is_list(report) ->
@@ -47,6 +48,9 @@ defmodule AshSDUI.Resource.Verifiers.VerifyActionNames do
 
     :ok
   end
+
+  defp search_action_name({action, _argument}), do: action
+  defp search_action_name(action), do: action
 
   defp raise_error(action_name, resource) do
     raise Spark.Error.DslError,

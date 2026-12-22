@@ -344,7 +344,7 @@ defmodule AshSDUI.Components.RecordList do
     ~H"""
     <form phx-change="query" class="rounded-box border border-base-300 bg-base-100 p-4">
       <div class="grid gap-3 md:grid-cols-[minmax(0,2fr)_repeat(auto-fit,minmax(12rem,1fr))_auto] md:items-end">
-        <label :if={@query.search_fields != []} class="form-control">
+        <label :if={AshSDUI.Query.searchable?(@query)} class="form-control">
           <span class="label-text text-sm font-medium">{I18n.t("Search")}</span>
           <input
             type="text"

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Lists
+
+- `ui_query ..., search_action: {:search, :query}` searches a list through a read
+  action (FR-DS-55): the typed string is the action's argument, the action orders
+  and limits the rows, filters still apply. A derived list takes a read `:search`
+  with one string argument by itself. `AshSDUI.Query.searchable?/1` tells a list
+  with a search box.
+
 ### Generated forms
 
 - Shell forms have a stable LiveView recovery id scoped to the route, tenant

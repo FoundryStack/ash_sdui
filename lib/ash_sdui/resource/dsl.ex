@@ -254,6 +254,7 @@ defmodule AshSDUI.Resource.UiQuery do
   defstruct [
     :name,
     :search,
+    :search_action,
     :sort,
     :filters,
     :default_sort,
@@ -267,6 +268,7 @@ defmodule AshSDUI.Resource.UiQuery do
   @type t :: %__MODULE__{
           name: atom,
           search: [atom] | nil,
+          search_action: atom | {atom, atom} | nil,
           sort: [atom] | nil,
           filters: [atom] | nil,
           default_sort: atom | [atom | {atom, atom}] | nil,

@@ -118,7 +118,7 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
     ~H"""
     <form phx-change="query" class="rounded-box border border-base-300 bg-base-100 p-4">
       <div class="grid gap-3 md:grid-cols-[minmax(0,2fr)_repeat(auto-fit,minmax(12rem,1fr))_auto] md:items-end">
-        <DataInput.fieldset :if={@query.search_fields != []} legend="Search">
+        <DataInput.fieldset :if={AshSDUI.Query.searchable?(@query)} legend="Search">
           <DataInput.input name="search" value={@query.search || ""} placeholder="Search" class="w-full" />
         </DataInput.fieldset>
 

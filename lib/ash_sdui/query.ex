@@ -24,6 +24,12 @@ defmodule AshSDUI.Query do
 
   A schema with `totals: [amount: :sum]` gives the list a totals row: `totals/3` aggregates the
   filtered rows in the data layer, whatever the page (FR-DS-53).
+
+  A schema with `search_action: {:search, :query}` (or `search_action: :search`, argument
+  `:query`) searches through that read action (FR-DS-55): a typed string reads the list through
+  the action with the string as its argument, in the action's order and under its own limit, the
+  filters still applied; the `search` fields' `contains` filter is not used. An empty string
+  reads as before.
   """
 
   alias AshSDUI.Runtime.Normalize
@@ -31,6 +37,7 @@ defmodule AshSDUI.Query do
   defstruct [
     :name,
     search_fields: [],
+    search_action: nil,
     filter_fields: [],
     sort_fields: [],
     default_sort: nil,
@@ -58,6 +65,7 @@ defmodule AshSDUI.Query do
   @type t :: %__MODULE__{
           name: atom | nil,
           search_fields: [atom],
+          search_action: {atom, atom} | nil,
           filter_fields: [atom],
           sort_fields: [atom],
           default_sort: sort_entry | [sort_entry] | nil,
@@ -94,6 +102,7 @@ defmodule AshSDUI.Query do
         not is_nil(archived) and
           (Map.get(params, "archived") || Map.get(params, :archived)) in ["true", true],
       search_fields: normalize_atom_list(Map.get(schema, :search, [])),
+      search_action: normalize_search_action(Map.get(schema, :search_action)),
       filter_fields: normalize_atom_list(Map.get(schema, :filters, [])),
       sort_fields: normalize_atom_list(Map.get(schema, :sort, [])),
       default_sort: Map.get(schema, :default_sort),
@@ -226,6 +235,9 @@ defmodule AshSDUI.Query do
     resource
     |> Ash.Query.new()
     |> then(&if(filter, do: Ash.Query.do_filter(&1, filter), else: &1))
+    |> then(
+      &Enum.reduce(arguments(query), &1, fn {k, v}, q -> Ash.Query.set_argument(q, k, v) end)
+    )
     |> Ash.aggregate(aggregates, opts)
     |> case do
       {:ok, values} -> values
@@ -285,8 +297,15 @@ defmodule AshSDUI.Query do
     %{query | show_archived?: show?, params: Map.put(query.params, "archived", to_string(show?))}
   end
 
-  @doc "The read action of a list: the archived read while archived records are shown."
+  @doc """
+  The read action of a list: the search action while a string is searched through one
+  (FR-DS-55), else the archived read while archived records are shown.
+  """
   @spec read_action(t | nil, atom | nil) :: atom | nil
+  def read_action(%__MODULE__{search_action: {action, _argument}, search: search}, _action)
+      when is_binary(search),
+      do: action
+
   def read_action(%__MODULE__{show_archived?: true, archived: %{read_action: action}}, _action),
     do: action
 
@@ -298,6 +317,25 @@ defmodule AshSDUI.Query do
     do: not is_nil(Map.get(record, field))
 
   def archived?(_query, _record), do: false
+
+  @doc "The read action's arguments: the searched string under the search action's argument."
+  @spec arguments(t | nil) :: map
+  def arguments(%__MODULE__{search_action: {_action, argument}, search: search})
+      when is_binary(search),
+      do: %{argument => search}
+
+  def arguments(_query), do: %{}
+
+  @doc "True when the list has a search box: search fields or a search action."
+  @spec searchable?(t | nil) :: boolean
+  def searchable?(%__MODULE__{search_action: {_action, _argument}}), do: true
+  def searchable?(%__MODULE__{search_fields: [_ | _]}), do: true
+  def searchable?(_query), do: false
+
+  defp action_search?(%__MODULE__{search_action: {_action, _argument}, search: search}),
+    do: is_binary(search)
+
+  defp action_search?(_query), do: false
 
   @doc "Converts query state into Ash read options."
   @spec to_ash_opts(t | nil, keyword) :: keyword
@@ -357,6 +395,7 @@ defmodule AshSDUI.Query do
     %{
       name: query.name,
       search: query.search_fields,
+      search_action: query.search_action,
       filters: query.filter_fields,
       sort: query.sort_fields,
       default_sort: query.default_sort,
@@ -371,7 +410,7 @@ defmodule AshSDUI.Query do
   defp ash_filter(%__MODULE__{} = query) do
     (query.scope || [])
     |> Enum.concat(level_filter(query))
-    |> maybe_add_search(query.search, query.search_fields)
+    |> maybe_add_search(query.search, if(query.search_action, do: [], else: query.search_fields))
     |> Enum.concat(
       Enum.flat_map(query.filters, fn {field, value} ->
         filter_clause(field, value)
@@ -426,15 +465,23 @@ defmodule AshSDUI.Query do
   end
 
   defp ash_sort(%__MODULE__{sort: []}), do: nil
-  defp ash_sort(%__MODULE__{sort: sort}), do: sort
+  defp ash_sort(%__MODULE__{} = query), do: unless(action_search?(query), do: query.sort)
 
   defp ash_page(%__MODULE__{limit: nil, offset: nil}), do: nil
 
   defp ash_page(%__MODULE__{} = query) do
-    if keyset?(query),
-      do: Normalize.maybe_put_keyword([limit: query.limit], :after, query.after),
-      else: offset_page(query)
+    cond do
+      action_search?(query) -> nil
+      keyset?(query) -> Normalize.maybe_put_keyword([limit: query.limit], :after, query.after)
+      true -> offset_page(query)
+    end
   end
+
+  defp normalize_search_action(nil), do: nil
+  defp normalize_search_action(action) when is_atom(action), do: {action, :query}
+
+  defp normalize_search_action({action, argument}) when is_atom(action) and is_atom(argument),
+    do: {action, argument}
 
   defp offset_page(query) do
     []

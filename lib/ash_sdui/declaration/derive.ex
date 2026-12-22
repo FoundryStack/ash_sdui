@@ -56,7 +56,8 @@ defmodule AshSDUI.Declaration.Derive do
           field_entities(attributes, identity_keys, foreign_keys, gettext?) ++
             computed_entities(computed, gettext?) ++
             picker_entities(resource, gettext?),
-        queries: query_entities(read, attributes, identity_keys, computed),
+        queries:
+          query_entities(read, attributes, identity_keys, computed, search_action(resource)),
         views: view_entities(resource),
         intents: intent_entities(resource),
         nested_forms: nested_form_entities(resource, gettext?),
@@ -231,9 +232,9 @@ defmodule AshSDUI.Declaration.Derive do
 
   ## Query
 
-  defp query_entities(nil, _attributes, _identity_keys, _computed), do: []
+  defp query_entities(nil, _attributes, _identity_keys, _computed, _search_action), do: []
 
-  defp query_entities(_read, attributes, identity_keys, computed) do
+  defp query_entities(_read, attributes, identity_keys, computed, search_action) do
     search =
       attributes
       |> Enum.filter(&(base_type(&1.type) in @string_types))
@@ -245,7 +246,26 @@ defmodule AshSDUI.Declaration.Derive do
 
     filters = attributes |> Enum.filter(&filterable?(&1, identity_keys)) |> Enum.map(& &1.name)
 
-    [%UiQuery{name: :default, search: search, sort: sort, filters: filters}]
+    [
+      %UiQuery{
+        name: :default,
+        search: search,
+        search_action: search_action,
+        sort: sort,
+        filters: filters
+      }
+    ]
+  end
+
+  # A read action named `:search` whose one argument is a string searches the list (FR-DS-55).
+  defp search_action(resource) do
+    case Ash.Resource.Info.action(resource, :search) do
+      %{type: :read, arguments: [%{name: argument, type: type}]} ->
+        if base_type(type) in @string_types, do: {:search, argument}
+
+      _other ->
+        nil
+    end
   end
 
   ## Views
