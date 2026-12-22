@@ -50,6 +50,12 @@
   `handle_native_event/3` with the screen's socket (same actor, tenant and record) and
   answers 303 with the flash, or draws the screen for `{:invalid, socket}`. Other events
   run nothing (RESHER change 271, item 24).
+- List sort headers and the show-archived toggle are links with `sort=` and `archived=` in
+  the address, so they work without scripts; with a socket they patch.
+  `AshSDUI.Components.RecordList.sort_path/2` and `archived_path/1` give an application's
+  own header the same addresses, from `AshSDUI.Query.next_sort/3` (a field sorted ascending
+  sorts descending next, also when the default sort names it). The row selection box already
+  posts with the bulk form by its `form` attribute (RESHER change 271, item 25).
 - `config :ash_sdui, :control_attrs, {mod, fun}`: attributes on every press and form
   (`AshSDUI.Components.Native.attrs/1`), for example `live_optimistic` hooks.
 - ash_sdui_daisyui: IntentBar and RecordForm draw the same native forms (`url`, `id`).

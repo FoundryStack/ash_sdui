@@ -3,8 +3,8 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
   `AshSDUI.RecordList@v1` as a daisyUI `table` with `fieldset` query
   controls, `skeleton` loading rows, a `hero` empty state, and a `join`
   pager. List state (query, sorting, filters, pagination) comes from
-  `AshSDUI.Components.RecordList`; the events (`query`, `sort`, `paginate`,
-  `reset_query`) are the core contract.
+  `AshSDUI.Components.RecordList`; the events (`query`, `paginate`, `reset_query`)
+  are the core contract, and sort headers are links (`CoreList.sort_path/2`).
   """
 
   use AshSDUIDaisyUI.Semantic, name: "AshSDUI.RecordList@v1"
@@ -58,16 +58,15 @@ defmodule AshSDUIDaisyUI.Semantic.RecordList do
             <thead>
               <tr :for={{line, n} <- Enum.with_index(@lines)}>
                 <th :for={{field, span} <- line} colspan={span > 1 && span}>
-                  <%= if CoreList.sortable?(field, @query) do %>
-                    <button
-                      type="button"
-                      phx-click="sort"
-                      phx-value-field={field.name}
+                  <%= if @query && CoreList.sortable?(field, @query) do %>
+                    <.link
+                      patch={CoreList.sort_path(@query, field.name)}
+                      data-action={"sort." <> to_string(field.name)}
                       class="inline-flex items-center gap-1 font-semibold"
                     >
                       <span>{field.label}</span>
                       <span class="text-xs opacity-50">{CoreList.sort_indicator(@query, field.name)}</span>
-                    </button>
+                    </.link>
                   <% else %>
                     {field.label}
                   <% end %>

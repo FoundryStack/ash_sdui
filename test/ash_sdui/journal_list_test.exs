@@ -125,10 +125,10 @@ defmodule AshSDUI.JournalListTest do
       assert Enum.map(socket.assigns.records, & &1.line_count) == [2, 1, 0]
 
       html = ScreenTest.render(live_view, socket)
-      assert html =~ ~s(phx-value-field="line_count")
-      assert html =~ ~s(phx-value-field="double_amount")
+      assert html =~ ~s(data-action="sort.line_count")
+      assert html =~ ~s(data-action="sort.double_amount")
       assert html =~ "Label"
-      refute html =~ ~s(phx-value-field="label")
+      refute html =~ ~s(data-action="sort.label")
       assert html =~ "No. 2"
 
       {_live_view, socket} = ScreenTest.visit(Router, "/j/journal_entries?sort=-label")

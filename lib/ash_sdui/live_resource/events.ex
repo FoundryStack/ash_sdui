@@ -72,13 +72,9 @@ defmodule AshSDUI.LiveResource.Events do
 
   def handle(_owner, "sort", %{"field" => field} = params, socket) do
     query = socket.assigns.ash_sdui_view.state.query
-    direction = next_sort_direction(query, field, Map.get(params, "direction"))
+    sort = Query.next_sort(query, field, Map.get(params, "direction"))
 
-    {:noreply,
-     QueryPatch.patch_query(
-       socket,
-       Query.update(query, :sort, %{"sort" => sort_param(field, direction)})
-     )}
+    {:noreply, QueryPatch.patch_query(socket, Query.update(query, :sort, %{"sort" => sort}))}
   end
 
   def handle(_owner, "paginate", %{"offset" => offset}, socket) do
@@ -292,25 +288,6 @@ defmodule AshSDUI.LiveResource.Events do
     |> Phoenix.Component.assign(:ash_sdui_state, state)
     |> Phoenix.Component.assign(:ash_sdui_view, view)
   end
-
-  defp next_sort_direction(%Query{sort: sort}, field, requested) do
-    cond do
-      requested in ["asc", "desc"] ->
-        String.to_atom(requested)
-
-      Enum.any?(sort, &match?({^field, :asc}, &1)) or
-          Enum.any?(sort, &(&1 == String.to_existing_atom(field))) ->
-        :desc
-
-      true ->
-        :asc
-    end
-  rescue
-    _ -> :asc
-  end
-
-  defp sort_param(field, :desc), do: "-" <> field
-  defp sort_param(field, _direction), do: field
 
   defp ash_phoenix_form! do
     module = Module.concat([AshPhoenix, Form])

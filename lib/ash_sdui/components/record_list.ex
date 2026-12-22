@@ -65,18 +65,17 @@ defmodule AshSDUI.Components.RecordList do
               <tr :for={{line, n} <- Enum.with_index(@lines)}>
                 <%= for {field, span} <- line do %>
                   <th colspan={span > 1 && span}>
-                    <%= if sortable?(field, @query) do %>
-                      <button
-                        type="button"
-                        phx-click="sort"
-                        phx-value-field={field.name}
+                    <%= if @query && sortable?(field, @query) do %>
+                      <.link
+                        patch={sort_path(@query, field.name)}
+                        data-action={"sort." <> to_string(field.name)}
                         class="inline-flex items-center gap-1 font-semibold"
                       >
                         <span>{field.label}</span>
                         <span class="text-xs text-base-content/45">
                           {sort_indicator(@query, field.name)}
                         </span>
-                      </button>
+                      </.link>
                     <% else %>
                       {field.label}
                     <% end %>
@@ -319,18 +318,20 @@ defmodule AshSDUI.Components.RecordList do
   attr(:query, :any, required: true)
   attr(:class, :string, default: "btn btn-ghost btn-sm")
 
-  @doc "The show-archived toggle of a list whose query has an `archived` schema."
+  @doc """
+  The show-archived toggle of a list whose query has an `archived` schema: a link to the same
+  list with `archived=` flipped, so it works without scripts.
+  """
   def archived_toggle(%{query: %Query{archived: %{toggle: true}}} = assigns) do
     ~H"""
-    <button
-      type="button"
-      phx-click="archived_toggle"
+    <.link
+      patch={archived_path(@query)}
       data-action="archived.toggle"
       aria-pressed={to_string(@query.show_archived?)}
       class={[@class, @query.show_archived? && "btn-active"]}
     >
       {I18n.t("Show archived")}
-    </button>
+    </.link>
     """
   end
 
@@ -467,8 +468,22 @@ defmodule AshSDUI.Components.RecordList do
   end
 
   @doc "The relative URL of the list page after `cursor` (nil: the first page)."
-  def page_path(query, cursor) do
-    case Query.merge_path("", %{query | after: cursor}, query.params) do
+  def page_path(query, cursor), do: relative_path(%{query | after: cursor})
+
+  @doc """
+  The relative URL of the list sorted next by `field` (`AshSDUI.Query.next_sort/3`), from its
+  first page: the `href` of a sort header that works without scripts.
+  """
+  @spec sort_path(Query.t(), atom | String.t()) :: String.t()
+  def sort_path(query, field),
+    do: relative_path(Query.update(query, :sort, %{"sort" => Query.next_sort(query, field)}))
+
+  @doc "The relative URL of the list with archived records shown or hidden."
+  @spec archived_path(Query.t()) :: String.t()
+  def archived_path(query), do: relative_path(Query.toggle_archived(query))
+
+  defp relative_path(query) do
+    case Query.merge_path("", query, query.params) do
       "" -> "?"
       path -> path
     end

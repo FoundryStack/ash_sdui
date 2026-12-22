@@ -246,6 +246,28 @@ defmodule AshSDUI.Query do
     }
   end
 
+  @doc """
+  The `sort` param that sorts the list by `field` next: descending when the list already sorts
+  by it ascending, else ascending. `requested` (`"asc"` or `"desc"`) wins.
+  """
+  @spec next_sort(t, atom | String.t(), String.t() | nil) :: String.t()
+  def next_sort(%__MODULE__{sort: sort}, field, requested \\ nil) do
+    name = to_string(field)
+
+    descending? =
+      case requested do
+        "desc" -> true
+        "asc" -> false
+        _other -> Enum.any?(sort, &ascending?(&1, name))
+      end
+
+    if descending?, do: "-" <> name, else: name
+  end
+
+  defp ascending?({field, :asc}, name), do: to_string(field) == name
+  defp ascending?(field, name) when is_atom(field), do: to_string(field) == name
+  defp ascending?(_entry, _name), do: false
+
   @doc "Returns the query with archived records shown or hidden."
   @spec toggle_archived(t) :: t
   def toggle_archived(%__MODULE__{archived: nil} = query), do: query
@@ -649,11 +671,13 @@ defmodule AshSDUI.Query do
       "offset",
       "after",
       "filters",
+      "archived",
       :search,
       :sort,
       :limit,
       :offset,
-      :filters
+      :filters,
+      :archived
     ])
     |> stringify_keys()
   end

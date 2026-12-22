@@ -43,16 +43,16 @@ defmodule AshSDUI.ListArchivedTest do
 
   defp titles(socket), do: socket.assigns.records |> Enum.map(& &1.title) |> Enum.sort()
 
-  test "off, archived rows are left out; the toggle patches the URL to show them" do
+  test "off, archived rows are left out; the toggle is a link to the URL that shows them" do
     {live_view, socket} = ScreenTest.visit(Router, "/arch/archival_notes")
 
     assert titles(socket) == ["Kept"]
 
-    assert %{attrs: %{"aria-pressed" => "false"}} =
+    assert %{attrs: %{"aria-pressed" => "false", "href" => "?archived=true"} = attrs} =
              Buttons.find(ScreenTest.render(live_view, socket), "archived.toggle")
 
-    {:ok, socket} = Buttons.press(live_view, socket, "archived.toggle")
-    assert {:live, :patch, %{to: "/arch/archival_notes?archived=true"}} = socket.redirected
+    assert attrs["data-phx-link"] == "patch"
+    refute Map.has_key?(attrs, "phx-click")
   end
 
   test "on, the list reads through read_action, archived rows are muted, search keeps it" do
@@ -61,7 +61,9 @@ defmodule AshSDUI.ListArchivedTest do
 
     assert titles(socket) == ["Gone", "Kept"]
     assert [_one] = Regex.scan(~r/data-archived="true"/, html)
-    assert %{attrs: %{"aria-pressed" => "true"}} = Buttons.find(html, "archived.toggle")
+
+    assert %{attrs: %{"aria-pressed" => "true", "href" => "?"}} =
+             Buttons.find(html, "archived.toggle")
 
     query = Query.update(socket.assigns.ash_sdui_view.state.query, :search, %{"search" => "Go"})
     assert Query.merge_path("/arch/archival_notes", query) =~ "archived=true"

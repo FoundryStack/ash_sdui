@@ -53,10 +53,10 @@ end
 defmodule AshSDUI.NativeControlsTest do
   # protects: derived forms and record presses work as plain HTML form posts with CSRF
   # (RESHER app-shell/FR-046, change 271 items 21-22), an application component on a card
-  # takes the events it declares (item 24), and the same markup drives the
-  # LiveView events when a socket is connected. Plain ExUnit with a real endpoint: the
-  # oracle is a browser without scripts (POST by the form's own action and fields, CSRF
-  # checked, 303 followed), which no screen-level helper models.
+  # takes the events it declares (item 24), a sort header is a link (item 25), and the
+  # same markup drives the LiveView events when a socket is connected. Plain ExUnit with a
+  # real endpoint: the oracle is a browser without scripts (POST by the form's own action
+  # and fields, CSRF checked, 303 followed), which no screen-level helper models.
   use ExUnit.Case, async: false
 
   import Phoenix.ConnTest
@@ -260,6 +260,33 @@ defmodule AshSDUI.NativeControlsTest do
       assert reload(plain).archived
       refute reload(locked).archived
       refute reload(unchecked).archived
+    end
+  end
+
+  describe "the list's header without scripts" do
+    defp sort_href(html, field) do
+      [_, tag] = Regex.run(~r/(<a\b[^>]*data-action="sort\.#{field}"[^>]*>)/, html)
+      refute tag =~ "phx-click"
+      [_, href] = Regex.run(~r/href="([^"]+)"/, tag)
+      unescape(href)
+    end
+
+    defp titles(html),
+      do: Regex.scan(~r/>(Alpha|Beta|Gamma)</, html) |> Enum.map(fn [_, title] -> title end)
+
+    test "a sort header is a link to the next sort: ascending, then descending", %{conn: conn} do
+      Enum.each(["Beta", "Alpha", "Gamma"], &note/1)
+      {conn, html} = visit(conn, "/n/notes")
+
+      href = sort_href(html, "title")
+      assert href == "?sort=title"
+      {conn, html} = visit(conn, "/n/notes" <> href)
+      assert titles(html) == ["Alpha", "Beta", "Gamma"]
+
+      href = sort_href(html, "title")
+      assert href == "?sort=-title"
+      {_conn, html} = visit(conn, "/n/notes" <> href)
+      assert titles(html) == ["Gamma", "Beta", "Alpha"]
     end
   end
 
