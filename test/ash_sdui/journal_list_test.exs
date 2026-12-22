@@ -143,7 +143,13 @@ defmodule AshSDUI.JournalListTest do
       {live_view, socket} = ScreenTest.visit(Router, "/j/journal_entries")
       assert length(socket.assigns.records) == 50
       assert Decimal.equal?(socket.assigns.list_totals.amount, Decimal.new(7260))
-      assert ScreenTest.render(live_view, socket) =~ ~r/data-totals[\s\S]*7260/
+      html = ScreenTest.render(live_view, socket)
+      assert html =~ ~r/data-totals[\s\S]*7260/
+
+      # The next page shows other rows and the same total.
+      {_live_view, socket} = ScreenTest.visit(Router, "/j/journal_entries" <> next_href(html))
+      assert hd(numbers(socket)) == 51
+      assert Decimal.equal?(socket.assigns.list_totals.amount, Decimal.new(7260))
 
       {_live_view, socket} =
         ScreenTest.visit(Router, "/j/journal_entries?filters[closed]=true")
