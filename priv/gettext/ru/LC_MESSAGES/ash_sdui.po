@@ -285,3 +285,6 @@ msgstr "Показать ещё"
 
 msgid "Select"
 msgstr "Выбрать"
+
+msgid "and %{count} more"
+msgstr "и ещё %{count}"

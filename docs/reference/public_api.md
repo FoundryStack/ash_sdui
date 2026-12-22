@@ -154,6 +154,7 @@ Semantic behavior shared by every renderer stays public on the core modules:
 | --- | --- |
 | `fields/2` | Return ordered generated-form field metadata for an action |
 | `nested_forms/2` | Return ordered generated nested-form metadata for an action |
+| `record_label/2` | A record's name in messages (`name`, `title`, `label`, `username`, `email`, else its key) |
 
 ## Metadata sources
 

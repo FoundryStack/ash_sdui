@@ -180,7 +180,12 @@ defmodule AshSDUI.JournalListTest do
       assert %{action: :mark, ok: 1, failed: 1, refused: [refused]} =
                socket.assigns.ash_sdui_bulk_result
 
-      assert refused == %{id: closed.id, reason: "You are not allowed to do that."}
+      assert refused == %{
+               id: closed.id,
+               name: closed.id,
+               reason: "You are not allowed to do that."
+             }
+
       assert socket.assigns.ash_sdui_state.selected == [closed.id]
       assert Ash.get!(JournalEntry, open.id, domain: JournalDomain).marked
       refute Ash.get!(JournalEntry, closed.id, domain: JournalDomain).marked

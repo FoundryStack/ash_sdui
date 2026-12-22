@@ -1,4 +1,6 @@
 defmodule AshSDUI.BulkActionTest do
+  # protects: a bulk action runs over the selection under the actor's policies, and its
+  # summary names every refused row by name with its reason (FR-DS-54, RESHER change 270).
   use ExUnit.Case, async: false
 
   alias AshSDUI.TestFixtures.Secure.Actor
@@ -130,13 +132,30 @@ defmodule AshSDUI.BulkActionTest do
              ok: 1,
              failed: 1,
              reasons: ["You are not allowed to do that."],
-             refused: [%{id: locked.id, reason: "You are not allowed to do that."}]
+             refused: [
+               %{id: locked.id, name: "Locked", reason: "You are not allowed to do that."}
+             ]
            }
 
     assert socket.assigns.flash["error"] ==
-             "Archive: 1 succeeded, 1 failed: You are not allowed to do that."
+             "Archive: 1 succeeded, 1 failed: Locked: You are not allowed to do that."
 
     assert socket.assigns.ash_sdui_state.selected == [locked.id]
+  end
+
+  test "the summary names the first refused rows and counts the rest" do
+    one = seed("c1", "One")
+    locked = for _ <- 1..7, do: seed("c1", "Locked")
+    socket = mount_with_selection(@admin, "c1", [one | locked])
+
+    assert {:noreply, socket} =
+             NotesLive.handle_event("bulk_action", %{"name" => "archive"}, socket)
+
+    assert length(socket.assigns.ash_sdui_bulk_result.refused) == 7
+    named = String.duplicate("Locked: You are not allowed to do that.; ", 5)
+
+    assert socket.assigns.flash["error"] ==
+             "Archive: 1 succeeded, 7 failed: " <> named <> "and 2 more"
   end
 
   test "a record of another tenant is never touched and counts as not found" do

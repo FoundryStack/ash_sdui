@@ -849,6 +849,16 @@ defmodule AshSDUI.Form do
       end
   end
 
+  @doc """
+  A record's name in messages: its `name`, `title`, `label`, `username` or `email` attribute
+  (the default option label of a picker), else its primary key.
+  """
+  @spec record_label(struct, module) :: String.t()
+  def record_label(record, resource) do
+    field = Enum.find(@default_option_labels, &Ash.Resource.Info.attribute(resource, &1))
+    option_label(record, field, resource)
+  end
+
   defp default_option_label(resource) do
     Enum.find(@default_option_labels, &Ash.Resource.Info.attribute(resource, &1)) ||
       List.first(Ash.Resource.Info.primary_key(resource)) ||

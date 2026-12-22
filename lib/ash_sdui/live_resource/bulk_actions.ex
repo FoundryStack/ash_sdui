@@ -56,7 +56,7 @@ defmodule AshSDUI.LiveResource.BulkActions do
       [key] ->
         {ok_ids, errors} = call(resource, bulk, key, ids, opts)
         failed_ids = ids -- ok_ids
-        result = summary(bulk, key, ok_ids, failed_ids, errors)
+        result = summary(bulk, resource, key, ok_ids, failed_ids, errors)
 
         socket
         |> Phoenix.Component.assign(:ash_sdui_bulk_result, result)
@@ -95,7 +95,7 @@ defmodule AshSDUI.LiveResource.BulkActions do
     error -> {[], [error]}
   end
 
-  defp summary(bulk, key, ok_ids, failed_ids, errors) do
+  defp summary(bulk, resource, key, ok_ids, failed_ids, errors) do
     if failed_ids != [],
       do: Errors.log("AshSDUI bulk action #{inspect(bulk.name)} had failures", errors)
 
@@ -110,17 +110,18 @@ defmodule AshSDUI.LiveResource.BulkActions do
       ok: length(ok_ids),
       failed: length(failed_ids),
       reasons: if(failed_ids == [], do: [], else: Enum.uniq(reasons)),
-      refused: refused(errors, key, failed_ids)
+      refused: refused(errors, resource, key, failed_ids)
     }
   end
 
-  # The failed rows whose error names its changeset's record, each with its reason.
-  defp refused(errors, key, failed_ids) do
+  # The failed rows whose error names its changeset's record, each with its name
+  # (`AshSDUI.Form.record_label/2`) and reason.
+  defp refused(errors, resource, key, failed_ids) do
     for error <- errors,
         %{data: data} <- [Map.get(error, :changeset)],
         id = to_string(Map.get(data, key)),
         id in failed_ids,
-        do: %{id: id, reason: reason(error)}
+        do: %{id: id, name: AshSDUI.Form.record_label(data, resource), reason: reason(error)}
   end
 
   defp reason(:unsupported), do: I18n.t("This action cannot run on a selection.")
@@ -144,15 +145,31 @@ defmodule AshSDUI.LiveResource.BulkActions do
     )
   end
 
-  defp flash_message(%{failed: failed, ok: ok, reasons: reasons}, label) do
+  defp flash_message(%{failed: failed, ok: ok} = result, label) do
     I18n.tn(
       "%{label}: %{ok} succeeded, %{count} failed: %{reasons}",
       "%{label}: %{ok} succeeded, %{count} failed: %{reasons}",
       failed,
       label: label,
       ok: ok,
-      reasons: Enum.join(reasons, " ")
+      reasons: failures(result)
     )
+  end
+
+  @named 5
+
+  # The refused rows by name with their reasons (the first few, then "and N more"), then
+  # the reasons of failed rows no error names (a row not found).
+  defp failures(%{refused: refused, reasons: reasons, failed: failed}) do
+    {shown, hidden} = Enum.split(refused, @named)
+    named = Enum.map(shown, &"#{&1.name}: #{&1.reason}")
+    more = if hidden == [], do: [], else: [I18n.t("and %{count} more", count: length(hidden))]
+    named_reasons = Enum.map(refused, & &1.reason)
+    unnamed = if failed > length(refused), do: reasons -- named_reasons, else: []
+
+    [Enum.join(named ++ more, "; ") | unnamed]
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.join(" ")
   end
 
   defp confirm(false, _label), do: nil

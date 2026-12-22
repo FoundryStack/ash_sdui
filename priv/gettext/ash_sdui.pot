@@ -279,3 +279,6 @@ msgstr ""
 
 msgid "Select"
 msgstr ""
+
+msgid "and %{count} more"
+msgstr ""

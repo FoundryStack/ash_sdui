@@ -56,6 +56,10 @@
   own header the same addresses, from `AshSDUI.Query.next_sort/3` (a field sorted ascending
   sorts descending next, also when the default sort names it). The row selection box already
   posts with the bulk form by its `form` attribute (RESHER change 271, item 25).
+- The bulk summary names the refused rows: each entry of `refused` in
+  `ash_sdui_bulk_result` carries the row's `name` (`AshSDUI.Form.record_label/2`: its
+  `name`, `title`, `label`, `username` or `email`, else its key), and the flash lists the
+  first five as "name: reason", then "and N more" (RESHER change 270, 152 design row 20).
 - `config :ash_sdui, :control_attrs, {mod, fun}`: attributes on every press and form
   (`AshSDUI.Components.Native.attrs/1`), for example `live_optimistic` hooks.
 - ash_sdui_daisyui: IntentBar and RecordForm draw the same native forms (`url`, `id`).
