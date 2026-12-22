@@ -144,7 +144,7 @@ semantic nodes through `module_for/2`, so they follow the same rule as layouts.
 
 Semantic behavior shared by every renderer stays public on the core modules:
 `AshSDUI.Components.IntentBar.resolve_intents/1`, `label/1`, `loading_text/2`;
-`AshSDUI.Components.RecordList.list_state/1` and its sort/pagination helpers (`sort_path/2`, `archived_path/1` and `page_path/2` give the addresses of links that work without scripts);
+`AshSDUI.Components.RecordList.list_state/1` and its sort/pagination helpers (`sort_path/2`, `archived_path/1`, `page_path/2` and `offset_path/2` give the addresses of links that work without scripts; `AshSDUI.Query.offset_paged?/1` tells a keyset list that pages by offset);
 `AshSDUI.Components.RecordForm.resolve_fields/1`;
 `AshSDUI.Components.StatusBadge.resolve/1`.
 

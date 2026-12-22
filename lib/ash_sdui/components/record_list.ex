@@ -492,35 +492,64 @@ defmodule AshSDUI.Components.RecordList do
   attr(:query, :any, required: true)
   attr(:record_count, :integer, required: true)
 
+  # Paging by offset: plain links carrying `offset=`, so they work without scripts. A list
+  # that would page by key says why it pages by offset here (FR-DS-51).
   defp pagination(assigns) do
+    {previous, next} = page_offsets(assigns.query)
+
+    assigns =
+      assign(assigns,
+        previous: if((assigns.query.offset || 0) > 0, do: offset_path(assigns.query, previous)),
+        next:
+          if(assigns.record_count >= (assigns.query.limit || 0),
+            do: offset_path(assigns.query, next)
+          )
+      )
+
     ~H"""
-    <div class="flex items-center justify-between text-sm text-base-content/70">
-      <span>
-        Showing {pagination_range(@query, @record_count)}
-      </span>
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          phx-click="paginate"
-          phx-value-offset={max((@query.offset || 0) - (@query.limit || 0), 0)}
-          class="btn btn-ghost btn-sm"
-          disabled={(@query.offset || 0) <= 0}
-        >
-          {I18n.t("Previous")}
-        </button>
-        <button
-          type="button"
-          phx-click="paginate"
-          phx-value-offset={(@query.offset || 0) + (@query.limit || 0)}
-          class="btn btn-ghost btn-sm"
-          disabled={@record_count < (@query.limit || 0)}
-        >
-          {I18n.t("Next")}
-        </button>
+    <div class="flex flex-col gap-1 text-sm text-base-content/70" data-paging="offset">
+      <p :if={Query.offset_paged?(@query)} role="note" data-paging-note="offset">
+        {I18n.t(
+          "Sorted by a computed column: pages count rows by position, so a row added or removed meanwhile can repeat or be skipped."
+        )}
+      </p>
+      <div class="flex items-center justify-between">
+        <span>
+          Showing {pagination_range(@query, @record_count)}
+        </span>
+        <div class="flex items-center gap-2">
+          <.page_link path={@previous} action="page.previous">{I18n.t("Previous")}</.page_link>
+          <.page_link path={@next} action="page.next">{I18n.t("Next")}</.page_link>
+        </div>
       </div>
     </div>
     """
   end
+
+  attr(:path, :string, default: nil)
+  attr(:action, :string, required: true)
+  slot(:inner_block, required: true)
+
+  defp page_link(%{path: nil} = assigns) do
+    ~H"""
+    <span class="btn btn-ghost btn-sm btn-disabled" aria-disabled="true" data-action={@action}>
+      {render_slot(@inner_block)}
+    </span>
+    """
+  end
+
+  defp page_link(assigns) do
+    ~H"""
+    <.link patch={@path} class="btn btn-ghost btn-sm" data-action={@action}>
+      {render_slot(@inner_block)}
+    </.link>
+    """
+  end
+
+  @doc "The relative URL of the list page at `offset` (0: the first page)."
+  @spec offset_path(Query.t(), non_neg_integer) :: String.t()
+  def offset_path(query, offset),
+    do: relative_path(%{query | offset: if(offset > 0, do: offset), after: nil})
 
   @doc """
   Derived list state shared by every RecordList renderer: `query`,

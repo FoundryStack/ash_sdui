@@ -60,6 +60,11 @@
   `ash_sdui_bulk_result` carries the row's `name` (`AshSDUI.Form.record_label/2`: its
   `name`, `title`, `label`, `username` or `email`, else its key), and the flash lists the
   first five as "name: reason", then "and N more" (RESHER change 270, 152 design row 20).
+- Offset paging works without scripts and says when it replaces paging by key: Previous
+  and Next are links with `offset=` (`RecordList.offset_path/2`), and a list that pages by
+  key but is sorted by an aggregate or a calculation (`AshSDUI.Query.offset_paged?/1`)
+  says beside its pager that pages count rows by position (FR-DS-51, RESHER change 270,
+  152 design row 17). The daisyUI kit's pager is unchanged.
 - `config :ash_sdui, :control_attrs, {mod, fun}`: attributes on every press and form
   (`AshSDUI.Components.Native.attrs/1`), for example `live_optimistic` hooks.
 - ash_sdui_daisyui: IntentBar and RecordForm draw the same native forms (`url`, `id`).

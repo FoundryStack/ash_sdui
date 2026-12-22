@@ -288,3 +288,6 @@ msgstr "Выбрать"
 
 msgid "and %{count} more"
 msgstr "и ещё %{count}"
+
+msgid "Sorted by a computed column: pages count rows by position, so a row added or removed meanwhile can repeat or be skipped."
+msgstr "Сортировка по вычисляемой колонке: страницы считаются по номеру строки, поэтому строка, добавленная или удалённая тем временем, может повториться или пропасть."

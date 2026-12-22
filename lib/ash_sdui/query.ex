@@ -194,6 +194,14 @@ defmodule AshSDUI.Query do
 
   def keyset?(_query), do: false
 
+  @doc """
+  True when a list that pages by key pages by offset instead, because it is sorted by an
+  aggregate or a calculation (FR-DS-51): the screen says so beside its pager.
+  """
+  @spec offset_paged?(t | nil) :: boolean
+  def offset_paged?(%__MODULE__{keyset: [_ | _]} = query), do: not keyset?(query)
+  def offset_paged?(_query), do: false
+
   defp sort_field({field, _dir}), do: field
   defp sort_field(field), do: field
 

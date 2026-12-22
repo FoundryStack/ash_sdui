@@ -1,9 +1,10 @@
 defmodule AshSDUI.JournalListTest do
   # protects: FR-DS-51 to FR-DS-54, a derived list of a growing journal with no hand-written
-  # LiveView: paging by key (a row inserted between pages neither repeats nor skips), columns
-  # from aggregates and calculations (sorted only where the data layer can), a totals row
-  # aggregated in the data layer over the filtered rows whatever the page, and bulk actions
-  # derived from the resource whose summary names each row a policy refuses.
+  # LiveView: paging by key (a row inserted between pages neither repeats nor skips; sorted by
+  # an aggregate it pages by offset links and says so), columns from aggregates and
+  # calculations (sorted only where the data layer can), a totals row aggregated in the data
+  # layer over the filtered rows whatever the page, and bulk actions derived from the
+  # resource whose summary names each row a policy refuses.
   use ExUnit.Case, async: false
 
   alias AshSDUI.Query
@@ -92,6 +93,28 @@ defmodule AshSDUI.JournalListTest do
 
       assert Enum.sort(Enum.map(page1 ++ page2 ++ page3, & &1.number)) ==
                Enum.sort(Enum.to_list(1..120) ++ [75])
+    end
+
+    test "a list sorted by an aggregate pages by offset links and says so" do
+      seed(1..60)
+
+      {live_view, socket} = ScreenTest.visit(Router, "/j/journal_entries?sort=-line_count")
+      assert length(socket.assigns.records) == 50
+      html = ScreenTest.render(live_view, socket)
+
+      assert html =~ ~s(data-paging-note="offset")
+      refute html =~ ~s(phx-click="paginate")
+
+      assert html =~ ~s(aria-disabled="true" data-action="page.previous")
+
+      href = next_href(html)
+      assert href == "?limit=50&offset=50&sort=-line_count"
+
+      {_live_view, socket} = ScreenTest.visit(Router, "/j/journal_entries" <> href)
+      assert length(socket.assigns.records) == 10
+
+      {live_view, socket} = ScreenTest.visit(Router, "/j/journal_entries?sort=number")
+      refute ScreenTest.render(live_view, socket) =~ "data-paging-note"
     end
 
     test "a sort by an aggregate pages by offset" do

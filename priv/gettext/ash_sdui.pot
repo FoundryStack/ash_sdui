@@ -282,3 +282,6 @@ msgstr ""
 
 msgid "and %{count} more"
 msgstr ""
+
+msgid "Sorted by a computed column: pages count rows by position, so a row added or removed meanwhile can repeat or be skipped."
+msgstr ""
