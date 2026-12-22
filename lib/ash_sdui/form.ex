@@ -65,6 +65,8 @@ defmodule AshSDUI.Form do
   a term matched against option labels, `:selected` maps a field name to values
   that stay among the options, and `:defer_relationships?` leaves relationship
   options unloaded. A failed load sets `options_error` instead of raising.
+  The values `:selected` adds past the limit, the search or the field's
+  `option_filter` are also listed in `held_options`.
   """
   def hydrate(resource_or_ui, action_name, fields, opts \\ []) do
     resource = Info.for_resource(resource_or_ui)
@@ -278,6 +280,7 @@ defmodule AshSDUI.Form do
       option_filter: field.option_filter,
       option_sort: field.option_sort,
       options: [],
+      held_options: [],
       options_truncated?: false,
       option_search: nil,
       options_error: nil,
@@ -365,10 +368,11 @@ defmodule AshSDUI.Form do
     shown_values = MapSet.new(options, &elem(&1, 1))
     missing = Enum.reject(selected_values(opts, field.name), &MapSet.member?(shown_values, &1))
 
+    held = selected_options(destination, value_field, label_field, missing, read_opts, to_option)
+
     %{
-      options:
-        options ++
-          selected_options(destination, value_field, label_field, missing, read_opts, to_option),
+      options: options ++ held,
+      held_options: held,
       options_truncated?: more != [],
       option_search: search,
       options_error: nil,
@@ -380,6 +384,7 @@ defmodule AshSDUI.Form do
 
       %{
         options: [],
+        held_options: [],
         options_truncated?: false,
         option_search: option_search(opts, field.name),
         options_error: I18n.t("Could not load the options."),
@@ -418,6 +423,7 @@ defmodule AshSDUI.Form do
 
     %{
       options: shown ++ kept,
+      held_options: kept,
       options_truncated?: more != [],
       option_search: search,
       options_error: nil,
@@ -468,6 +474,37 @@ defmodule AshSDUI.Form do
       {field.name, List.wrap(value)}
     end)
   end
+
+  @doc """
+  Loads the options of the `fields` of a nested form whose saved rows are `rows`.
+
+  `options` holds what every row is offered. A value some row already holds that
+  is not offered (hidden by `option_filter`, past the limit) goes to
+  `held_options`; `row_field/2` gives it back to the row that holds it.
+  """
+  def hydrate_rows(resource_or_ui, action_name, fields, rows, opts \\ []) do
+    selected =
+      rows
+      |> Enum.map(&subject_selection(&1, fields))
+      |> Enum.reduce(%{}, &Map.merge(&1, &2, fn _name, a, b -> Enum.uniq(a ++ b) end))
+
+    resource_or_ui
+    |> hydrate(action_name, fields, [selected: selected] ++ opts)
+    |> Enum.map(fn
+      %{held_options: [_ | _] = held} = field -> %{field | options: field.options -- held}
+      field -> field
+    end)
+  end
+
+  @doc "`field` for one nested row: its options plus the held ones the saved `row` holds."
+  def row_field(%{held_options: [_ | _] = held} = field, row) do
+    values =
+      row |> subject_selection([field]) |> Map.get(field.name, []) |> Enum.map(&to_string/1)
+
+    %{field | options: field.options ++ Enum.filter(held, &(to_string(elem(&1, 1)) in values))}
+  end
+
+  def row_field(field, _row), do: field
 
   def initial_params(subject, fields) do
     fields

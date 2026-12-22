@@ -62,6 +62,7 @@ defmodule AshSDUI.LiveResource.Runtime do
 
     state_assigns =
       state.assigns
+      |> Map.delete(:form_subject)
       |> Map.merge(%{
         bindings: bindings,
         primary_collection: BindingSet.primary_collection(view, bindings),
@@ -226,6 +227,7 @@ defmodule AshSDUI.LiveResource.Runtime do
     with {:ok, view} <- View.resolve(ui, mode, view_opts),
          {:ok, bindings} <- load_bindings(view, opts, params),
          runtime_view = enrich_view(view, bindings),
+         {:ok, runtime_view} <- load_form_subject(runtime_view, bindings, opts, params),
          {:ok, runtime_view} <- hydrate_form_fields(runtime_view, opts, socket, params),
          {:ok, socket} <- sync_socket(socket, owner, mode, params, runtime_view, bindings, opts) do
       socket =
@@ -386,7 +388,7 @@ defmodule AshSDUI.LiveResource.Runtime do
   end
 
   defp build_form(%View{mode: :edit} = view, bindings, opts, %{"id" => id}) do
-    with {:ok, subject} <- resolve_edit_subject(view, bindings, opts, id) do
+    with {:ok, subject} <- form_subject(view, bindings, opts, id) do
       params = AshSDUI.Form.initial_params(subject, view.fields)
 
       form =
@@ -432,6 +434,21 @@ defmodule AshSDUI.LiveResource.Runtime do
     |> Map.new()
   end
 
+  # The edited record with its nested rows, loaded once: option hydration keeps the values it
+  # holds and the form is built from it.
+  defp load_form_subject(%View{mode: :edit} = view, bindings, opts, %{"id" => id}) do
+    with {:ok, subject} <- resolve_edit_subject(view, bindings, opts, id) do
+      {:ok, put_in(view.state.assigns[:form_subject], subject)}
+    end
+  end
+
+  defp load_form_subject(view, _bindings, _opts, _params), do: {:ok, view}
+
+  defp form_subject(%View{state: %{assigns: %{form_subject: subject}}}, _bindings, _opts, _id),
+    do: {:ok, subject}
+
+  defp form_subject(view, bindings, opts, id), do: resolve_edit_subject(view, bindings, opts, id)
+
   defp resolve_edit_subject(view, bindings, opts, id) do
     case BindingSet.primary_record(view, bindings) do
       nil -> Ash.get(view.resource, id, ash_opts(view.resource, view.context, opts))
@@ -443,18 +460,25 @@ defmodule AshSDUI.LiveResource.Runtime do
     end
   end
 
-  @option_keys [:options, :options_truncated?, :option_search, :options_error, :options_loaded?]
+  @option_keys [
+    :options,
+    :held_options,
+    :options_truncated?,
+    :option_search,
+    :options_error,
+    :options_loaded?
+  ]
 
   defp hydrate_form_fields(%View{mode: mode} = view, opts, socket, params)
        when mode in [:new, :edit] do
     loaded = loaded_options(socket, view, params)
+    subject = view.state.assigns[:form_subject]
 
     hydrate_opts =
       option_opts(view, opts) ++
         [
           defer_relationships?: not Phoenix.LiveView.connected?(socket),
-          selected:
-            AshSDUI.Form.subject_selection(view.state.assigns[:primary_record], view.fields)
+          selected: AshSDUI.Form.subject_selection(subject, view.fields)
         ]
 
     fields =
@@ -469,7 +493,8 @@ defmodule AshSDUI.LiveResource.Runtime do
      %{
        view
        | fields: fields,
-         nested_forms: hydrate_nested_forms(view.nested_forms, option_opts(view, opts))
+         nested_forms:
+           hydrate_nested_forms(view.nested_forms, List.wrap(subject), option_opts(view, opts))
      }}
   rescue
     error -> {:error, error}
@@ -526,22 +551,36 @@ defmodule AshSDUI.LiveResource.Runtime do
     end
   end
 
-  defp hydrate_nested_forms(nested_forms, hydrate_opts) do
+  defp hydrate_nested_forms(nested_forms, parents, hydrate_opts) do
     Enum.map(nested_forms || [], fn nested_form ->
       action = nested_form.update_action || nested_form.create_action
+      rows = Enum.flat_map(parents, &nested_rows(&1, nested_form.relationship))
 
       fields =
         if action && nested_form.relationship != :_join,
           do:
-            AshSDUI.Form.hydrate(nested_form.resource, action, nested_form.fields, hydrate_opts),
+            AshSDUI.Form.hydrate_rows(
+              nested_form.resource,
+              action,
+              nested_form.fields,
+              rows,
+              hydrate_opts
+            ),
           else: nested_form.fields
 
       %{
         nested_form
         | fields: fields,
-          nested_forms: hydrate_nested_forms(nested_form.nested_forms, hydrate_opts)
+          nested_forms: hydrate_nested_forms(nested_form.nested_forms, rows, hydrate_opts)
       }
     end)
+  end
+
+  defp nested_rows(parent, relationship) do
+    case Map.get(parent, relationship) do
+      %Ash.NotLoaded{} -> []
+      rows -> List.wrap(rows)
+    end
   end
 
   defp load_relationship_values(subject, view, opts) do

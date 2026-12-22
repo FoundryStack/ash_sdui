@@ -273,11 +273,13 @@ defmodule AshSDUI.Components.LineItems do
     {editable?, reason, columns}
   end
 
-  @doc "Columns with per-row `editable_when` rules applied for one row form."
+  @doc "Columns for one row form: per-row `editable_when` rules and the options the row holds."
   def cell_fields(columns, row_source, scope) do
     row_scope = Map.put(scope, :form, row_source)
 
-    Enum.map(columns, fn field ->
+    Enum.map(columns, fn column ->
+      field = AshSDUI.Form.row_field(column, row_source.data)
+
       if field.readonly? do
         field
       else

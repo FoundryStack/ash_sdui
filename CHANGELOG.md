@@ -12,6 +12,9 @@
 
 ### Generated forms
 
+- A select in a nested form row keeps the value the saved row holds when
+  `option_filter` or the option limit leaves it out (FR-DS-56); other rows are
+  not offered it. The value was dropped, so saving the form cleared the link.
 - Shell forms have a stable LiveView recovery id scoped to the route, tenant
   and actor. An explicit host id still wins. Recovery runs form validation,
   never an automatic submission.

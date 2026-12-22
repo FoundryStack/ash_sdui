@@ -90,7 +90,10 @@ defmodule AshSDUI.Components.NestedForm do
               <legend class="fieldset-legend">
                 {field.label}{if field.required, do: " *"}
               </legend>
-              <AshSDUI.Components.FieldInput.render form={child_form} field={field} />
+              <AshSDUI.Components.FieldInput.render
+                form={child_form}
+                field={AshSDUI.Form.row_field(field, child_form.data)}
+              />
               <%= for error <- child_form[field.name].errors do %>
                 <p class="label text-error text-xs">
                   {AshSDUI.Components.RecordForm.translate_error(error)}
